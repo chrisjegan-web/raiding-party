@@ -2765,23 +2765,40 @@ let roomApi = null, roomOk = null;
 (async () => { try { roomApi = await window.claude.use('room'); roomOk = !!roomApi; } catch (e) { roomOk = false; } })();
 const Net = {
   room: null, role: null, code: null, gid: null, me: null, st: 'idle', F: 0, Fp: 0, seq: 0, out: [], pend: [], peer: null, peerLabel: null, peerSeenAt: 0,
+  lobby: null, via: '', uid: Math.random().toString(36).slice(2, 10), err: '', openedAt: 0, lobbyPubAt: 0,
   hashes: new Map(), myH: null, D: 4, rtt: 250, pi: 1, piAt: 0, po: 0, budget: 0, last: 0, stallFrom: 0, pubAt: 0, pubStr: '', sync: null, sink: null, lobbyCfg: null, desyncs: 0, doneSync: new Set(),
   async open(code) {
     if (!roomApi) { roomApi = await window.claude?.use?.('room'); roomOk = !!roomApi; }
     if (!roomApi) throw new Error('no-room');
-    this.code = code.toUpperCase(); this.room = await roomApi.join('rp-' + code.toLowerCase());
-    this.room.onPeers(() => this.read());
+    this.code = code.toUpperCase(); this.lobby = roomApi; this.err = ''; this.openedAt = performance.now(); this.lobbyPubAt = 0;
+    try { this.room = await roomApi.join('rp-' + code.toLowerCase()); this.via = 'named'; }
+    catch (e) { this.err = (e && e.code) || 'join'; this.room = roomApi; this.via = 'main'; }
+    try { this.room.onPeers(() => this.read(), e => { this.err = (e && e.code) || 'room'; }); } catch (e) {}
   },
-  leave() { if (this.room) { try { this.room.leave(); } catch (e) {} } this.room = null; this.st = 'idle'; this.peer = null; this.out = []; this.pend = []; this.sync = null; this.sink = null; },
+  connected() { try { return !!(this.room && this.room.connected && this.room.connected()); } catch (e) { return false; } },
+  others() { let n = 0; const seen = new Set(); for (const rm of [this.room, this.lobby]) { if (!rm) continue; try { for (const p of rm.peers()) if (!p.sameTab && p.kind !== 'agent' && !seen.has(p.peer)) { seen.add(p.peer); n++; } } catch (e) {} } return n; },
+  leave() { if (this.room && this.room !== this.lobby) { try { this.room.leave(); } catch (e) {} } if (this.lobby) { try { this.lobby.presence({ g: null }).catch(() => {}); } catch (e) {} } this.room = null; this.via = ''; this.st = 'idle'; this.peer = null; this.out = []; this.pend = []; this.sync = null; this.sink = null; },
   myLabel() { const me = this.room && this.room.peers().find(p => p.sameTab); return me ? me.peer : null; },
   read() {
     if (!this.room) return;
     const want = this.role === 'host' ? 'guest' : 'host';
-    let best = null;
-    for (const p of this.room.peers()) {
-      if (p.sameTab || p.kind !== 'viewer') continue; const gg = p.presence && p.presence.g; if (!gg || typeof gg !== 'object' || gg.r !== want) continue;
-      if (this.gid && gg.gid && gg.gid !== this.gid) continue;
-      if (!best || (gg.gid === this.gid && best.presence.g.gid !== this.gid) || p.updatedAt > best.updatedAt) best = p;
+    const scan = rm => {
+      let best = null, list = [];
+      try { list = rm.peers(); } catch (e) {}
+      for (const p of list) {
+        if (p.sameTab || p.kind === 'agent') continue; const gg = p.presence && p.presence.g; if (!gg || typeof gg !== 'object' || gg.r !== want) continue;
+        if (gg.code && this.code && gg.code !== this.code) continue;
+        if (gg.u && gg.u === this.uid) continue;
+        if (this.gid && gg.gid && gg.gid !== this.gid) continue;
+        if (!best || (gg.gid === this.gid && best.presence.g.gid !== this.gid) || p.updatedAt > best.updatedAt) best = p;
+      }
+      return best;
+    };
+    let best = scan(this.room);
+    // if the game room shows nobody but the page's main room has them, carry on in the main room
+    if (!best && this.lobby && this.room !== this.lobby && performance.now() - this.openedAt > 3000) {
+      best = scan(this.lobby);
+      if (best) { try { this.room.leave(); } catch (e) {} this.room = this.lobby; this.via = 'main'; this.pubStr = ''; }
     }
     if (best) { this.peer = best.presence.g; this.peerLabel = best.peer; this.peerSeenAt = Date.now(); } else this.peer = null;
   },
@@ -2789,7 +2806,7 @@ const Net = {
   publish(force) {
     if (!this.room) return;
     const now = performance.now();
-    const g0 = { r: this.role, n: myName, st: this.st, code: this.code };
+    const g0 = { r: this.role, n: myName, st: this.st, code: this.code, u: this.uid };
     if (this.gid) g0.gid = this.gid;
     if (this.role === 'host' && this.lobbyCfg) g0.cfg = this.lobbyCfg;
     if (S && (this.st === 'play' || this.st === 'sync' || this.st === 'rejoin' || this.st === 'sink')) { g0.tk = S.tick; g0.F = this.F; g0.c = this.out.map(o => [o.e, o.q, o.c]); if (this.myH) g0.h = this.myH; }
@@ -2804,7 +2821,10 @@ const Net = {
     if (!force && now - this.pubAt < 60) return;
     this.pubStr = str; this.pubAt = now;
     if (this.pi && this.piAt === 0) this.piAt = now;
-    this.room.presence({ g: g0 }).catch(e => { if (e && e.code === 'invalid_argument') console.warn('presence too big', str.length); });
+    this.room.presence({ g: g0 }).catch(e => { if (e && e.code === 'invalid_argument') console.warn('presence too big', str.length); else this.err = (e && e.code) || 'presence'; });
+    if (this.lobby && this.room !== this.lobby && (this.st === 'lobby' || this.st === 'rejoin') && str.length < 3000 && now - this.lobbyPubAt > 1500) {
+      this.lobbyPubAt = now; this.lobby.presence({ g: g0 }).catch(() => {});
+    }
   },
   pump(now) {
     if (!this.room) return;
@@ -2902,17 +2922,17 @@ function lobbyView() {
     modal(`<h2>Your game code</h2><div class="codebig">${Net.code}</div><ol><li>Send this code to your rival (a text message is fine).</li><li>They open this same page in Claude, choose <b>Join a game online</b> and type the code.</li><li>When their name shows up below, press Start.</li></ol>
       <p id="lobbyWho">${P && P.st === 'lobby' ? `<b>${esc(P.n)}</b> has joined and is ready.` : 'Waiting for your rival to join…'}</p>
       <div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button><button class="btn primary" id="lStart" type="button" ${P && P.st === 'lobby' ? '' : 'disabled'}>Start the war</button></div>
-      <p class="dim">If they can't open the page, use the page's Share menu (top right) to invite them by email first.</p>`);
+      <p class="dim">If they can't open the page, use the page's Share menu (top right) to invite them by email first.</p><p class="dim" id="lobbyDiag"></p>`);
     $('lStart').onclick = () => startOnline();
   } else {
-    modal(`<h2>Joined game ${Net.code}</h2><p id="lobbyWho">${P ? `Connected to <b>${esc(P.n)}</b>. Waiting for them to start…` : 'Looking for the host… If nothing happens, check the code with them.'}</p><div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button></div>`);
+    modal(`<h2>Joined game ${Net.code}</h2><p id="lobbyWho">${P ? `Connected to <b>${esc(P.n)}</b>. Waiting for them to start…` : 'Looking for the host… If nothing happens, check the code with them.'}</p><p class="dim" id="lobbyDiag"></p><div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button></div>`);
   }
   $('lCancel').onclick = () => { Net.leave(); showMenu(); };
 }
 let lobbyShown = '';
 function lobbyTick() {
   const P = Net.peer, key = (P ? P.n + P.st + (P.cfg ? P.cfg.gid : '') : '-') + Net.role;
-  if (Net.role === 'guest' && P && P.cfg && P.cfg.gid && (!P.cfg.gp || P.cfg.gp === Net.myLabel())) {
+  if (Net.role === 'guest' && P && P.cfg && P.cfg.gid && (!P.cfg.gp || P.cfg.gp === Net.uid || P.cfg.gp === Net.myLabel())) {
     const c = P.cfg; Net.gid = c.gid; Net.st = 'play'; Net.F = Net.D; Net.out = []; Net.seq = 0; Net.hashes.clear(); Net.myH = null; Net.budget = 0; Net.last = 0;
     MODE = 'online'; ME = 'p2'; FOE = 'p1';
     LS.set('rp-online-session', { code: Net.code, role: 'guest', gid: c.gid });
@@ -2921,11 +2941,18 @@ function lobbyTick() {
     return;
   }
   if (key !== lobbyShown && $('lobbyWho')) { lobbyShown = key; lobbyView(); }
+  const d = $('lobbyDiag');
+  if (d) {
+    const errs = { not_granted: 'This account is not let into the live link: the host should invite it again from the Share menu.', revoked: 'Access to this page changed: reload it.', not_permitted: 'Game rooms are switched off here, so the main link is used.' };
+    const n = Net.others(), on = Net.connected();
+    const t = `Live link: ${on ? 'connected' : 'not connected yet'}. Other copies of this page open right now: ${n}.${Net.via === 'main' ? ' (using the backup route)' : ''}${Net.err && errs[Net.err] ? ' ' + errs[Net.err] : Net.err ? ' Problem code: ' + Net.err + '.' : ''}`;
+    if (d.textContent !== t) d.textContent = t;
+  }
 }
 function startOnline() {
   const P = Net.peer; if (!P) return;
   const gid = Math.random().toString(36).slice(2, 8), seed = (Math.random() * 2 ** 31) | 0;
-  Net.lobbyCfg = { gid, seed, n1: myName || 'Host', n2: (P.n || 'Rival').slice(0, 24), gp: Net.peerLabel };
+  Net.lobbyCfg = { gid, seed, n1: myName || 'Host', n2: (P.n || 'Rival').slice(0, 24), gp: P.u || Net.peerLabel };
   Net.gid = gid; Net.st = 'play'; Net.F = Net.D; Net.out = []; Net.seq = 0; Net.hashes.clear(); Net.myH = null; Net.budget = 0; Net.last = 0;
   MODE = 'online'; ME = 'p1'; FOE = 'p2';
   LS.set('rp-online-session', { code: Net.code, role: 'host', gid, cfg: Net.lobbyCfg });
