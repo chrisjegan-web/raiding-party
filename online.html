@@ -353,6 +353,7 @@ body.watching .stage { box-shadow: inset 0 0 0 3px rgba(240, 140, 116, 0.55); }
         <li>Wounded soldiers slowly heal while resting in your own land with no enemy near, twice as fast close to one of your halls or in a garrison. Scouts sent to a spot ride there, look around, then ride home and write you a report. Bigger armies see further.</li>
         <li>To take a village, knock its hall down, or kill every defender and stand your troops in it for 25 seconds (a bar shows progress; any defender who turns up pauses it). Either way you then choose: capture it (it pays you every minute and gives you land) or pillage it (grab its stores now). Every village can be taken back the same way.</li>
         <li>A captured village needs a <b>garrison</b>: select soldiers and click its hall (up to 10). Without one it pays only half its tribute. Garrisoned soldiers fight 30% harder near the hall, and the hall can raise spearmen as levies who stay to guard it. The bigger your army, the more each soldier costs to keep.</li>
+        <li>From Stronghold rank an <b>Ogre den</b> keeps up to 3 <b>ogres</b>. Each is slow but has ten times a spearman's health, crushes foot soldiers and archers, and batters buildings twice as hard as other troops. Horsemen and knights are their bane: they do two and a half times their damage to an ogre, so a few riders bring one down fast.</li>
         <li>When enemies reach your capital, villagers take up arms as militia, and the hall shoots harder at higher ranks.</li>
         <li>Each realm has a <b>Lord</b> (three times a swordsman's strength). While he is home he shelters in his hall until it is beaten below half. You can click him and lead him out to fight, but outside your own land he flies his banner and your rival can see him through the fog. Kill your rival's lord and you win at once. At Castle rank, with Weapons and Armour fully researched, your capital can train up to 8 <b>King's guard</b> (twice a swordsman) who ride wherever he goes.</li>
         <li>You can also win by burning your rival's capital (rams help a lot), or by holding every village but one for 3 minutes. If neither happens by 80 minutes, the stronger realm wins.</li><li>Online, both of you play at once. The Pause button pauses for both of you.</li>
@@ -406,9 +407,10 @@ const B = {
   mill: { name: 'Mill', w: 40, h: 40, hp: 260, cost: { wood: 60, stone: 20 }, wk: 1, bt: 10, rank: 0, desc: 'Farms within 170 paces make 25% more food (35%, then 45%). Farms can only be upgraded near a mill.' },
   granary: { name: 'Granary', w: 40, h: 34, hp: 320, cost: { wood: 50, stone: 30 }, wk: 0, bt: 10, rank: 1, desc: 'Each level cuts army food upkeep by 10% and hides a third of your stores from pillage.' },
   outpost: { name: 'Outpost', w: 32, h: 32, hp: 300, cost: { wood: 60, stone: 30 }, wk: 1, bt: 12, rank: 0, sight: 260, desc: 'Pushes your land out 150 paces. Build it in your land or anywhere your soldiers stand. Two, plus one per rank.' },
-  workshop: { name: 'Siege workshop', w: 58, h: 46, hp: 500, cost: { wood: 90, stone: 50, iron: 30 }, wk: 2, bt: 14, rank: 2, trains: ['ram'], desc: 'Builds battering rams.' }
+  workshop: { name: 'Siege workshop', w: 58, h: 46, hp: 500, cost: { wood: 90, stone: 50, iron: 30 }, wk: 2, bt: 14, rank: 2, trains: ['ram'], desc: 'Builds battering rams.' },
+  den: { name: 'Ogre den', w: 56, h: 44, hp: 640, cost: { wood: 80, stone: 60, food: 80 }, wk: 0, bt: 14, rank: 2, trains: ['ogre'], desc: 'Keeps ogres: huge, slow brutes that soak up blows and batter buildings. Three at a time at most. Horsemen cut them down.' }
 };
-const BUILD_ORDER = ['farm', 'house', 'lumber', 'quarry', 'lodge', 'mill', 'barracks', 'stonehouse', 'tower', 'granary', 'outpost', 'blacksmith', 'market', 'ironmine', 'goldmine', 'stables', 'workshop'];
+const BUILD_ORDER = ['farm', 'house', 'lumber', 'quarry', 'lodge', 'mill', 'barracks', 'stonehouse', 'tower', 'granary', 'outpost', 'blacksmith', 'market', 'ironmine', 'goldmine', 'stables', 'workshop', 'den'];
 const WALL = [null, { name: 'Palisade', cost: { wood: 150 }, hp: 1600, rank: 0, bt: 30 }, { name: 'Stone wall', cost: { stone: 220, wood: 40 }, hp: 3600, rank: 2, bt: 45 }];
 const wallR = v => v.cap ? 175 : 125;
 // the keep wall (palisade, then stone) hugs the hall: a tight box with room for the garrison and nothing else
@@ -433,10 +435,15 @@ const U = {
   lord: { name: 'Lord', plural: 'Lords', hp: 270, dmg: 30, range: 18, speed: 44, cd: 1.1, sight: 220, cost: {}, pop: 0, time: 0, r: 9, rank: 99, upk: 0 },
   guard: { name: "King's guard", plural: "King's guard", hp: 180, dmg: 20, range: 16, speed: 44, cd: 1.1, sight: 170, cost: { food: 80, iron: 40, gold: 40 }, pop: 1, time: 20, r: 8, rank: 3, upk: 2, fixed: true },
   militia: { name: 'Militia', plural: 'Militia', hp: 45, dmg: 5, range: 16, speed: 46, cd: 1.1, sight: 150, cost: {}, pop: 1, time: 0, r: 7, rank: 99, upk: 0, fixed: true },
+  // ogre: a slow tank with a lot of health; hits buildings twice as hard as other foot soldiers; horsemen and knights do 2.5x damage to it
+  ogre: { name: 'Ogre', plural: 'Ogres', hp: 600, dmg: 22, range: 20, speed: 28, cd: 1.6, sight: 150, weak: 'horse', smash: true, cost: { food: 90, iron: 30, gold: 40 }, pop: 3, time: 24, r: 12, rank: 2, upk: 3 },
   ram: { name: 'Battering ram', plural: 'Battering rams', hp: 300, dmg: 50, range: 20, speed: 26, cd: 2.2, sight: 120, cost: { wood: 60, iron: 20 }, pop: 2, time: 15, r: 11, rank: 2, upk: 1, siege: true }
 };
-const TRAIN_AT = { scout: 'lodge', spear: 'barracks', archer: 'barracks', sword: 'barracks', pike: 'barracks', xbow: 'barracks', horse: 'stables', knight: 'stables', ram: 'workshop', guard: 'hall' };
-const GUARD_MAX = 8;
+const TRAIN_AT = { scout: 'lodge', spear: 'barracks', archer: 'barracks', sword: 'barracks', pike: 'barracks', xbow: 'barracks', horse: 'stables', knight: 'stables', ram: 'workshop', guard: 'hall', ogre: 'den' };
+const GUARD_MAX = 8, OGRE_MAX = 3;
+// ogres: at most 3 alive or in training
+function ogreBlock(S, pid) { let n = S.u.filter(u => u.o === pid && u.t === 'ogre').length; for (const b of S.b) if (b.o === pid) n += b.q.filter(q => q === 'ogre').length; return n >= OGRE_MAX ? `Only ${OGRE_MAX} at a time` : null; }
+const capBlock = (S, pid, t) => t === 'guard' ? guardBlock(S, pid) : t === 'ogre' ? ogreBlock(S, pid) : null;
 // King's guard: Castle rank with Weapons and Armour fully researched; at most 8 alive or in training
 function guardBlock(S, pid) { const P = S.P[pid]; if (P.rank < 3) return 'Needs Castle rank'; if (P.tech.weap < TECH.weap.max || P.tech.armr < TECH.armr.max) return 'Needs Weapons and Armour fully researched'; let n = S.u.filter(u => u.o === pid && u.t === 'guard').length; for (const b of S.b) if (b.o === pid) n += b.q.filter(q => q === 'guard').length; return n >= GUARD_MAX ? `Only ${GUARD_MAX} at a time` : null; }
 const TECH = {
@@ -955,10 +962,10 @@ function apply(S, pid, c) {
     case 'train': {
       const b = mine(c.id), t = String(c.u), d = U[t]; if (!b || !d || b.bt < 1 || b.up) return;
       const levy = t === 'spear' && b.t === 'hall' && !S.vil[b.v].cap;
-      if (TRAIN_AT[t] !== b.t && !levy) return; if (b.t === 'hall' && !S.vil[b.v].cap && !levy) return; if (t === 'guard' && guardBlock(S, pid)) return;
+      if (TRAIN_AT[t] !== b.t && !levy) return; if (b.t === 'hall' && !S.vil[b.v].cap && !levy) return; if (capBlock(S, pid, t)) return;
       if (d.rank > P.rank || (d.tech && !P.tech[d.tech])) return;
       const n = clamp(c.n | 0 || 1, 1, 10);
-      for (let i = 0; i < n && b.q.length < 12 && canPay(P, d.cost) && !(t === 'guard' && guardBlock(S, pid)); i++) { pay(P, d.cost); b.q.push(t); }
+      for (let i = 0; i < n && b.q.length < 12 && canPay(P, d.cost) && !capBlock(S, pid, t); i++) { pay(P, d.cost); b.q.push(t); }
       break;
     }
     case 'cancel': { const b = mine(c.id); if (!b || !isB(b) || !b.q.length) return; const t = b.q.pop(); refund(P, U[t].cost); if (!b.q.length) b.qt = 0; break; }
@@ -1210,8 +1217,8 @@ function strike(S, u, e) {
   const d = U[u.t];
   u.cd = d.cd; u.lg = 0.25; if (e.x !== u.x) u.f = e.x > u.x ? 1 : -1;
   let dm = d.dmg * dmgMult(S, u);
-  if (isB(e)) { dm *= d.siege ? 1 : d.ranged ? 0.25 : 0.45; if (!d.siege && e.t === 'hall' && S.vil[e.v].cap) dm *= 0.42; }
-  else { if (d.siege) return; if (d.strong && famOf(e.t) === d.strong) dm *= 1.8; }
+  if (isB(e)) { dm *= d.siege ? 1 : d.ranged ? 0.25 : d.smash ? 0.9 : 0.45; if (!d.siege && e.t === 'hall' && S.vil[e.v].cap) dm *= 0.42; }
+  else { if (d.siege) return; if (d.strong && famOf(e.t) === d.strong) dm *= 1.8; if (U[e.t].weak && famOf(u.t) === U[e.t].weak) dm *= 2.5; }
   hit(S, u, e, dm, d.ranged ? { k: 'arrow', x0: u.x, y0: u.y - 10, x1: e.x, y1: e.y - (isB(e) ? 10 : 6) } : null);
 }
 function unitStep(S, u, M) {
@@ -1313,7 +1320,7 @@ function hash(S) {
 function serialize(S) { return JSON.stringify(S); }
 function deserialize(s) { const S = JSON.parse(s); cache(S); const C = S._c; C.byId = new Map(); for (const u of S.u) C.byId.set(u.id, u); for (const b of S.b) C.byId.set(b.id, b); C.byIdTick = S.tick; return S; }
 
-return { lvMul, keepBox, inKeep, OWALL, garSpot, garCount, tributeOf, GAR_MAX, sheltered, guardBlock, GUARD_MAX, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
+return { lvMul, keepBox, inKeep, OWALL, garSpot, garCount, tributeOf, GAR_MAX, sheltered, guardBlock, GUARD_MAX, ogreBlock, OGRE_MAX, capBlock, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
   genMap, newState, step, apply, hash, serialize, deserialize, cache, mapOf, other, fmtT, costText, dist, d2, clamp, cellOf,
   placeError, canPay, upgCost, moveCost, MOVE_FROM, rankBlock, housingOf, soldiersOf, workersOf, staffOf, incomeOf, upkeepOf, inTerr, terrOf, uMax, sightOf, uRange, power, vetOf, targetable, isB, radOf, findPath, rnd, makeRng };
 })();
@@ -1407,6 +1414,7 @@ function think(S, pid, issue) {
     else if (P.rank >= 2 && !cnt(S, pid, 'stables')) build('stables', findSpot(S, pid, 'stables', cap.x, cap.y, 90, 240));
     else if (P.rank >= 1 && cnt(S, pid, 'tower') < (P.ai === 'builder' ? 3 : 1)) build('tower', findSpot(S, pid, 'tower', cap.x, cap.y, 110, 200));
     else if (P.rank >= 2 && !cnt(S, pid, 'workshop')) build('workshop', findSpot(S, pid, 'workshop', cap.x, cap.y, 90, 240));
+    else if (P.rank >= 2 && !cnt(S, pid, 'den') && P.ai !== 'builder') build('den', findSpot(S, pid, 'den', cap.x, cap.y, 90, 240));
     else if (cnt(S, pid, 'mill') < 3 && S.b.some(b => b.o === pid && b.t === 'farm' && b.bt >= 1 && R.millOf(S, b) === 1) && cnt(S, pid, 'farm') >= 4 && R.canPay(P, B.mill.cost) && res.wood > 120) { const f = S.b.find(b => b.o === pid && b.t === 'farm' && b.bt >= 1 && R.millOf(S, b) === 1); build('mill', findSpot(S, pid, 'mill', f.x, f.y, 50, 120)); }
     else if (P.rank >= 1 && !cnt(S, pid, 'granary') && mins > 12) build('granary', findSpot(S, pid, 'granary', cap.x, cap.y, 80, 170));
     else if (P.rank >= 1 && !cnt(S, pid, 'market') && P.ai !== 'raider') build('market', findSpot(S, pid, 'market', cap.x, cap.y, 90, 240));
@@ -1431,7 +1439,7 @@ function think(S, pid, issue) {
   if ((army.length < want || res.food > 500) && !(mem.saving && army.length >= want * 0.7)) {
     for (const b of S.b) {
       if (b.o !== pid || b.bt < 1 || b.up || !B[b.t].trains || b.t === 'lodge' || b.q.length >= 2) continue;
-      const opts = B[b.t].trains.filter(t => U[t].rank <= P.rank && (!U[t].tech || P.tech[U[t].tech]) && !(U[t].tech && U[U[t].from] && false));
+      const opts = B[b.t].trains.filter(t => U[t].rank <= P.rank && (!U[t].tech || P.tech[U[t].tech]) && !R.capBlock(S, pid, t) && !(U[t].tech && U[U[t].from] && false));
       // prefer upgraded types once researched
       const pool = []; for (const t of opts) { let w = st.mix[t] || 1; if ((t === 'spear' && P.tech.pikes) || (t === 'archer' && P.tech.xbows)) w *= 0.25; if (t === 'ram' && (mins < 15 || S.u.filter(u => u.o === pid && u.t === 'ram').length >= 3)) w = 0; for (let i = 0; i < w; i++) pool.push(t); }
       if (!pool.length) continue;
@@ -1718,6 +1726,41 @@ function drawBlacksmith(x, y, w, h, col) {
   g.fillStyle = '#2b2b2e'; g.fillRect(x + w * 0.5, y + h - 1, 9, 3); g.fillRect(x + w * 0.5 + 2.5, y + h + 2, 4, 3);
   if (emit && rand() < frameDt * 3) puff(cx, cy - 4, 'spark');
   pennant(x + 3, y + 6, col);
+}
+// a hulking ogre: grey-green hide, a loincloth in its master's colour, tusks and a great club
+function drawOgre(u, x, y, col) {
+  const f = u.f || 1, moving = u.walk > 0, atk = u.lunge > 0, ph = u.ph || 0, leg = moving ? Math.sin(ph * 0.6) * 3 : 0, bob = moving ? Math.abs(Math.sin(ph * 0.6)) * 1.2 : 0;
+  const skin = '#7f8f5a', dark = '#5c6a3e';
+  ell(x + 2, y + 1, 11, 3.4, 'rgba(15,10,4,0.35)');
+  g.strokeStyle = dark; g.lineCap = 'round'; g.lineWidth = 4.6; g.beginPath(); g.moveTo(x - 4, y - 10); g.lineTo(x - 4 + leg, y - 1); g.moveTo(x + 4, y - 10); g.lineTo(x + 4 - leg, y - 1); g.stroke();
+  ell(x - 4 + leg, y - 0.5, 3.4, 1.8, '#4a3a26'); ell(x + 4 - leg, y - 0.5, 3.4, 1.8, '#4a3a26');
+  const by = y - bob;
+  ell(x, by - 19, 10.5, 11, skin); ell(x + f * 1.5, by - 15, 7, 6.5, '#8e9e66');
+  g.fillStyle = col; g.beginPath(); g.moveTo(x - 9.5, by - 13); g.lineTo(x + 9.5, by - 13); g.lineTo(x + 7.5, by - 6); g.lineTo(x + 2, by - 4); g.lineTo(x - 2, by - 7); g.lineTo(x - 7.5, by - 5); g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 0.8; g.stroke();
+  g.fillStyle = '#3a2616'; g.fillRect(x - 10, by - 14.2, 20, 2);
+  ell(x - f * 9, by - 21, 3.6, 4.2, skin); // far shoulder
+  ell(x + f * 1, by - 31, 5.4, 5, skin);
+  g.fillStyle = '#2e2410'; g.fillRect(x + f * 1 - 3.5, by - 33, 7, 1.2);
+  ell(x + f * 3.2, by - 32, 0.9, 0.9, '#f2d24a');
+  g.strokeStyle = '#f4ecd8'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + f * 2.2, by - 28); g.lineTo(x + f * 2.6, by - 30.4); g.moveTo(x + f * 4.6, by - 28.4); g.lineTo(x + f * 5, by - 30.6); g.stroke();
+  // club arm: raised over the shoulder, swung forward when striking
+  const hx = x + f * 9, hy = by - 20;
+  g.strokeStyle = skin; g.lineWidth = 4.2; g.beginPath(); g.moveTo(x + f * 7, by - 24); g.lineTo(hx, hy); g.stroke();
+  const cx2 = atk ? hx + f * 15 : hx - f * 3, cy2 = atk ? hy + 7 : hy - 16;
+  g.strokeStyle = '#6b4a2a'; g.lineWidth = 3; g.beginPath(); g.moveTo(hx, hy); g.lineTo(cx2, cy2); g.stroke();
+  ell(cx2, cy2, 3.6, 3.6, '#7a5636'); g.fillStyle = '#d8d0c0'; g.fillRect(cx2 - 0.6, cy2 - 4.4, 1.2, 2); g.fillRect(cx2 + 2.6, cy2 - 1, 2, 1.2);
+  ell(hx, hy, 2.6, 2.6, skin);
+}
+function drawDen(x, y, w, h, col) {
+  softShadow(x, y, w, h);
+  const cx = x + w * 0.5, by = y + h - 2;
+  g.fillStyle = '#6f6a60'; g.beginPath(); g.moveTo(x + 2, by); g.quadraticCurveTo(x + 4, y + h * 0.2, cx - 4, y + 4); g.quadraticCurveTo(cx + 14, y, x + w - 4, y + h * 0.35); g.quadraticCurveTo(x + w + 2, by - 6, x + w - 2, by); g.closePath(); g.fill();
+  g.fillStyle = '#857f72'; g.beginPath(); g.moveTo(x + 8, by - 6); g.quadraticCurveTo(x + 10, y + h * 0.3, cx - 2, y + 9); g.quadraticCurveTo(cx + 8, y + 7, cx + 10, y + h * 0.3); g.lineTo(x + 8, by - 6); g.fill();
+  g.fillStyle = '#1e1912'; g.beginPath(); g.moveTo(cx - 11, by); g.quadraticCurveTo(cx - 10, by - 20, cx, by - 21); g.quadraticCurveTo(cx + 10, by - 20, cx + 11, by); g.closePath(); g.fill();
+  g.strokeStyle = '#6b4a2a'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - 13, by); g.lineTo(cx - 12, by - 20); g.moveTo(cx + 13, by); g.lineTo(cx + 12, by - 20); g.moveTo(cx - 14, by - 19); g.lineTo(cx + 14, by - 19); g.stroke();
+  g.fillStyle = '#e8e0cc'; ell(cx - 18, by - 1, 3, 1.6, '#e8e0cc'); g.fillRect(cx - 24, by - 2, 9, 1.4); ell(cx + 19, by - 2, 2.6, 2.4, '#e8e0cc'); ell(cx + 18, by - 2.5, 0.7, 0.7, '#3a2a1c'); ell(cx + 20, by - 2.5, 0.7, 0.7, '#3a2a1c');
+  g.fillStyle = '#2a1e14'; for (const dx of [-14, 14]) { ell(cx + dx, by - 22, 2.2, 2.2, '#4a3a26'); }
+  pennant(x + w - 12, y + 4, col);
 }
 function drawStables(x, y, w, h, col) {
   softShadow(x, y, w * 0.7, h);
@@ -2080,6 +2123,7 @@ function buildingArt(b, style) {
     case 'blacksmith': drawBlacksmith(x, y, w, h, c); break;
     case 'stables': drawStables(x, y, w, h, c); break;
     case 'workshop': drawWorkshop(x, y, w, h, c); break;
+    case 'den': drawDen(x, y, w, h, c); break;
     case 'market': drawMarket(x, y, w, h, c); break;
     case 'lodge': drawLodge(x, y, w, h, c); break;
     case 'mill': drawMill(x, y, w, h, c, b.bt >= 1 && style !== 'thumb' ? animT * 0.8 + b.id : 0.4); break;
@@ -2125,6 +2169,7 @@ function glyph(t, x, y, s, col) {
   else if (t === 'spear' || t === 'pike') { g.moveTo(x - 4 * s, y + 4 * s); g.lineTo(x + 2.5 * s, y - 2.5 * s); g.stroke(); g.beginPath(); g.moveTo(x + 4.5 * s, y - 4.5 * s); g.lineTo(x + 1 * s, y - 3.4 * s); g.lineTo(x + 3.4 * s, y - 1 * s); g.closePath(); g.fill(); if (t === 'pike') { g.beginPath(); g.moveTo(x - 2.5 * s, y + 0.5 * s); g.lineTo(x - 0.5 * s, y + 2.5 * s); g.stroke(); } }
   else if (t === 'horse') { g.moveTo(x - 4 * s, y + 3 * s); g.lineTo(x - 1 * s, y - 1 * s); g.lineTo(x + 1.5 * s, y - 4 * s); g.lineTo(x + 4 * s, y - 2.5 * s); g.lineTo(x + 2 * s, y - 1 * s); g.lineTo(x + 2 * s, y + 3.5 * s); g.stroke(); }
   else if (t === 'militia') { g.moveTo(x - 3.5 * s, y + 4 * s); g.lineTo(x + 1.5 * s, y - 1 * s); g.moveTo(x - 0.2 * s, y - 2.6 * s); g.lineTo(x + 3 * s, y + 0.6 * s); g.moveTo(x - 0.2 * s, y - 2.6 * s); g.lineTo(x + 1.2 * s, y - 4.6 * s); g.moveTo(x + 1.4 * s, y - 1.2 * s); g.lineTo(x + 3 * s, y - 3 * s); g.moveTo(x + 3 * s, y + 0.6 * s); g.lineTo(x + 4.8 * s, y - 1.4 * s); g.stroke(); }
+  else if (t === 'ogre') { g.moveTo(x - 3.5 * s, y + 4 * s); g.lineTo(x + 1 * s, y - 1 * s); g.stroke(); g.beginPath(); g.ellipse(x + 2 * s, y - 2 * s, 2.8 * s, 2.4 * s, -0.8, 0, 7); g.fill(); }
   else if (t === 'ram') { g.rect(x - 4 * s, y - 2 * s, 8 * s, 4 * s); g.fill(); }
   else if (t === 'lord') { g.moveTo(x - 4.5 * s, y + 3 * s); g.lineTo(x - 4.5 * s, y - 3 * s); g.lineTo(x - 2 * s, y - 0.5 * s); g.lineTo(x, y - 4 * s); g.lineTo(x + 2 * s, y - 0.5 * s); g.lineTo(x + 4.5 * s, y - 3 * s); g.lineTo(x + 4.5 * s, y + 3 * s); g.closePath(); g.fill(); }
   else if (t === 'guard') { g.moveTo(x - 4 * s, y - 4 * s); g.lineTo(x + 4 * s, y - 4 * s); g.lineTo(x + 4 * s, y); g.quadraticCurveTo(x + 3 * s, y + 3.5 * s, x, y + 4.8 * s); g.quadraticCurveTo(x - 3 * s, y + 3.5 * s, x - 4 * s, y); g.closePath(); g.fill(); }
@@ -2158,6 +2203,7 @@ function drawUnit(u) {
   if (u.t === 'scout') drawScout(fake, x, y, c);
   else if (d.mounted) drawHorse(fake, x, y, c);
   else if (u.t === 'ram') drawRam(fake, x, y, c);
+  else if (u.t === 'ogre') drawOgre(fake, x, y, c);
   else { g.shadowBlur = 0; ell(x + 1.5, y, 5.5, 2, 'rgba(15,10,4,0.32)'); g.shadowBlur = Math.max(1.5, 1.6 * cam.z * dpr);
     if (u.t === 'lord' || u.t === 'guard') { fake.type = 'sword'; if (u.t === 'lord') { g.translate(x, y); g.scale(1.3, 1.3); g.translate(-x, -y); } drawSoldier(fake, x, y, c);
       g.shadowBlur = 0; if (u.t === 'lord') { g.fillStyle = '#f0cb4e'; g.strokeStyle = '#6a4a10'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x - 4, y - 21); g.lineTo(x - 4, y - 25); g.lineTo(x - 2, y - 23); g.lineTo(x, y - 26.5); g.lineTo(x + 2, y - 23); g.lineTo(x + 4, y - 25); g.lineTo(x + 4, y - 21); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#7a1f2b'; g.fillRect(x - 6, y - 15, 12, 9); }
@@ -2165,9 +2211,9 @@ function drawUnit(u) {
     else { if (u.t === 'militia') fake.type = 'spear'; drawSoldier(fake, x, y, c); } }
   g.restore();
   if (u.gar && mine && cam.z > 0.7) { g.fillStyle = '#f0cb4e'; g.beginPath(); g.arc(x - 9 * UZ, y - 4, 2.2, 0, 7); g.fill(); }
-  const mx = RP.uMax(S, u), top = y - (d.mounted ? 38 : u.t === 'ram' ? 27 : 31) * UZ, v = RP.vetOf(u);
+  const mx = RP.uMax(S, u), top = y - (d.mounted ? 38 : u.t === 'ram' ? 27 : u.t === 'ogre' ? 44 : 31) * UZ, v = RP.vetOf(u);
   if (lordOut(u)) { g.strokeStyle = '#3a2614'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 8, y - 6); g.lineTo(x - 8, y - 58); g.stroke(); banner(x - 7, y - 58, c, 24, 14); }
-  if (u.t !== 'scout' && (mine || u.o !== 'n' || cam.z > 0.8)) typeBadge(x + (d.mounted ? 12 : 9) * UZ, y - (d.mounted ? 14 : 8) * UZ, u.t, c);
+  if (u.t !== 'scout' && (mine || u.o !== 'n' || cam.z > 0.8)) typeBadge(x + (d.mounted ? 12 : u.t === 'ogre' ? 15 : 9) * UZ, y - (d.mounted ? 14 : 8) * UZ, u.t, c);
   if (u.hp < mx - 0.5 || sl) bar(x, top, d.r * 2.6, u.hp / mx, mine ? '#8fd16a' : '#f0705a');
   if (v) { g.fillStyle = '#ffe08a'; g.strokeStyle = '#3a2614'; g.lineWidth = 0.8; for (let i = 0; i < v; i++) { const sx = x - (v - 1) * 3.5 + i * 7, sy = top - 6; g.beginPath(); g.moveTo(sx - 3, sy); g.lineTo(sx, sy - 3); g.lineTo(sx + 3, sy); g.lineTo(sx + 3, sy + 1.6); g.lineTo(sx, sy - 1.4); g.lineTo(sx - 3, sy + 1.6); g.closePath(); g.fill(); g.stroke(); } }
 }
@@ -2490,7 +2536,7 @@ function makeThumbs() {
   for (const k of BUILD_ORDER) { const d = B[k]; tc.setTransform(1, 0, 0, 1, 0, 0); tc.clearRect(0, 0, c.width, c.height); const s = Math.min(150 / (d.w + 10), 100 / (d.h + (k === 'tower' || k === 'mill' ? 40 : 20)), 2.6); tc.setTransform(s, 0, 0, s, c.width / 2, c.height / 2 + (k === 'tower' ? 18 : 8) * s); buildingArt({ t: k, x: 0, y: 0, o: 'p1', id: 3, v: -1 }, 0); thumbs[k] = c.toDataURL(); }
   g = pg; emit = pe;
 }
-const CATS = [['home', 'Food and homes', ['farm', 'house', 'stonehouse', 'mill', 'granary', 'market']], ['res', 'Wood, stone and ore', ['lumber', 'quarry', 'ironmine', 'goldmine']], ['war', 'Army', ['barracks', 'lodge', 'stables', 'workshop', 'blacksmith']], ['def', 'Defence and land', ['tower', 'outpost']]];
+const CATS = [['home', 'Food and homes', ['farm', 'house', 'stonehouse', 'mill', 'granary', 'market']], ['res', 'Wood, stone and ore', ['lumber', 'quarry', 'ironmine', 'goldmine']], ['war', 'Army', ['barracks', 'lodge', 'stables', 'workshop', 'den', 'blacksmith']], ['def', 'Defence and land', ['tower', 'outpost']]];
 let fold = {}; try { fold = JSON.parse(localStorage.getItem('rp_fold') || '{}') || {}; } catch (_) {}
 // the whole build panel folds away to a single bar, so a building's actions sit at the top
 function setBuildFold() { const shut = !!fold.all; $('bldBody').hidden = shut; $('bldFold').setAttribute('aria-expanded', String(!shut)); $('bldFold').querySelector('i').textContent = shut ? '▸' : '▾'; $('buildPanel').classList.toggle('folded', shut); }
@@ -2510,7 +2556,7 @@ function renderTray() {
 }
 function trainButtons(b, P, only) {
   const opts = only || Object.keys(U).filter(t => RP.TRAIN_AT[t] === b.t);
-  return `<div class="btns">${opts.map(t => { const d = U[t], lock = t === 'guard' ? (RP.guardBlock(S, ME) || '') : d.rank > P.rank ? RANKS[d.rank].name : d.tech && !P.tech[d.tech] ? TECH[d.tech].name : ''; return `<button class="pbtn" data-act="train" data-id="${b.id}" data-u="${t}" type="button" ${lock || !RP.canPay(P, d.cost) || b.q.length >= 12 ? 'disabled' : ''} title="${d.name}: ${d.hp} health, ${d.dmg} damage${d.strong ? ', strong against ' + U[d.strong].plural.toLowerCase() : ''}${d.ranged ? ', shoots' : ''}">${d.name}<small>${lock ? 'needs ' + lock : costHTML(d.cost, P)}</small></button>`; }).join('')}</div>`
+  return `<div class="btns">${opts.map(t => { const d = U[t], lock = t === 'guard' ? (RP.guardBlock(S, ME) || '') : d.rank > P.rank ? RANKS[d.rank].name : RP.capBlock(S, ME, t) ? RP.capBlock(S, ME, t) : d.tech && !P.tech[d.tech] ? TECH[d.tech].name : ''; return `<button class="pbtn" data-act="train" data-id="${b.id}" data-u="${t}" type="button" ${lock || !RP.canPay(P, d.cost) || b.q.length >= 12 ? 'disabled' : ''} title="${d.name}: ${d.hp} health, ${d.dmg} damage${d.strong ? ', strong against ' + U[d.strong].plural.toLowerCase() : ''}${d.weak ? ', weak against ' + U[d.weak].plural.toLowerCase() : ''}${d.ranged ? ', shoots' : ''}">${d.name}<small>${lock ? (lock.startsWith('Only') ? lock : 'needs ' + lock) : costHTML(d.cost, P)}</small></button>`; }).join('')}</div>`
     + (b.q.length ? `<div class="qrow">${b.q.map((t, i) => `<span>${U[t].name}${i === 0 ? ` ${Math.round(b.qt / U[t].time * 100)}%` : ''}</span>`).join('')} <button class="pbtn" data-act="cancel" data-id="${b.id}" type="button">Cancel last</button></div>` : '<p>Nothing in training.</p>');
 }
 function repairBtn(b, P) { if (b.rp) return `<p>Being repaired… ${Math.round(b.hp / b.mx * 100)}%</p>`; const c = RP.repairCost(b); return `<div class="btns"><button class="pbtn" data-act="fix" data-id="${b.id}" type="button" ${RP.canPay(P, c) ? '' : 'disabled'}>Repair<small>${costHTML(c, P)}</small></button></div>`; }
