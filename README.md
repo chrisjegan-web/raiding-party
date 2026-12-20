@@ -20,9 +20,19 @@ Each game is a single self-contained HTML file. All the code (HTML, CSS and Java
 
 That's it. To change the game, open the file in any text editor (VS Code works well), save, and refresh the browser.
 
-### Note on the online version
+## Playing online (GitHub Pages)
 
-`online.html` opens fine in a browser for **practice mode**, but real online play uses the multiplayer "room" of the Claude artifact it was built for. The playable online link lives in Claude; opening the file straight from your computer won't connect two players.
+With GitHub Pages switched on (Settings → Pages → Deploy from a branch → `main`, `/ (root)`), the games are at:
+
+- https://chrisjegan-web.github.io/raiding-party/ (a menu)
+- https://chrisjegan-web.github.io/raiding-party/game.html (solo)
+- https://chrisjegan-web.github.io/raiding-party/online.html (online 2-player)
+
+### How the online version connects
+
+Inside Claude, `online.html` uses the Claude artifact's multiplayer room. Anywhere else (GitHub Pages, or the file opened from your computer) it uses free public MQTT brokers instead (`broker.hivemq.com` and `broker.emqx.io`, both at once, so one being down doesn't stop a game). No account or setup is needed: one player hosts, sends the 4-letter code, and the other joins.
+
+Both players must use the same kind of copy: a Claude copy can't join a GitHub copy. Messages go through a public broker, so anyone who guessed the game code could read them; there's nothing private in them. To test against your own broker, add `?relay=ws://localhost:8881` to the address.
 
 ## Working on the code together
 
