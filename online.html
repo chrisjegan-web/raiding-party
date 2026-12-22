@@ -92,7 +92,8 @@ header.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px
 #cv { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); display: block; border-radius: 3px; background: #4c6a3a; }
 #mini { position: absolute; right: 16px; bottom: 16px; width: 200px; height: 131px; border: 2px solid var(--gilt); border-radius: 3px; box-shadow: 0 0 0 2px #1a110a, 0 4px 12px rgba(0,0,0,0.6); background: #2a3a22; cursor: pointer; }
 .hint { position: absolute; left: 16px; bottom: 16px; max-width: min(440px, calc(100% - 250px)); padding: 6px 11px; font-size: 13.5px; pointer-events: none; }
-.hint:empty { display: none; }
+.hint:not([hidden]) { display: flex; align-items: center; gap: 10px; }
+.hint .pbtn { pointer-events: auto; flex: none; }
 @media (max-width: 600px) { #mini { width: 128px; height: 84px; } .hint { max-width: calc(100% - 172px); font-size: 12.5px; } }
 .zoom { position: absolute; right: 16px; top: 16px; display: grid; gap: 5px; }
 .zoom .btn { width: 36px; height: 36px; padding: 0; font-size: 20px; line-height: 1; }
@@ -339,14 +340,15 @@ body.watching .stage { box-shadow: inset 0 0 0 3px rgba(240, 140, 116, 0.55); }
     <div class="toasts" id="toasts"></div>
     <canvas id="mini" width="400" height="250" aria-label="Minimap. Click to move the view."></canvas>
     <div class="zoom"><button class="btn" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn" id="zout" type="button" aria-label="Zoom out">−</button></div>
-    <div class="hint parch" id="hint"></div>
+    <div class="hint parch" id="hint" hidden><span id="hintText"></span><button class="pbtn" id="placeDone" type="button" hidden>Done</button></div>
     <div class="wait" id="wait" hidden><div class="parch" id="waitMsg"></div></div>
   </div>
   <aside class="side">
   <div class="dock">
     <div class="panel frame" id="buildPanel"><h3><button class="foldall" id="bldFold" type="button" aria-expanded="true"><span>Build</span><small id="bldNote"></small><i>▾</i></button></h3><div id="bldBody"><div class="tray" id="tray"></div>
       <details class="help"><summary>How to play</summary><ul>
-        <li>Click a heading in the Build panel to fold it away. Pick a building, then click inside your land (the gold ring) to place it. Mines and quarries go on ore or rock. <kbd>Esc</kbd> or right-click stops placing.</li>
+        <li>Click a heading in the Build panel to fold it away. Pick a building, then click inside your land (the gold ring) to place it. Mines and quarries go on ore or rock. Farms, cottages, stone houses and barracks stay in hand so you can place several; other buildings are placed once (hold <kbd>Shift</kbd> for more). To stop, click anything else on the map, press Done or <kbd>Esc</kbd>, or right-click.</li>
+        <li>Click a <b>blacksmith</b> to choose upgrades. Each one works on one upgrade at a time, so a second lets you make two at once. If a blacksmith burns, the upgrade it was working on is lost.</li>
         <li>Click a soldier to select it, or drag a box around several. <kbd>Q</kbd> musters your whole army (garrisons stay put), <kbd>E</kbd> your scouts.</li>
         <li>With a mixed group selected, click a troop type in the panel (archers, swordsmen…) to give just them orders. <kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd> saves a group, <kbd>1</kbd>–<kbd>9</kbd> picks it again (press twice to jump to it). Each soldier wears a small badge showing their weapon.</li>
         <li>With soldiers selected, click an enemy or a building to attack it, or click open ground to send them there. They march without stopping to fight, so a click is also how you pull them out of a battle. A new click always replaces the last order.</li>
@@ -399,7 +401,7 @@ const B = {
   barracks: { name: 'Barracks', w: 62, h: 48, hp: 650, cost: { wood: 70, stone: 20 }, wk: 0, bt: 12, rank: 0, trains: ['spear', 'archer', 'sword', 'pike', 'xbow'], desc: 'Trains foot soldiers.' },
   stonehouse: { name: 'Stone house', w: 36, h: 32, hp: 380, cost: { wood: 20, stone: 45 }, hous: 12, bt: 8, rank: 1, desc: 'Room for 12 people.' },
   tower: { name: 'Watchtower', w: 28, h: 28, hp: 520, cost: { wood: 30, stone: 50 }, wk: 1, bt: 10, rank: 1, range: 190, dmg: 10, cd: 1.3, sight: 360, desc: 'Sees 360 paces (more each level), shoots raiders, and pushes your land out 150 paces.' },
-  blacksmith: { name: 'Blacksmith', w: 50, h: 42, hp: 450, cost: { wood: 60, stone: 40 }, wk: 1, bt: 10, rank: 1, desc: 'Researches arms and armour.' },
+  blacksmith: { name: 'Blacksmith', w: 50, h: 42, hp: 450, cost: { wood: 60, stone: 40 }, wk: 1, bt: 10, rank: 1, desc: 'Makes upgrades for your army and town, one at a time. Build a second to work on two at once.' },
   ironmine: { name: 'Iron mine', w: 42, h: 38, hp: 280, cost: { wood: 40, stone: 20 }, wk: 3, prod: { iron: 22 }, bt: 9, rank: 1, on: 'iron', desc: 'Iron. Build on iron ore.' },
   goldmine: { name: 'Gold mine', w: 42, h: 38, hp: 280, cost: { wood: 50, stone: 40 }, wk: 3, prod: { gold: 18 }, bt: 9, rank: 1, on: 'gold', desc: 'Gold. Build on gold ore.' },
   market: { name: 'Market', w: 54, h: 40, hp: 360, cost: { wood: 80, stone: 30 }, wk: 2, prod: { gold: 6 }, bt: 10, rank: 1, desc: 'Gold, and trade goods.' },
@@ -459,6 +461,9 @@ const TECH = {
   knight: { name: 'Knighthood', max: 1, cost: [{ iron: 60, gold: 60 }], time: [50], rank: [3], desc: 'Train knights, or raise swordsmen to knights' },
   siege: { name: 'Siegecraft', max: 1, cost: [{ wood: 80, iron: 40 }], time: [45], rank: [2], desc: 'Rams hit 40% harder and are 40% tougher' }
 };
+// a player's blacksmiths, and the one (if any) already working on an upgrade
+const smithsOf = (S, pid) => S.b.filter(b => b.o === pid && b.t === 'blacksmith' && b.hp > 0);
+const smithOn = (S, pid, k) => smithsOf(S, pid).find(b => b.rk === k);
 const TECH_ORDER = ['weap', 'armr', 'fletch', 'mason', 'scouting', 'banners', 'pikes', 'xbows', 'knight', 'siege'];
 const VTYPES = {
   hamlet: { name: 'Hamlet', g: 4, hp: 700, inc: { food: 30 }, mix: ['spear', 'spear', 'archer'], hous: 6, style: 0 },
@@ -567,7 +572,7 @@ function genMap(seed) {
 /* ================= state ================= */
 function newPlayer(id, cfg) {
   return { id, name: cfg.name || (id === 'p1' ? 'Red' : 'Blue'), color: cfg.color, ai: cfg.ai || null, res: { food: 160, wood: 220, stone: 60, iron: 0, gold: 30 }, vil: 10, rank: 0, rankUp: 0,
-    tech: { weap: 0, armr: 0, fletch: 0, mason: 0, scouting: 0, banners: 0, pikes: 0, xbows: 0, knight: 0, siege: 0 }, res_k: null, res_t: 0, starve: 0,
+    tech: { weap: 0, armr: 0, fletch: 0, mason: 0, scouting: 0, banners: 0, pikes: 0, xbows: 0, knight: 0, siege: 0 }, starve: 0,
     stats: { kills: 0, lost: 0, captured: 0, pillaged: 0, loot: 0 }, out: false };
 }
 function newState(cfg) {
@@ -991,7 +996,7 @@ function apply(S, pid, c) {
       for (const u of units(c.ids)) { if (n >= GAR_MAX || u.t === 'scout' || u.t === 'lord' || U[u.t].siege) continue; const [ax, ay] = garSpot(v, n); u.gar = 1; u.gv = v.id; u.ax = ax; u.ay = ay; u.tg = 0; u.path = null;
         u.ord = { k: 'move', x: u.ax, y: u.ay, p: findPath(S, u.x, u.y, u.ax, u.ay), i: 0, gar: 1 }; n++; }
       break; }
-    case 'del': { const b = mine(c.id); if (!b || !isB(b) || b.t === 'hall') return; refund(P, B[b.t].cost, b.bt >= 1 ? 0.3 : 0.8); for (const k of b.q) refund(P, U[k].cost); b.hp = 0; b.q = []; break; }
+    case 'del': { const b = mine(c.id); if (!b || !isB(b) || b.t === 'hall') return; refund(P, B[b.t].cost, b.bt >= 1 ? 0.3 : 0.8); for (const k of b.q) refund(P, U[k].cost); if (b.rk) refund(P, TECH[b.rk].cost[P.tech[b.rk]]); b.hp = 0; b.q = []; b.rk = null; break; }
     case 'train': {
       const b = mine(c.id), t = String(c.u), d = U[t]; if (!b || !d || b.bt < 1 || b.up) return;
       const levy = t === 'spear' && b.t === 'hall' && !S.vil[b.v].cap;
@@ -1007,9 +1012,10 @@ function apply(S, pid, c) {
       pay(P, R.cost); P.rankUp = 0.0001; break;
     }
     case 'research': {
-      const k = String(c.t), T = TECH[k]; if (!T || P.res_k) return; const lvl = P.tech[k]; if (lvl >= T.max) return;
-      if (!S.b.some(b => b.o === pid && b.t === 'blacksmith' && b.bt >= 1)) return; if (T.rank[lvl] > P.rank) return;
-      if (!canPay(P, T.cost[lvl])) return; pay(P, T.cost[lvl]); P.res_k = k; P.res_t = 0; break;
+      // each blacksmith works on one upgrade: the one asked for if it is free, otherwise any free one
+      const k = String(c.t), T = Object.hasOwn(TECH, k) ? TECH[k] : null; if (!T || smithOn(S, pid, k)) return; const lvl = P.tech[k]; if (lvl >= T.max || T.rank[lvl] > P.rank) return;
+      const free = smithsOf(S, pid).filter(b => b.bt >= 1 && !b.rk), b = free.find(b => b.id === c.id) || free[0]; if (!b) return;
+      if (!canPay(P, T.cost[lvl])) return; pay(P, T.cost[lvl]); b.rk = k; b.rt = 0; break;
     }
     case 'retrain': {
       const to = String(c.to), d = U[to]; if (!d || !d.from || !P.tech[d.tech] || d.rank > P.rank) return;
@@ -1152,7 +1158,7 @@ function step(S) {
   // --- clean up the dead
   if (!S.over) for (const u of S.u) if (u.t === 'lord' && u.hp <= 0) { const by = other(u.o); S.P[u.o].out = true; S.over = { winner: by, reason: 'lord', t: S.tick }; logA(S, 'all', `${S.P[u.o].name} has fallen in battle! ${S.P[by].name} wins the realm.`, 'bad'); break; }
   if (S.u.some(u => u.hp <= 0)) { for (const u of S.u) if (u.hp <= 0) { C.byId.delete(u.id); if (!u.home) emitFx(S, { k: 'die', x: u.x, y: u.y, o: u.o, t: u.t }); } S.u = S.u.filter(u => u.hp > 0); }
-  if (S.b.some(b => b.hp <= 0 && b.t !== 'hall')) { for (const b of S.b) if (b.hp <= 0 && b.t !== 'hall') { C.byId.delete(b.id); emitFx(S, { k: 'burn', x: b.x, y: b.y }); } S.b = S.b.filter(b => b.hp > 0 || b.t === 'hall'); }
+  if (S.b.some(b => b.hp <= 0 && b.t !== 'hall')) { for (const b of S.b) if (b.hp <= 0 && b.t !== 'hall') { C.byId.delete(b.id); emitFx(S, { k: 'burn', x: b.x, y: b.y }); if (b.rk) logA(S, b.o, `Your blacksmith burned, and its work on ${TECH[b.rk].name} is lost.`, 'bad'); } S.b = S.b.filter(b => b.hp > 0 || b.t === 'hall'); }
   // --- victory by domination or time
   if (t % TPS === 7) checkWin(S);
   S.tick++; C.byIdTick = S.tick;
@@ -1197,9 +1203,10 @@ function economy(S, pid) {
     if (P.rankUp >= 1) { P.rankUp = 0; P.rank++; refreshMax(S, pid); logA(S, pid, `Your capital is now a ${RANKS[P.rank].name.toLowerCase()}! New buildings and troops are ready.`, 'good'); logA(S, other(pid), `Scouts say ${P.name}'s capital has grown into a ${RANKS[P.rank].name.toLowerCase()}.`, 'warn'); }
   }
   // research
-  if (P.res_k) {
-    const T = TECH[P.res_k]; P.res_t += 1 / T.time[P.tech[P.res_k]];
-    if (P.res_t >= 1) { const k = P.res_k; const before = S.u.filter(u => u.o === pid).map(u => uMax(S, u)); const mineU = S.u.filter(u => u.o === pid); P.tech[k]++; mineU.forEach((u, i) => { u.hp *= uMax(S, u) / before[i]; }); refreshMax(S, pid); P.res_k = null; P.res_t = 0; logA(S, pid, `Research done: ${T.name}${T.max > 1 ? ' ' + P.tech[k] : ''}.`, 'good'); }
+  for (const b of smithsOf(S, pid)) {
+    if (!b.rk || b.bt < 1) continue; // a blacksmith being moved picks its work up again once rebuilt
+    const k = b.rk, T = TECH[k]; b.rt += 1 / T.time[P.tech[k]];
+    if (b.rt >= 1) { const mineU = S.u.filter(u => u.o === pid), before = mineU.map(u => uMax(S, u)); P.tech[k]++; mineU.forEach((u, i) => { u.hp *= uMax(S, u) / before[i]; }); refreshMax(S, pid); b.rk = null; b.rt = 0; logA(S, pid, `Upgrade done: ${T.name}${T.max > 1 ? ' ' + P.tech[k] : ''}.`, 'good'); }
   }
 }
 function checkWin(S) {
@@ -1366,9 +1373,12 @@ function hash(S) {
   return h >>> 0;
 }
 function serialize(S) { return JSON.stringify(S); }
-function deserialize(s) { const S = JSON.parse(s); cache(S); const C = S._c; C.byId = new Map(); for (const u of S.u) C.byId.set(u.id, u); for (const b of S.b) C.byId.set(b.id, b); C.byIdTick = S.tick; return S; }
+function deserialize(s) { const S = JSON.parse(s); cache(S); const C = S._c; C.byId = new Map(); for (const u of S.u) C.byId.set(u.id, u); for (const b of S.b) C.byId.set(b.id, b); C.byIdTick = S.tick;
+  // games saved before upgrades belonged to a blacksmith
+  for (const pid of PIDS) { const P = S.P[pid]; if (P.res_k) { const b = smithsOf(S, pid)[0]; if (b) { b.rk = P.res_k; b.rt = P.res_t; } } delete P.res_k; delete P.res_t; }
+  return S; }
 
-return { lvMul, keepBox, inKeep, OWALL, garSpot, garCount, tributeOf, GAR_MAX, sheltered, guardBlock, GUARD_MAX, ogreBlock, OGRE_MAX, capBlock, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
+return { smithsOf, smithOn, lvMul, keepBox, inKeep, OWALL, garSpot, garCount, tributeOf, GAR_MAX, sheltered, guardBlock, GUARD_MAX, ogreBlock, OGRE_MAX, capBlock, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
   genMap, newState, step, apply, hash, serialize, deserialize, cache, mapOf, other, fmtT, costText, dist, d2, clamp, cellOf,
   placeError, canPay, upgCost, moveCost, MOVE_FROM, rankBlock, housingOf, soldiersOf, workersOf, staffOf, incomeOf, upkeepOf, inTerr, terrOf, uMax, sightOf, uRange, power, vetOf, targetable, isB, radOf, findPath, rnd, makeRng };
 })();
@@ -1462,6 +1472,7 @@ function think(S, pid, issue) {
     else if (P.rank >= 2 && !cnt(S, pid, 'stables')) build('stables', findSpot(S, pid, 'stables', cap.x, cap.y, 90, 240));
     else if (P.rank >= 1 && cnt(S, pid, 'tower') < (P.ai === 'builder' ? 3 : 1)) build('tower', findSpot(S, pid, 'tower', cap.x, cap.y, 110, 200));
     else if (P.rank >= 2 && !cnt(S, pid, 'workshop')) build('workshop', findSpot(S, pid, 'workshop', cap.x, cap.y, 90, 240));
+    else if (P.rank >= 2 && cnt(S, pid, 'blacksmith') < 2 && res.iron > 80) build('blacksmith', findSpot(S, pid, 'blacksmith', cap.x, cap.y, 90, 240));
     else if (P.rank >= 2 && !cnt(S, pid, 'den') && P.ai !== 'builder') build('den', findSpot(S, pid, 'den', cap.x, cap.y, 90, 240));
     else if (cnt(S, pid, 'mill') < 3 && S.b.some(b => b.o === pid && b.t === 'farm' && b.bt >= 1 && R.millOf(S, b) === 1) && cnt(S, pid, 'farm') >= 4 && R.canPay(P, B.mill.cost) && res.wood > 120) { const f = S.b.find(b => b.o === pid && b.t === 'farm' && b.bt >= 1 && R.millOf(S, b) === 1); build('mill', findSpot(S, pid, 'mill', f.x, f.y, 50, 120)); }
     else if (P.rank >= 1 && !cnt(S, pid, 'granary') && mins > 12) build('granary', findSpot(S, pid, 'granary', cap.x, cap.y, 80, 170));
@@ -1481,7 +1492,7 @@ function think(S, pid, issue) {
     else if (res.gold > 250) issue({ k: 'trade', from: 'gold', to: short });
   }
   // --- research
-  if (!P.res_k && cnt(S, pid, 'blacksmith', true)) for (const k of st.tech) { const T = TECH[k], l = P.tech[k]; if (l < T.max && T.rank[l] <= P.rank && R.canPay(P, T.cost[l]) && (res.food > 120 || !T.cost[l].food)) { issue({ k: 'research', t: k }); break; } }
+  if (R.smithsOf(S, pid).some(b => b.bt >= 1 && !b.rk)) for (const k of st.tech) { const T = TECH[k], l = P.tech[k]; if (l < T.max && !R.smithOn(S, pid, k) && T.rank[l] <= P.rank && R.canPay(P, T.cost[l]) && (res.food > 120 || !T.cost[l].food)) { issue({ k: 'research', t: k }); break; } }
   // --- training
   const want = Math.round((6 + mins * 1.8 + P.rank * 6) * st.armyPer);
   if ((army.length < want || res.food > 500) && !(mem.saving && army.length >= want * 0.7)) {
@@ -2453,6 +2464,10 @@ function millReach(x, y, live) { ctx.save(); ctx.strokeStyle = 'rgba(255,214,90,
 function drawGhost() {
   const mvB = placing.mv ? S.b.find(o => o.id === placing.mv) : null; if (placing.mv && !mvB) { placing = null; setHint(''); return; }
   const d = B[placing.t], x = ptr.wx, y = ptr.wy, err = RP.placeError(S, ME, placing.t, Math.round(x), Math.round(y), mvB);
+  const over = pickInstead(x, y, err);
+  if (over) { const bd = RP.isB(over), w = bd ? B[over.t].w + 8 : 26, h = bd ? B[over.t].h + 8 : 30; ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2; ctx.strokeRect(over.x - w / 2, over.y - h / 2 - (bd ? 0 : 8), w, h);
+    const still = placing.last && RP.d2(x, y, placing.last.x, placing.last.y) < 100; // the mouse hasn't left the one just placed
+    setHint(still ? `${placing.n} placed. Move to the next spot, or press Done.` : `Click to select this ${(bd ? B[over.t].name : U[over.t].name).toLowerCase()} and ${mvB ? `leave the ${d.name.toLowerCase()} where it is` : 'stop building'}.`); return; }
   g = ctx; ctx.globalAlpha = 0.6; emit = false; buildingArt({ t: placing.t, x, y, o: ME, id: 1, v: -1 }, 0); emit = true; ctx.globalAlpha = 1;
   ctx.strokeStyle = err ? '#f0705a' : '#a5d27a'; ctx.lineWidth = 2; ctx.strokeRect(x - d.w / 2, y - d.h / 2, d.w, d.h);
   if (err) { ctx.font = '600 13px "Alegreya Sans", sans-serif'; const tw = ctx.measureText(err).width + 14, tx = x - tw / 2, ty = y + d.h / 2 + 8; ctx.fillStyle = 'rgba(26,17,9,0.88)'; ctx.fillRect(tx, ty, tw, 19); ctx.fillStyle = '#ffb09f'; ctx.textAlign = 'center'; ctx.fillText(err, x, ty + 14); ctx.textAlign = 'start'; }
@@ -2461,7 +2476,7 @@ function drawGhost() {
   if (placing.t === 'mill') { const n = millReach(x, y, true); if (!err) { setHint(`Mill: ${n ? `${n} farm${n > 1 ? 's' : ''} in reach will make 25% more food` : 'no farms in reach yet: farms inside the gold ring get the bonus'}. Click to build.`); return; } }
   if (placing.t === 'farm') { for (const m of S.b) if (m.t === 'mill' && m.o === ME && m.bt >= 1) millReach(m.x, m.y, false); }
   if (placing.t === 'lumber') { ctx.strokeStyle = 'rgba(165,210,122,0.6)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, 220, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
-  setHint(err ? `${B[placing.t].name}: ${err}.` : mvB ? `Click the new spot for your ${B[placing.t].name.toLowerCase()}. Right-click or Esc to cancel.` : `Click to build a ${B[placing.t].name.toLowerCase()}. Right-click or Esc to stop.`);
+  setHint(err ? `${B[placing.t].name}: ${err}.` : mvB ? `Click the new spot for your ${B[placing.t].name.toLowerCase()}. Right-click or Esc to cancel.` : placing.n ? `${placing.n} placed. Click to build another ${d.name.toLowerCase()}, or click anything else to select it.` : `Click to build a ${d.name.toLowerCase()}. Right-click or Esc to stop.`);
 }
 let miniBg = null, miniAcc = 0; // the ground is shrunk once per map
 function drawMini() {
@@ -2476,9 +2491,15 @@ function drawMini() {
 }
 
 /* ================= input ================= */
+// Buildings you usually want several of stay in hand after each one; anything else is put down once built (hold Shift to keep it).
+const REPEAT = { farm: 1, house: 1, stonehouse: 1, barracks: 1 };
+const justPlaced = (x, y) => placing.last && performance.now() - placing.last.t < 450 && RP.d2(x, y, placing.last.x, placing.last.y) < 100;
+function stopPlacing() { if (!placing) return; placing = null; setHint(''); panelsDirty = true; }
+// With a building in hand, a click on something you can't build over selects it instead. Once one is placed, soldiers count too.
+function pickInstead(x, y, err) { const e = pickAt(x, y); return e && e.id !== placing.mv && (err || (placing.n && !RP.isB(e))) ? e : null; }
 const ptr = { mode: null, sx: 0, sy: 0, cx: 0, cy: 0, wx: 0, wy: 0, moved: false, id: null, cam: null, touches: new Map() };
 let hintText = '';
-function setHint(t) { if (t !== hintText) { hintText = t; $('hint').textContent = t; } }
+function setHint(t) { if (t !== hintText) { hintText = t; $('hintText').textContent = t; $('hint').hidden = !t; } const p = !!placing; if ($('placeDone').hidden === p) $('placeDone').hidden = !p; }
 function pickAt(x, y) {
   let best = null, bd = 1e9;
   for (const u of S.u) { if (u.o !== ME && !visAt(u.x, u.y) && !lordOut(u)) continue; const lord = u.t === 'lord', r = U[u.t].r + (lord ? 18 : 9), dd = RP.d2(u.x, u.y - (lord ? 14 : 8), x, y) * (lord ? 0.5 : 1); if (dd < r * r && dd < bd) { bd = dd; best = u; } }
@@ -2513,11 +2534,12 @@ function endPtr(e) {
   const mode = ptr.mode; ptr.mode = null;
   if (!S || e.type === 'pointercancel') return;
   const w = toWorld(ptr.cx, ptr.cy);
-  if (mode === 'rpan') { if (!ptr.moved) { if (placing) { placing = null; setHint(''); } else if (sel.length) command(w.x, w.y); } return; }
+  if (mode === 'rpan') { if (!ptr.moved) { if (placing) stopPlacing(); else if (sel.length) command(w.x, w.y); } return; }
   if (mode === 'tpan' && ptr.moved) return;
   if (mode === 'box' && ptr.moved) {
     const a = toWorld(Math.min(ptr.sx, ptr.cx), Math.min(ptr.sy, ptr.cy)), b = toWorld(Math.max(ptr.sx, ptr.cx), Math.max(ptr.sy, ptr.cy));
     const got = S.u.filter(u => u.o === ME && !U[u.t].fixed && u.x >= a.x && u.x <= b.x && u.y >= a.y && u.y <= b.y).map(u => u.id);
+    if (placing) { if (!got.length) return; stopPlacing(); } // dragging round soldiers puts the building down
     sel = e.shiftKey ? [...new Set(sel.concat(got))] : got; selB = 0; panelsDirty = true; return;
   }
   click(w.x, w.y, e.shiftKey);
@@ -2526,8 +2548,19 @@ cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', e
 let lastClick = { t: 0, id: 0 };
 function click(x, y, shift) {
   if (S.over) return;
+  if (placing && justPlaced(x, y)) return; // second half of a double-click
+  if (placing) { const mb = placing.mv ? S.b.find(o => o.id === placing.mv) : null; if (pickInstead(x, y, RP.placeError(S, ME, placing.t, Math.round(x), Math.round(y), mb))) stopPlacing(); }
   if (placing && placing.mv) { const mb = S.b.find(o => o.id === placing.mv); const err = mb ? RP.placeError(S, ME, placing.t, Math.round(x), Math.round(y), mb) : 'It is gone'; if (err) { toast(err, ''); return; } if (!RP.canPay(S.P[ME], RP.moveCost(mb))) { toast('Not enough resources to move it.', ''); return; } issue({ k: 'mv', id: placing.mv, x: Math.round(x), y: Math.round(y) }); placing = null; setHint(''); return; }
-  if (placing) { const err = RP.placeError(S, ME, placing.t, Math.round(x), Math.round(y)); if (err) { toast(err, ''); return; } if (!RP.canPay(S.P[ME], B[placing.t].cost)) { toast(`Not enough resources for another ${B[placing.t].name.toLowerCase()}.`, ''); placing = null; setHint(''); panelsDirty = true; return; } const pt = placing.t; issue({ k: 'build', t: pt, x: Math.round(x), y: Math.round(y) }); const left = {}; for (const k in S.P[ME].res) left[k] = S.P[ME].res[k] - (B[pt].cost[k] || 0); if ((!shift && pt !== 'house' && pt !== 'farm') || !RP.canPay({ res: left }, B[pt].cost)) { placing = null; setHint(''); } panelsDirty = true; return; }
+  if (placing) {
+    const pt = placing.t, name = B[pt].name.toLowerCase(), cost = B[pt].cost, px = Math.round(x), py = Math.round(y);
+    const err = RP.placeError(S, ME, pt, px, py);
+    if (err) { toast(err, ''); return; }
+    if (!RP.canPay(S.P[ME], cost)) { toast(`Not enough resources for another ${name}.`, ''); stopPlacing(); return; }
+    issue({ k: 'build', t: pt, x: px, y: py }); placing.n = (placing.n || 0) + 1; placing.last = { x: px, y: py, t: performance.now() }; panelsDirty = true;
+    const left = {}; for (const k in S.P[ME].res) left[k] = S.P[ME].res[k] - (cost[k] || 0);
+    if ((!shift && !REPEAT[pt]) || !RP.canPay({ res: left }, cost)) stopPlacing();
+    return;
+  }
   const e = pickAt(x, y);
   // with troops selected, a click on one of your own guards or militia means "go there", so a lord in a crowd can always be called away
   if (e && e.o === ME && !RP.isB(e) && U[e.t].fixed && sel.length) { command(x, y, null); return; }
@@ -2575,15 +2608,16 @@ window.addEventListener('keydown', e => {
   if (S && /^[1-9]$/.test(k)) { e.preventDefault();
     if (e.ctrlKey || e.metaKey || e.altKey) { if (sel.length) { groups[k] = sel.slice(); toast(`Group ${k} saved: ${sel.length} soldier${sel.length > 1 ? 's' : ''}. Press ${k} to pick them again.`, ''); } }
     else if (groups[k]) { const now = performance.now(), ids = groups[k].filter(id => S.u.some(u => u.id === id)); groups[k] = ids;
-      if (ids.length) { if (lastGroup.k === k && now - lastGroup.t < 400) { const u = S.u.find(u => u.id === ids[0]); centerOn(u.x, u.y); } sel = ids.slice(); selB = 0; panelsDirty = true; } lastGroup = { k, t: now }; } }
+      if (ids.length) { if (lastGroup.k === k && now - lastGroup.t < 400) { const u = S.u.find(u => u.id === ids[0]); centerOn(u.x, u.y); } stopPlacing(); sel = ids.slice(); selB = 0; panelsDirty = true; } lastGroup = { k, t: now }; } }
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
 });
 window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur', () => keys.clear());
 const groups = {}; let lastGroup = { k: '', t: 0 };
-function selectArmy() { if (!S) return; sel = S.u.filter(u => u.o === ME && u.t !== 'scout' && u.t !== 'lord' && !U[u.t].fixed && !u.gar).map(u => u.id); selB = 0; panelsDirty = true; }
-function selectScouts() { if (!S) return; sel = S.u.filter(u => u.o === ME && u.t === 'scout').map(u => u.id); selB = 0; panelsDirty = true; }
+function selectArmy() { if (!S) return; stopPlacing(); sel = S.u.filter(u => u.o === ME && u.t !== 'scout' && u.t !== 'lord' && !U[u.t].fixed && !u.gar).map(u => u.id); selB = 0; panelsDirty = true; }
+function selectScouts() { if (!S) return; stopPlacing(); sel = S.u.filter(u => u.o === ME && u.t === 'scout').map(u => u.id); selB = 0; panelsDirty = true; }
 function goHome() { if (!S) return; const v = S.vil.find(v => v.cap === ME); if (v) centerOn(v.x, v.y); }
+$('placeDone').onclick = stopPlacing;
 $('armyBtn').onclick = selectArmy; $('scoutBtn').onclick = selectScouts; $('homeBtn').onclick = goHome;
 $('fsBtn').onclick = () => { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen && document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => toast('Full screen is not allowed here. Open the page in its own tab.', '')); };
 $('pauseBtn').onclick = () => { if (S && !S.over) issue({ k: 'pause', on: !S.paused }); };
@@ -2651,6 +2685,16 @@ function trainButtons(b, P, only) {
     + (b.q.length ? `<div class="qrow">${b.q.map((t, i) => `<span>${U[t].name}${i === 0 ? ` ${Math.round(b.qt / U[t].time * 100)}%` : ''}</span>`).join('')} <button class="pbtn" data-act="cancel" data-id="${b.id}" type="button">Cancel last</button></div>` : '<p>Nothing in training.</p>');
 }
 function repairBtn(b, P) { if (b.rp) return `<p>Being repaired… ${Math.round(b.hp / b.mx * 100)}%</p>`; const c = RP.repairCost(b); return `<div class="btns"><button class="pbtn" data-act="fix" data-id="${b.id}" type="button" ${RP.canPay(P, c) ? '' : 'disabled'}>Repair<small>${costHTML(c, P)}</small></button></div>`; }
+const upName = (k, P) => `${TECH[k].name}${TECH[k].max > 1 ? ' ' + (P.tech[k] + 1) : ''}`;
+const smithWork = (b, P) => `<p>${b.bt < 1 ? 'Paused until rebuilt: ' : 'Working on '}${upName(b.rk, P)}… ${Math.round(b.rt * 100)}%</p><div class="prog"><i style="width:${Math.round(b.rt * 100)}%"></i></div>`;
+// what a blacksmith can make: shown as soon as you click one
+function upgradeList(b, P) {
+  const all = RP.smithsOf(S, ME), free = all.some(o => o.bt >= 1 && !o.rk);
+  let h = `<h4>Upgrades</h4>`;
+  if (b.rk) h += smithWork(b, P) + `<p>${free ? 'Another of your blacksmiths is free: anything you pick now goes to it.' : `${all.length > 1 ? 'All your blacksmiths are' : 'This blacksmith is'} busy. Build another to work on more at once.`}</p>`;
+  return h + `<ul class="techs">${TECH_ORDER.map(k => { const T = TECH[k], l = P.tech[k], done = l >= T.max, on = RP.smithOn(S, ME, k), lock = !done && T.rank[l] > P.rank;
+    return `<li class="${done ? 'done' : ''}"><div><b>${T.name}${T.max > 1 ? ` ${Math.min(l + 1, T.max)}/${T.max}` : ''}</b><span>${T.desc}</span></div>${done ? '<span>Done</span>' : on ? `<span>${Math.round(on.rt * 100)}%</span>` : `<button class="pbtn" data-act="research" data-id="${b.id}" data-k="${k}" type="button" ${lock || !free || !RP.canPay(P, T.cost[l]) ? 'disabled' : ''}>${lock ? RANKS[T.rank[l]].name : costHTML(T.cost[l], P)}<small>${T.time[l]}s</small></button>`}</li>`; }).join('')}</ul>`;
+}
 function renderInfo() {
   const P = S.P[ME];
   sel = sel.filter(id => S.u.some(u => u.id === id));
@@ -2710,7 +2754,7 @@ function renderInfo() {
     else if (b.lv < 3) { const c = RP.upgCost(b), lock = b.lv === 2 && P.rank < 1 ? 'needs Town rank' : b.t === 'farm' && RP.millOf(S, b) === 1 ? 'needs a mill nearby' : ''; const gain = d.prod ? `output ×${RP.lvMul({ t: b.t, lv: b.lv + 1 })} instead of ×${RP.lvMul(b)}` : d.hous ? `room for ${Math.floor(d.hous * LVL[b.lv + 1])}` : b.t === 'tower' ? 'hits harder and sees further' : b.t === 'lodge' ? 'scouts 15% faster and see further' : b.t === 'mill' ? 'nearby farms get another 10%' : b.t === 'granary' ? 'upkeep another 10% lower, and another third of your stores saved' : 'trains 25% faster'; h += `<div class="btns"><button class="pbtn" data-act="upg" data-id="${b.id}" type="button" ${lock || !RP.canPay(P, c) ? 'disabled' : ''}>Upgrade to level ${b.lv + 1}<small>${lock ? lock : `${costHTML(c, P)} · ${RP.upgTime(b)}s, idle meanwhile`}</small></button></div><p>Level ${b.lv + 1}: ${gain}. Upkeep stays the same, so it pays back over a few minutes.</p>`; }
   }
   if (b.t === 'market' && b.bt >= 1) h += `<h4>Trade</h4><div class="btns">${[['food', 'gold'], ['wood', 'gold'], ['stone', 'gold'], ['gold', 'food'], ['gold', 'wood'], ['gold', 'iron'], ['food', 'wood'], ['wood', 'stone']].map(([a, z]) => { const val = { food: 1, wood: 1, stone: 1, iron: 2, gold: 3 }, give = val[a] === 1 ? 60 : val[a] === 2 ? 30 : 20, get = Math.floor(give * val[a] / val[z] * 0.75); return `<button class="pbtn" data-act="trade" data-a="${a}" data-z="${z}" type="button" ${P.res[a] < give ? 'disabled' : ''}>${icon(a)}${give} → ${icon(z)}${get}</button>`; }).join('')}</div>`;
-  if (b.t === 'blacksmith') h += `<p>Research is in your realm panel below.</p>`;
+  if (b.t === 'blacksmith' && b.bt >= 1) h += upgradeList(b, P);
   if (b.bt >= 1 && b.hp < b.mx - 1) h += repairBtn(b, P);
   h += `<div class="btns"><button class="pbtn" data-act="mv" data-id="${b.id}" type="button" ${b.up || !RP.canPay(P, RP.moveCost(b)) ? 'disabled' : ''}>Move<small>${costHTML(RP.moveCost(b), P)}, rebuilt at half speed</small></button><button class="pbtn" data-act="del" data-id="${b.id}" type="button">Pull down<small>get back ${b.bt >= 1 ? '30%' : '80%'}</small></button></div>`;
   setHTML('info', h);
@@ -2728,12 +2772,13 @@ function renderRealm() {
       h += `<p>Unlocks ${BUILD_ORDER.filter(k => B[k].rank === P.rank + 1).map(k => B[k].name.toLowerCase()).concat(Object.keys(U).filter(k => U[k].rank === P.rank + 1 && !U[k].tech).map(k => U[k].plural.toLowerCase())).join(', ') || 'stronger walls'}, a tougher hall and more land.</p>`;
     }
   }
-  const smith = cnt(S, ME, 'blacksmith');
-  h += `<h4>Research</h4>`;
-  if (!smith) h += `<p>Build a blacksmith (Town rank) to research weapons, armour and new troops.</p>`;
+  const smiths = RP.smithsOf(S, ME), ready = smiths.filter(b => b.bt >= 1);
+  h += `<h4>Upgrades</h4>`;
+  if (!smiths.length) h += `<p>Build a blacksmith (Town rank) to upgrade weapons and armour and unlock new troops.</p>`;
   else {
-    if (P.res_k) { const T = TECH[P.res_k]; h += `<p>Working on ${T.name}${T.max > 1 ? ' ' + (P.tech[P.res_k] + 1) : ''}… ${Math.round(P.res_t * 100)}%</p><div class="prog"><i style="width:${Math.round(P.res_t * 100)}%"></i></div>`; }
-    h += `<ul class="techs">${TECH_ORDER.map(k => { const T = TECH[k], l = P.tech[k], done = l >= T.max; const lock = !done && T.rank[l] > P.rank; return `<li class="${done ? 'done' : ''}"><div><b>${T.name}${T.max > 1 ? ` ${Math.min(l + 1, T.max)}/${T.max}` : ''}</b><span>${T.desc}</span></div>${done ? '<span>Done</span>' : `<button class="pbtn" data-act="research" data-k="${k}" type="button" ${lock || P.res_k || !RP.canPay(P, T.cost[l]) ? 'disabled' : ''}>${lock ? RANKS[T.rank[l]].name : costHTML(T.cost[l], P)}<small>${T.time[l]}s</small></button>`}</li>`; }).join('')}</ul>`;
+    h += smiths.filter(b => b.rk).map(b => smithWork(b, P)).join('');
+    const idle = ready.filter(b => !b.rk).length;
+    h += ready.length ? `<div class="btns"><button class="pbtn" data-act="smith" type="button">Choose upgrades<small>${idle ? `${idle} blacksmith${idle > 1 ? 's' : ''} free` : 'all blacksmiths busy'}</small></button></div>` : smiths.some(b => b.rk) ? '' : `<p>Your blacksmith is being built.</p>`;
   }
   setHTML('realm', h);
 }
@@ -2760,7 +2805,8 @@ $('quick').addEventListener('click', e => { const b = e.target.closest('button')
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || !S) return;
   const a = b.dataset.act, id = +b.dataset.id;
-  if (a === 'place') { placing = placing && placing.t === b.dataset.k ? null : { t: b.dataset.k }; sel = []; panelsDirty = true; if (!placing) setHint(''); }
+  if (placing && a !== 'place' && a !== 'fold') stopPlacing(); // giving any other order puts the building down
+  if (a === 'place') { if (placing && !placing.mv && placing.t === b.dataset.k) stopPlacing(); else placing = { t: b.dataset.k }; sel = []; }
   else if (a === 'train') issue({ k: 'train', id, u: b.dataset.u });
   else if (a === 'cancel') issue({ k: 'cancel', id });
   else if (a === 'upg') issue({ k: 'upg', id });
@@ -2774,7 +2820,8 @@ document.addEventListener('click', e => {
   else if (a === 'fold') { fold[b.dataset.c] = !fold[b.dataset.c]; try { localStorage.setItem('rp_fold', JSON.stringify(fold)); } catch (_) {} panelsDirty = true; }
   else if (a === 'del') { issue({ k: 'del', id }); selB = 0; }
   else if (a === 'rank') issue({ k: 'rank' });
-  else if (a === 'research') issue({ k: 'research', t: b.dataset.k });
+  else if (a === 'research') issue({ k: 'research', id, t: b.dataset.k });
+  else if (a === 'smith') { const o = RP.smithsOf(S, ME).filter(o => o.bt >= 1), f = o.find(o => !o.rk) || o[0]; if (f) { selB = f.id; sel = []; jumpInfo = true; } }
   else if (a === 'trade') issue({ k: 'trade', from: b.dataset.a, to: b.dataset.z });
   else if (a === 'mode') { cmdMode = b.dataset.m; }
   else if (a === 'stop') issue({ k: 'stop', ids: sel });
@@ -3010,7 +3057,7 @@ async function ensureRoomApi() {
 (async () => { try { await ensureRoomApi(); } catch (e) { roomOk = false; } })();
 const RELAY = () => !!(roomApi && roomApi.relay);
 // Both pages must run exactly the same rules. Raise this number whenever anything inside RP changes.
-const RULES = 2, sameRules = P => !P || P.v === RULES;
+const RULES = 3, sameRules = P => !P || P.v === RULES;
 const Net = {
   room: null, role: null, code: null, gid: null, me: null, st: 'idle', F: 0, Fp: 0, seq: 0, out: [], pend: [], peer: null, peerLabel: null, peerSeenAt: 0,
   lobby: null, via: '', uid: Math.random().toString(36).slice(2, 10), err: '', openedAt: 0, lobbyPubAt: 0,
