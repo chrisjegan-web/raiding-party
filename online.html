@@ -1212,11 +1212,11 @@ function addPrize(S, k, x, y, mins, r) {
 }
 function startEvent(S) { // false if this map has nowhere fair to put it
   const E = S.ev, r = makeRng(S.seed ^ Math.imul(E.n + 1, 0x2545f491)), now = playedT(S);
-  if (!E.bag.length) { // each kind once before any comes round again, and never a winter first of all
+  if (!E.bag.length) { // each kind once before any comes round again, never the same twice running, and never a winter first of all
     E.bag = ['camp', 'caravan', 'winter']; for (let i = 2; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [E.bag[i], E.bag[j]] = [E.bag[j], E.bag[i]]; }
-    if (!E.n && E.bag[0] === 'winter') E.bag.push(E.bag.shift());
+    if (E.bag[0] === (E.last || 'winter')) E.bag.push(E.bag.shift());
   }
-  const k = E.bag.shift(), spots = fairSpots(S, r, k === 'caravan' ? 12 : 1, k === 'caravan' ? 5 : 1);
+  const k = E.last = E.bag.shift(), spots = fairSpots(S, r, k === 'caravan' ? 12 : 1, k === 'caravan' ? 5 : 1);
   if (k === 'winter') {
     const from = now + 45 * TPS, len = Math.round(clamp(S.limit / 25, 2 * MIN, 3 * MIN)); E.snow = [from, from + len];
     logA(S, 'all', 'A hard frost is coming. In 45 seconds winter sets in: farms will give half as much and everyone will march slower. Fill your stores!', 'warn'); note(S, 'winter', '', len);
@@ -1234,7 +1234,7 @@ function startEvent(S) { // false if this map has nowhere fair to put it
     const sc = worst + Math.abs(len - 1300) / 5000; if (sc < bs) { bs = sc; a = p; path = w; }
   }
   const e = addPrize(S, 'caravan', a[0], a[1], 7, r); if (path) { e.path = path; e.i = 0; e.go = now + 30 * TPS; }
-  logA(S, 'all', 'A merchant caravan loaded with goods is about to cross the country. Beat its guards and the goods are yours.', 'warn'); return true;
+  logA(S, 'all', `A merchant caravan loaded with goods ${path ? 'is about to cross the country' : 'has stopped to rest between the two realms'}. Beat its guards and the goods are yours.`, 'warn'); return true;
 }
 function endPrize(S, e, by) {
   S.ev.live = S.ev.live.filter(o => o !== e);
@@ -2917,7 +2917,7 @@ function evIcon(t, x, y, r, k, col) { // a gold pin: a tent, a cart wheel or a s
 function drawSnowGround(dt) { // white fades in over a few seconds, and melts away again
   const on = RP.snowing(S) && !S.over; snowK = clamp(snowK + (on ? dt : -dt) / 6, 0, 1); if (!snowK) return;
   const a = [cam.x, cam.y, vw / cam.z, vh / cam.z]; ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = `rgba(128,128,128,${(0.72 * snowK).toFixed(3)})`; ctx.fillRect(...a);
-  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(234,241,252,${(0.52 * snowK).toFixed(3)})`; ctx.fillRect(...a);
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(234,241,252,${(0.6 * snowK).toFixed(3)})`; ctx.fillRect(...a);
 }
 function drawSnowfall(dt) { // in screen space, over everything
   if (!snowK || noMotion.matches) return;
