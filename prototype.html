@@ -1,0 +1,623 @@
+<title>Raiding Party</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: a campaign table. Map of the country on the left, the selected town's ledger on the right, the chronicle underneath. */
+:root {
+  --table: #161d1a;
+  --board: #1f2824;
+  --board-2: #27322d;
+  --line: #3a4943;
+  --ink: #ece6d6;
+  --ink-dim: #a3ab9f;
+  --ochre: #d6a845;
+  --ochre-ink: #1b1509;
+  --river: #2d4a55;
+  --azure: #5b8ee0;
+  --vert: #7fa36b;
+  --gules: #d0503f;
+  --purpure: #a678d8;
+  --argent: #cfd3d6;
+  --good: #8fbf6a;
+  --bad: #e0705f;
+  --display: "IM Fell English SC", "Iowan Old Style", Georgia, serif;
+  --body: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--table); color: var(--ink); }
+body { font-family: var(--body); font-size: 15px; line-height: 1.45; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 32px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; letter-spacing: 0.02em; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, [data-town]:focus-visible { outline: 2px solid var(--ochre); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 14px; }
+header.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; background: var(--board); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.brand h1 { font-size: 26px; line-height: 1; }
+.brand .season { color: var(--ink-dim); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 4px; }
+.stores { display: flex; flex-wrap: wrap; gap: 6px 16px; flex: 1; min-width: 0; }
+.store { display: grid; line-height: 1.15; }
+.store b { font-size: 18px; font-weight: 700; }
+.store span { font-size: 11px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.08em; }
+.store i { font-style: normal; font-size: 12px; }
+.up { color: var(--good); } .down { color: var(--bad); }
+.actions { display: flex; gap: 8px; align-items: center; }
+.btn { border: 1px solid var(--line); background: var(--board-2); color: var(--ink); border-radius: 7px; padding: 6px 12px; }
+.btn:hover:not(:disabled) { border-color: var(--ochre); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn.primary { background: var(--ochre); color: var(--ochre-ink); border-color: var(--ochre); font-weight: 700; padding: 9px 18px; }
+.btn.small { padding: 3px 9px; font-size: 13px; }
+
+.main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 820px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--board); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.map-panel { padding: 8px; }
+@media (min-width: 821px) { .map-panel { position: sticky; top: 16px; } }
+.map-panel svg { width: 100%; height: auto; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-dim); padding: 4px 8px 6px; }
+.legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; background: var(--c); }
+
+.town-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.town-head h2 { font-size: 24px; }
+.badge { font-size: 12px; border: 1px solid var(--c, var(--line)); color: var(--c, var(--ink-dim)); border-radius: 999px; padding: 1px 9px; text-transform: uppercase; letter-spacing: 0.06em; }
+.sub { color: var(--ink-dim); font-size: 13px; }
+h3 { font-size: 17px; margin: 16px 0 6px; color: var(--ochre); }
+.rows { display: grid; gap: 2px; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row .name { font-weight: 700; }
+.row .name small { font-weight: 400; color: var(--ink-dim); margin-left: 4px; }
+.row .meta { color: var(--ink-dim); font-size: 12.5px; grid-column: 1; }
+.row .ctl { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 4px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px 12px; }
+.fact span { display: block; font-size: 11px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.08em; }
+.fact b { font-size: 16px; }
+
+.chronicle { max-height: 220px; overflow-y: auto; }
+.chronicle ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.chronicle li { font-size: 14px; padding-left: 10px; border-left: 3px solid var(--line); }
+.chronicle li.good { border-color: var(--good); } .chronicle li.bad { border-color: var(--bad); } .chronicle li.warn { border-color: var(--ochre); }
+.chronicle li em { font-style: normal; color: var(--ink-dim); font-size: 12px; margin-right: 6px; }
+
+.overlay { position: fixed; inset: 0; background: rgba(5, 8, 7, 0.72); display: grid; place-items: center; padding: 16px; z-index: 20; }
+.modal { background: var(--board); border: 1px solid var(--ochre); border-radius: 12px; padding: 18px 20px; width: min(520px, 100%); max-height: 90vh; overflow-y: auto; }
+.modal h2 { font-size: 24px; margin-bottom: 4px; }
+.modal .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.picker { display: grid; gap: 6px; margin-top: 10px; }
+.picker label { display: grid; grid-template-columns: minmax(0, 1fr) 90px; align-items: center; gap: 10px; }
+.picker input { width: 100%; background: var(--board-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font: inherit; }
+.forecast { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--board-2); display: grid; gap: 4px; }
+.forecast .verdict { font-family: var(--display); font-size: 20px; }
+.choices { display: grid; gap: 8px; margin-top: 12px; }
+.choice { text-align: left; border: 1px solid var(--line); background: var(--board-2); color: var(--ink); border-radius: 8px; padding: 10px 12px; }
+.choice:hover:not(:disabled) { border-color: var(--ochre); }
+.choice:disabled { opacity: 0.45; cursor: not-allowed; }
+.choice b { display: block; font-size: 16px; }
+.choice span { color: var(--ink-dim); font-size: 13px; }
+details.help summary { cursor: pointer; color: var(--ochre); font-family: var(--display); font-size: 17px; }
+details.help p { margin: 6px 0; color: var(--ink-dim); font-size: 14px; }
+@media (prefers-reduced-motion: no-preference) { .march-dot { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="bar">
+    <div class="brand"><h1>Raiding Party</h1><div class="season" id="season"></div></div>
+    <div class="stores" id="stores"></div>
+    <div class="actions">
+      <button class="btn" id="newGame" type="button">New game</button>
+      <button class="btn primary" id="endSeason" type="button">End season</button>
+    </div>
+  </header>
+  <div class="main">
+    <div class="panel map-panel">
+      <div id="map"></div>
+      <div class="legend">
+        <span style="--c: var(--azure)">Yours</span>
+        <span style="--c: var(--vert)">Farmers</span>
+        <span style="--c: var(--gules)">Raiders</span>
+        <span style="--c: var(--purpure)">Warlord</span>
+        <span style="--c: var(--argent)">Capital</span>
+        <span>Rings show wall levels. The number is troops inside.</span>
+      </div>
+    </div>
+    <div class="panel" id="side"></div>
+  </div>
+  <div class="panel chronicle"><h3 style="margin-top:0">Chronicle</h3><ol id="log"></ol></div>
+</div>
+<div id="modal"></div>
+
+<script>
+const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+const RES = ['food', 'wood', 'stone', 'iron', 'gold'];
+const RES_NAME = { food: 'Food', wood: 'Wood', stone: 'Stone', iron: 'Iron', gold: 'Gold' };
+const SLOTS = 12;
+const B = {
+  farm: { name: 'Farm', cost: { wood: 10 }, workers: 2, prod: { food: 10 }, desc: '+10 food' },
+  lumber: { name: 'Lumber camp', cost: { food: 10 }, workers: 2, prod: { wood: 8 }, desc: '+8 wood' },
+  quarry: { name: 'Quarry', cost: { wood: 15 }, workers: 2, prod: { stone: 5 }, desc: '+5 stone' },
+  ironmine: { name: 'Iron mine', cost: { wood: 20, stone: 10 }, workers: 3, prod: { iron: 4 }, needs: 'iron', desc: '+4 iron, needs iron hills' },
+  goldmine: { name: 'Gold mine', cost: { wood: 30, stone: 20 }, workers: 3, prod: { gold: 3 }, needs: 'gold', desc: '+3 gold, needs gold hills' },
+  house: { name: 'House', cost: { wood: 15 }, workers: 0, housing: 5, desc: 'Room for 5' },
+  stonehouse: { name: 'Stone house', cost: { wood: 10, stone: 20 }, workers: 0, housing: 10, desc: 'Room for 10' },
+  wall: { name: 'Wall', cost: { stone: 30 }, workers: 0, max: 3, desc: '+50% defence per level', noSlot: true },
+  tower: { name: 'Watchtower', cost: { wood: 10, stone: 15 }, workers: 1, max: 1, desc: 'Warns of raids a season early' },
+  barracks: { name: 'Barracks', cost: { wood: 30, stone: 10 }, workers: 2, max: 1, desc: 'Trains spearmen, archers, swordsmen' },
+  stables: { name: 'Stables', cost: { wood: 40, food: 20 }, workers: 2, max: 1, desc: 'Trains horse raiders' },
+  workshop: { name: 'Siege workshop', cost: { wood: 30, stone: 30, iron: 10 }, workers: 3, max: 1, desc: 'Builds battering rams' }
+};
+const T = {
+  spear: { name: 'Spearmen', at: 'barracks', cost: { wood: 5, food: 5 }, people: 1, atk: 2, def: 4, carry: 5, strong: 'horse' },
+  archer: { name: 'Archers', at: 'barracks', cost: { wood: 10, food: 5 }, people: 1, atk: 3, def: 3, carry: 3, strong: 'sword' },
+  sword: { name: 'Swordsmen', at: 'barracks', cost: { iron: 5, food: 5 }, people: 1, atk: 5, def: 3, carry: 5, strong: 'spear' },
+  horse: { name: 'Horse raiders', at: 'stables', cost: { food: 15, gold: 5 }, people: 1, atk: 4, def: 2, carry: 15, strong: 'archer' },
+  ram: { name: 'Battering rams', at: 'workshop', cost: { wood: 20, iron: 10 }, people: 3, atk: 1, def: 1, carry: 0, strong: null }
+};
+const TK = Object.keys(T);
+const MAP = [
+  { id: 'ashford', name: 'Ashford', x: 110, y: 335, temper: 'player', hills: null },
+  { id: 'millbrook', name: 'Millbrook', x: 265, y: 380, temper: 'farmer', hills: null },
+  { id: 'ironvale', name: 'Ironvale', x: 175, y: 190, temper: 'farmer', hills: 'iron' },
+  { id: 'goldhollow', name: 'Goldhollow', x: 390, y: 285, temper: 'farmer', hills: 'gold' },
+  { id: 'redmarsh', name: 'Redmarsh', x: 335, y: 135, temper: 'raider', hills: 'iron' },
+  { id: 'blackcrag', name: 'Blackcrag', x: 530, y: 85, temper: 'warlord', hills: 'iron' },
+  { id: 'kingsreach', name: 'Kingsreach', x: 535, y: 300, temper: 'capital', hills: 'gold' }
+];
+const ROADS = [['ashford', 'millbrook'], ['ashford', 'ironvale'], ['millbrook', 'ironvale'], ['millbrook', 'goldhollow'], ['ironvale', 'redmarsh'], ['ironvale', 'goldhollow'], ['goldhollow', 'redmarsh'], ['goldhollow', 'kingsreach'], ['redmarsh', 'blackcrag'], ['redmarsh', 'kingsreach'], ['blackcrag', 'kingsreach']];
+const TEMPER_LABEL = { player: 'Your town', farmer: 'Farmers', raider: 'Raiders', warlord: 'Warlord', capital: 'Capital' };
+const SAVE_KEY = 'raiding-party-proto-v1';
+
+let state;
+const rand = () => Math.random();
+const army = (o = {}) => Object.assign({ spear: 0, archer: 0, sword: 0, horse: 0, ram: 0 }, o);
+const size = a => TK.reduce((s, k) => s + (a[k] || 0), 0);
+const carry = a => TK.reduce((s, k) => s + (a[k] || 0) * T[k].carry, 0);
+const crew = a => TK.reduce((s, k) => s + (a[k] || 0) * T[k].people, 0);
+const resObj = (v = 0) => ({ food: v, wood: v, stone: v, iron: v, gold: v });
+const neighbours = id => ROADS.filter(r => r.includes(id)).map(r => r[0] === id ? r[1] : r[0]);
+const seasonName = s => `${SEASONS[s % 4]}, year ${Math.floor(s / 4) + 1}`;
+const costText = c => Object.entries(c).map(([r, v]) => `${v} ${r}`).join(', ');
+const towns = () => Object.values(state.towns);
+const owned = () => towns().filter(t => t.owner === 'player');
+
+function newGame() {
+  const s = { season: 0, treasury: { food: 50, wood: 40, stone: 20, iron: 0, gold: 10 }, people: 10, home: 'ashford', towns: {}, marches: [], log: [], pending: [], over: null, selected: 'ashford', factionTemper: {}, nextId: 1 };
+  for (const m of MAP) {
+    const t = { id: m.id, name: m.name, x: m.x, y: m.y, hills: m.hills, temper: m.temper, owner: m.temper === 'player' ? 'player' : m.id, walls: 0, troops: army(), people: 0, stock: resObj(0), buildings: {}, queue: [], trained: {}, burned: 0, grudge: false };
+    s.factionTemper[t.owner] = m.temper;
+    if (m.temper === 'player') { t.buildings = { farm: 2, lumber: 1, house: 2 }; t.troops = army({ spear: 3 }); }
+    if (m.temper === 'farmer') { t.people = 12; t.stock = { food: 60, wood: 50, stone: 30, iron: m.hills === 'iron' ? 25 : 0, gold: m.hills === 'gold' ? 25 : 5 }; t.troops = army({ spear: 4, archer: 2 }); }
+    if (m.temper === 'raider') { t.people = 15; t.stock = { food: 50, wood: 40, stone: 20, iron: 20, gold: 10 }; t.troops = army({ spear: 4, sword: 4, horse: 2 }); t.walls = 1; }
+    if (m.temper === 'warlord') { t.people = 25; t.stock = { food: 80, wood: 80, stone: 60, iron: 40, gold: 20 }; t.troops = army({ spear: 10, sword: 8, archer: 6 }); t.walls = 2; }
+    if (m.temper === 'capital') { t.people = 40; t.stock = { food: 150, wood: 150, stone: 150, iron: 60, gold: 80 }; t.troops = army({ spear: 15, archer: 15, sword: 10 }); t.walls = 3; }
+    s.towns[t.id] = t;
+  }
+  state = s;
+  log('You hold Ashford, a village of 10 people and 3 spearmen. Build up, then take the country one town at a time.', 'warn');
+}
+
+function log(text, kind = '') { state.log.unshift({ s: state.season, text, kind }); state.log = state.log.slice(0, 120); }
+
+/* ---------- economy ---------- */
+function soldierPeople(owner) {
+  let n = 0;
+  for (const t of towns()) if (t.owner === owner) n += crew(t.troops);
+  for (const m of state.marches) if (m.owner === owner) n += crew(m.army);
+  return n;
+}
+function econ() {
+  let jobs = 0, housing = 0;
+  const prod = resObj(0);
+  for (const t of owned()) {
+    housing += 5;
+    for (const [k, n] of Object.entries(t.buildings)) { jobs += n * (B[k].workers || 0); housing += n * (B[k].housing || 0); }
+  }
+  const staff = jobs ? Math.min(1, state.people / jobs) : 1;
+  for (const t of owned()) for (const [k, n] of Object.entries(t.buildings)) if (B[k].prod) for (const [r, v] of Object.entries(B[k].prod)) prod[r] += n * v * staff;
+  const soldiers = soldierPeople('player');
+  const upkeep = state.people + soldiers;
+  const net = { ...prod }; net.food -= upkeep;
+  for (const r of RES) net[r] = Math.round(net[r]);
+  return { jobs, housing, staff, prod, net, upkeep, soldiers };
+}
+const afford = (c, n = 1) => Object.entries(c).every(([r, v]) => state.treasury[r] >= v * n);
+const pay = (c, n = 1) => { for (const [r, v] of Object.entries(c)) state.treasury[r] -= v * n; };
+function usedSlots(t) { return Object.entries(t.buildings).reduce((s, [k, n]) => s + (B[k].noSlot ? 0 : n), 0) + t.queue.filter(k => !B[k].noSlot).length; }
+function buildBlock(t, k) {
+  const b = B[k];
+  if (b.needs && t.hills !== b.needs) return `Needs ${b.needs} hills`;
+  const have = (k === 'wall' ? t.walls : (t.buildings[k] || 0)) + t.queue.filter(q => q === k).length;
+  if (b.max && have >= b.max) return 'Maximum reached';
+  if (!b.noSlot && usedSlots(t) >= SLOTS) return 'No room left';
+  if (!afford(b.cost)) return 'Not enough resources';
+  return '';
+}
+function trainLimit(t, k) {
+  const tr = T[k];
+  if (!t.buildings[tr.at]) return 0;
+  let n = 5 - (t.trained[tr.at] || 0);
+  n = Math.min(n, Math.floor(state.people / tr.people));
+  for (const [r, v] of Object.entries(tr.cost)) n = Math.min(n, Math.floor(state.treasury[r] / v));
+  return Math.max(0, n);
+}
+
+/* ---------- battle ---------- */
+const share = (a, k) => { const n = size(a); return n ? a[k] / n : 0; };
+const militia = t => t.owner === 'player' ? 3 : Math.min(10, t.people * 0.25);
+function attackPower(a, def) { return TK.reduce((s, k) => s + a[k] * T[k].atk * (1 + (T[k].strong ? 0.5 * share(def, T[k].strong) : 0)), 0); }
+function defencePower(t, att) {
+  const walls = Math.max(0, t.walls - (att.ram || 0));
+  let d = TK.reduce((s, k) => s + t.troops[k] * (k === 'archer' && walls > 0 ? 5 : T[k].def) * (1 + (T[k].strong ? 0.5 * share(att, T[k].strong) : 0)), 0);
+  d += militia(t);
+  return d * (1 + 0.5 * walls);
+}
+function forecast(a, t) { const atk = attackPower(a, t.troops), def = defencePower(t, a); return { atk, def, ratio: def ? atk / def : 99 }; }
+function fight(a, t) {
+  const f = forecast(a, t);
+  const atk = f.atk * (0.9 + 0.2 * rand()), def = f.def * (0.9 + 0.2 * rand());
+  const win = atk > def;
+  const attShare = def / (atk + def || 1), defShare = atk / (atk + def || 1);
+  const survivors = army(); let attLost = 0;
+  for (const k of TK) { const lost = Math.round(a[k] * attShare); attLost += lost; survivors[k] = a[k] - lost; }
+  let defLost = 0;
+  for (const k of TK) { const lost = win ? t.troops[k] : Math.round(t.troops[k] * defShare); defLost += lost; t.troops[k] -= lost; }
+  if (win) t.walls = Math.max(0, t.walls - (a.ram || 0));
+  return { win, atk, def, survivors, attLost, defLost };
+}
+
+/* ---------- raid outcomes ---------- */
+function victimStock(t) { return t.owner === 'player' ? state.treasury : t.stock; }
+function plunderTake(surv, t, apply) {
+  const stock = victimStock(t); let room = carry(surv); const loot = resObj(0);
+  const avail = { ...stock };
+  let guard = 0;
+  while (room > 0 && RES.some(r => avail[r] > 0) && guard++ < 500) {
+    for (const r of RES) { if (room <= 0) break; const take = Math.min(avail[r], Math.max(1, Math.ceil(room / 5)), room); if (take > 0) { avail[r] -= take; loot[r] += take; room -= take; } }
+  }
+  if (apply) for (const r of RES) stock[r] -= loot[r];
+  return loot;
+}
+function captivesTake(surv, t) { const pool = t.owner === 'player' ? state.people : t.people; return Math.min(size(surv), Math.floor(pool * 0.5)); }
+function sendHome(owner, from, to, surv, loot, captives) {
+  if (size(surv) === 0) return;
+  state.marches.push({ id: state.nextId++, owner, from, to, army: surv, kind: 'return', arrive: state.season + 1, loot: loot || resObj(0), captives: captives || 0 });
+}
+function applyOutcome(choice, m, surv) {
+  const t = state.towns[m.to];
+  const who = m.owner === 'player' ? 'You' : state.towns[m.from].name;
+  if (choice === 'plunder') {
+    const loot = plunderTake(surv, t, true);
+    sendHome(m.owner, m.to, m.from, surv, loot, 0);
+    const txt = RES.filter(r => loot[r]).map(r => `${loot[r]} ${r}`).join(', ') || 'nothing';
+    log(`${who} plundered ${t.name} and carried off ${txt}.`, m.owner === 'player' ? 'good' : (t.owner === 'player' ? 'bad' : ''));
+  } else if (choice === 'captives') {
+    const n = captivesTake(surv, t);
+    if (t.owner === 'player') state.people -= n; else t.people -= n;
+    sendHome(m.owner, m.to, m.from, surv, null, n);
+    log(`${who} took ${n} captives from ${t.name}.`, m.owner === 'player' ? 'good' : (t.owner === 'player' ? 'bad' : ''));
+  } else if (choice === 'slaughter') {
+    if (t.owner === 'player') { state.people = Math.floor(state.people * 0.6); }
+    else { t.people = Math.floor(t.people * 0.25); for (const r of RES) t.stock[r] = Math.floor(t.stock[r] / 2); t.burned = 12; }
+    for (const n of neighbours(t.id)) { const nt = state.towns[n]; if (nt.owner !== 'player' && nt.owner !== m.owner) nt.walls = Math.min(3, nt.walls + 1); }
+    sendHome(m.owner, m.to, m.from, surv, null, 0);
+    log(`${who} put ${t.name} to the sword and burned its fields. Nearby towns raised their walls.`, t.owner === 'player' ? 'bad' : 'warn');
+  } else if (choice === 'conquer') {
+    const prev = t.owner;
+    if (prev === 'player') {
+      const lost = Math.floor(state.people * 0.3); state.people -= lost;
+      t.people = lost; t.buildings = {}; t.queue = []; t.stock = resObj(20);
+    }
+    t.owner = m.owner; t.troops = surv; t.trained = {};
+    t.temper = m.owner === 'player' ? 'player' : state.factionTemper[m.owner];
+    if (m.owner === 'player') {
+      state.people += t.people; t.people = 0;
+      for (const r of RES) { state.treasury[r] += t.stock[r]; t.stock[r] = 0; }
+      t.buildings = { farm: 2, lumber: 1, quarry: 1, house: 2 };
+      if (t.hills === 'iron') t.buildings.ironmine = 1;
+      if (t.hills === 'gold') t.buildings.goldmine = 1;
+      t.queue = [];
+      log(`You conquered ${t.name}. Its people, stores and fields are yours, and your army stays as its garrison.`, 'good');
+    } else {
+      log(`${state.towns[m.from].name} conquered ${t.name}.`, prev === 'player' ? 'bad' : 'warn');
+    }
+  }
+}
+function aiChoose(m, surv) {
+  const temper = state.factionTemper[m.owner];
+  const t = state.towns[m.to];
+  if (temper === 'warlord' && size(surv) >= 10 && t.id !== state.home) return 'conquer';
+  if (temper === 'warlord' && size(surv) >= 14) return 'conquer';
+  return rand() < 0.65 ? 'plunder' : 'captives';
+}
+
+/* ---------- marches ---------- */
+function resolveAttack(m) {
+  const t = state.towns[m.to];
+  if (t.owner === m.owner) { for (const k of TK) t.troops[k] += m.army[k]; return; }
+  const youAttack = m.owner === 'player', youDefend = t.owner === 'player';
+  const r = fight(m.army, t);
+  if (youAttack) t.grudge = true;
+  const src = youAttack ? 'Your army' : `An army from ${state.towns[m.from].name}`;
+  const nums = `(attack ${Math.round(r.atk)} vs defence ${Math.round(r.def)})`;
+  if (r.win) {
+    if (youAttack || youDefend || rand() < 1) log(`${src} beat ${t.name} ${nums}. Attackers lost ${r.attLost}, defenders lost ${r.defLost}.`, youAttack ? 'good' : youDefend ? 'bad' : '');
+    if (youAttack) state.pending.push({ m, surv: r.survivors, r });
+    else applyOutcome(aiChoose(m, r.survivors), m, r.survivors);
+  } else {
+    log(`${src} was driven off at ${t.name} ${nums}. Attackers lost ${r.attLost}, defenders lost ${r.defLost}.`, youAttack ? 'bad' : youDefend ? 'good' : '');
+    sendHome(m.owner, m.to, m.from, r.survivors, null, 0);
+  }
+}
+function resolveReturn(m) {
+  const home = state.towns[m.to];
+  if (home.owner !== m.owner) {
+    const alt = towns().find(t => t.owner === m.owner);
+    if (!alt) return;
+    m.to = alt.id;
+  }
+  const t = state.towns[m.to];
+  for (const k of TK) t.troops[k] += m.army[k];
+  if (m.owner === 'player') { for (const r of RES) state.treasury[r] += m.loot[r]; state.people += m.captives; if (size(m.army)) log(`Your army came home to ${t.name}${m.captives ? ` with ${m.captives} captives` : ''}.`, ''); }
+  else { for (const r of RES) t.stock[r] += m.loot[r]; t.people += m.captives; }
+}
+
+/* ---------- rivals ---------- */
+function aiGrow(t) {
+  const s = state.season, slow = t.burned > 0 ? 0.5 : 1;
+  if (t.burned > 0) t.burned--;
+  const add = (r, v) => { t.stock[r] = Math.min(400, t.stock[r] + Math.round(v * slow)); };
+  const recruit = (k, every) => { if (s % every === 0 && size(t.troops) < cap) t.troops[k] += 1; };
+  let cap = 30;
+  if (t.temper === 'farmer') {
+    add('food', 8); add('wood', 6); add('stone', 4); if (t.hills === 'iron') add('iron', 3); if (t.hills === 'gold') add('gold', 3);
+    if (t.people < 30 && slow === 1) t.people += 1;
+    cap = 10; recruit('spear', 5); recruit('archer', 7);
+    if (s === 20 && t.walls < 1) t.walls = 1;
+  } else if (t.temper === 'raider') {
+    RES.forEach(r => add(r, 4)); if (t.people < 30) t.people += 1;
+    cap = 34; recruit(['spear', 'sword', 'archer'][s % 3], 1); recruit('horse', 3);
+  } else if (t.temper === 'warlord') {
+    RES.forEach(r => add(r, 5)); if (t.people < 40) t.people += 1;
+    if (t.owner === t.id) { cap = 40; recruit(['spear', 'sword', 'spear', 'archer'][s % 4], 1); } else { cap = 20; recruit('spear', 3); }
+    if (s % 16 === 0 && t.walls < 3) t.walls++;
+  } else if (t.temper === 'capital') {
+    RES.forEach(r => add(r, 6)); cap = 60; recruit(['spear', 'archer', 'sword'][s % 3], 3); t.walls = Math.max(t.walls, 3);
+  }
+}
+function aiAct(t) {
+  const s = state.season, temper = t.temper;
+  if (!['raider', 'warlord'].includes(temper)) return;
+  if (state.marches.some(m => m.from === t.id && m.owner === t.owner && m.kind === 'attack')) return;
+  if (temper === 'raider' && (s < 6 || rand() > 0.35)) return;
+  if (temper === 'warlord' && (s < 10 || rand() > 0.4)) return;
+  const part = temper === 'raider' ? 0.7 : 0.75;
+  const a = army(); for (const k of TK) a[k] = Math.floor(t.troops[k] * part);
+  if (size(a) < 5) return;
+  let best = null;
+  for (const n of neighbours(t.id)) {
+    const target = state.towns[n];
+    if (target.owner === t.owner || target.temper === 'capital') continue;
+    if (temper === 'warlord' && target.owner === 'player' && s < 24) continue;
+    const f = forecast(a, target);
+    const need = temper === 'raider' ? (target.owner === 'player' && t.grudge ? 1.1 : 1.3) : (target.owner === 'player' ? 1.6 : 1.5);
+    if (f.ratio < need) continue;
+    const score = f.ratio + (target.owner === 'player' && t.grudge ? 1 : 0);
+    if (!best || score > best.score) best = { n, score };
+  }
+  if (!best) return;
+  for (const k of TK) t.troops[k] -= a[k];
+  const target = state.towns[best.n];
+  state.marches.push({ id: state.nextId++, owner: t.owner, from: t.id, to: best.n, army: a, kind: 'attack', arrive: s + 1 });
+  if (target.owner === 'player') {
+    if (target.buildings.tower) log(`Lookouts at ${target.name} see ${size(a)} troops marching from ${t.name}. They arrive next season.`, 'warn');
+  }
+}
+
+/* ---------- season ---------- */
+function endSeason() {
+  if (state.over || state.pending.length) return;
+  const e = econ();
+  for (const r of RES) state.treasury[r] += e.net[r];
+  if (state.treasury.food < 0) {
+    state.treasury.food = 0;
+    const left = Math.ceil(state.people * 0.1); state.people -= left;
+    let deserted = 0;
+    for (const t of owned()) for (const k of TK) { const d = Math.ceil(t.troops[k] * 0.1); t.troops[k] -= d; deserted += d; }
+    log(`Your granaries ran dry. ${left} people left and ${deserted} troops deserted.`, 'bad');
+  } else if (state.treasury.food >= 20) {
+    const room = e.housing - state.people - e.soldiers;
+    if (room > 0) state.people += Math.min(3, room);
+  }
+  for (const r of RES) state.treasury[r] = Math.max(0, state.treasury[r]);
+  for (const t of owned()) {
+    for (const k of t.queue) { if (k === 'wall') t.walls++; else t.buildings[k] = (t.buildings[k] || 0) + 1; }
+    if (t.queue.length) log(`${t.name} finished: ${t.queue.map(k => B[k].name.toLowerCase()).join(', ')}.`);
+    t.queue = []; t.trained = {};
+  }
+  state.season++;
+  for (const t of towns()) if (t.owner !== 'player') aiGrow(t);
+  const arriving = state.marches.filter(m => m.arrive <= state.season);
+  state.marches = state.marches.filter(m => m.arrive > state.season);
+  arriving.sort((a, b) => (a.kind === 'return' ? -1 : 1) - (b.kind === 'return' ? -1 : 1));
+  for (const m of arriving) m.kind === 'return' ? resolveReturn(m) : resolveAttack(m);
+  for (const t of towns()) if (t.owner !== 'player') aiAct(t);
+  checkEnd();
+  save(); render();
+}
+function checkEnd() {
+  if (state.towns[state.home].owner !== 'player') { state.over = 'lose'; log('Ashford has fallen. The game is lost.', 'bad'); }
+  else if (towns().every(t => t.owner === 'player')) { state.over = 'win'; log(`Every town flies your banner. You rule the country after ${state.season} seasons.`, 'good'); }
+}
+
+/* ---------- save ---------- */
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
+function load() { try { const s = localStorage.getItem(SAVE_KEY); if (s) { state = JSON.parse(s); return true; } } catch (e) {} return false; }
+
+/* ---------- rendering ---------- */
+const colorOf = t => t.owner === 'player' ? 'var(--azure)' : ({ farmer: 'var(--vert)', raider: 'var(--gules)', warlord: 'var(--purpure)', capital: 'var(--argent)' })[t.temper];
+function renderMap() {
+  const tw = state.towns;
+  let svg = `<svg viewBox="0 0 640 440" role="img" aria-label="Map of the country">`;
+  svg += `<path d="M0 250 C 90 230, 150 260, 220 280 S 330 230, 440 200 S 560 200, 640 170" fill="none" stroke="var(--river)" stroke-width="10" stroke-linecap="round" opacity="0.7"/>`;
+  for (const [a, b] of ROADS) svg += `<line x1="${tw[a].x}" y1="${tw[a].y}" x2="${tw[b].x}" y2="${tw[b].y}" stroke="var(--line)" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/>`;
+  for (const m of state.marches) {
+    const f = tw[m.from], t = tw[m.to];
+    const visible = m.owner === 'player' || (m.kind === 'attack' && t.owner === 'player' && t.buildings.tower);
+    if (!visible) continue;
+    const c = m.owner === 'player' ? 'var(--azure)' : 'var(--gules)';
+    const px = f.x + (t.x - f.x) * 0.55, py = f.y + (t.y - f.y) * 0.55;
+    svg += `<line x1="${f.x}" y1="${f.y}" x2="${t.x}" y2="${t.y}" stroke="${c}" stroke-width="2.5" opacity="0.8"/><circle cx="${px}" cy="${py}" r="11" fill="var(--table)" stroke="${c}" stroke-width="2"/><text x="${px}" y="${py + 4}" text-anchor="middle" font-size="11" fill="var(--ink)" class="num">${size(m.army)}</text>`;
+  }
+  for (const t of Object.values(tw)) {
+    const c = colorOf(t), r = t.temper === 'capital' ? 25 : 21, sel = state.selected === t.id;
+    svg += `<g data-town="${t.id}" tabindex="0" role="button" aria-label="${t.name}" style="cursor:pointer">`;
+    for (let i = 0; i < t.walls; i++) svg += `<circle cx="${t.x}" cy="${t.y}" r="${r + 5 + i * 4}" fill="none" stroke="${c}" stroke-width="1.2" opacity="0.55"/>`;
+    if (sel) svg += `<circle cx="${t.x}" cy="${t.y}" r="${r + 7 + t.walls * 4}" fill="none" stroke="var(--ochre)" stroke-width="2.5" stroke-dasharray="4 3"/>`;
+    svg += `<circle cx="${t.x}" cy="${t.y}" r="${r}" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="2.2"/>`;
+    svg += `<text x="${t.x}" y="${t.y + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)" class="num">${size(t.troops)}</text>`;
+    svg += `<text x="${t.x}" y="${t.y + r + 20 + t.walls * 4}" text-anchor="middle" font-size="15" fill="var(--ink)" font-family="IM Fell English SC, Georgia, serif">${t.name}</text>`;
+    if (t.hills) svg += `<text x="${t.x}" y="${t.y + r + 34 + t.walls * 4}" text-anchor="middle" font-size="11" fill="var(--ink-dim)">${t.hills} hills</text>`;
+    svg += `</g>`;
+  }
+  return svg + `</svg>`;
+}
+function renderTop() {
+  const e = econ();
+  document.getElementById('season').textContent = `Season ${state.season + 1} · ${seasonName(state.season)}`;
+  let h = RES.map(r => { const n = e.net[r]; return `<div class="store"><span>${RES_NAME[r]}</span><b class="num">${Math.floor(state.treasury[r])}</b><i class="num ${n > 0 ? 'up' : n < 0 ? 'down' : ''}">${n > 0 ? '+' : ''}${n}/season</i></div>`; }).join('');
+  h += `<div class="store"><span>People</span><b class="num">${state.people}</b><i class="num">${e.soldiers} soldiers · room ${e.housing}</i></div>`;
+  h += `<div class="store"><span>Workers</span><b class="num">${Math.round(e.staff * 100)}%</b><i class="num">${e.jobs} jobs</i></div>`;
+  document.getElementById('stores').innerHTML = h;
+  const btn = document.getElementById('endSeason');
+  btn.disabled = !!state.over || state.pending.length > 0;
+  btn.textContent = state.over ? (state.over === 'win' ? 'Victory' : 'Defeated') : 'End season';
+}
+function troopTable(a, withTrain, t) {
+  return `<div class="rows">` + TK.map(k => {
+    const tr = T[k];
+    let ctl = '';
+    if (withTrain) { const lim = trainLimit(t, k); ctl = `<div class="ctl"><button class="btn small" data-act="train" data-key="${k}" data-n="1" ${lim >= 1 ? '' : 'disabled'}>+1</button><button class="btn small" data-act="train" data-key="${k}" data-n="5" ${lim >= 5 ? '' : 'disabled'}>+5</button></div>`; }
+    const meta = withTrain ? `${t.buildings[tr.at] ? costText(tr.cost) + (tr.people > 1 ? `, ${tr.people} people` : ', 1 person') : 'Needs a ' + B[tr.at].name.toLowerCase()} · atk ${tr.atk} def ${tr.def} carry ${tr.carry}` : `atk ${tr.atk} · def ${tr.def}${tr.strong ? ' · strong vs ' + T[tr.strong].name.toLowerCase() : ' · knocks down 1 wall level'}`;
+    return `<div class="row"><div class="name">${tr.name} <small class="num">${a[k]}</small></div><div class="meta">${meta}</div>${ctl}</div>`;
+  }).join('') + `</div>`;
+}
+function renderSide() {
+  const t = state.towns[state.selected];
+  const mine = t.owner === 'player';
+  let h = `<div class="town-head"><h2>${t.name}</h2><span class="badge" style="--c:${colorOf(t)}">${mine ? (t.id === state.home ? 'Your home' : 'Your town') : (t.owner !== t.id && t.temper === 'warlord' ? 'Held by Blackcrag' : TEMPER_LABEL[t.temper])}</span></div>`;
+  h += `<div class="sub">${t.hills ? `Has ${t.hills} hills. ` : ''}Walls level ${t.walls}.${mine ? ` ${usedSlots(t)} of ${SLOTS} building plots used.` : ''}</div>`;
+  if (mine) {
+    h += `<h3>Buildings</h3><div class="rows">` + Object.keys(B).map(k => {
+      const b = B[k];
+      const have = k === 'wall' ? t.walls : (t.buildings[k] || 0);
+      const q = t.queue.filter(x => x === k).length;
+      const block = buildBlock(t, k);
+      return `<div class="row"><div class="name">${b.name} <small class="num">${k === 'wall' ? 'level ' + have : have}${q ? ` (+${q} building)` : ''}</small></div><div class="meta">${costText(b.cost)} · ${b.desc}${b.workers ? ` · ${b.workers} workers` : ''}</div><div class="ctl"><button class="btn small" data-act="build" data-key="${k}" ${block ? `disabled title="${block}"` : ''}>Build</button></div></div>`;
+    }).join('') + `</div>`;
+    h += `<h3>Troops here</h3>` + troopTable(t.troops, true, t);
+    const targets = neighbours(t.id).filter(n => state.towns[n].owner !== 'player');
+    h += `<h3>Raid from ${t.name}</h3>`;
+    h += targets.length ? `<div class="rows">` + targets.map(n => { const nt = state.towns[n]; return `<div class="row"><div class="name">${nt.name}</div><div class="meta">${TEMPER_LABEL[nt.temper]} · ${size(nt.troops)} troops · walls ${nt.walls}</div><div class="ctl"><button class="btn small" data-act="plan" data-from="${t.id}" data-to="${n}" ${size(t.troops) ? '' : 'disabled'}>Plan raid</button></div></div>`; }).join('') + `</div>` : `<div class="sub">Every neighbouring town is already yours.</div>`;
+  } else {
+    const stock = t.stock;
+    h += `<h3>What your scouts report</h3><div class="facts">` + [['People', t.people], ['Troops', size(t.troops)], ...RES.map(r => [RES_NAME[r], Math.floor(stock[r])])].map(([l, v]) => `<div class="fact"><span>${l}</span><b class="num">${v}</b></div>`).join('') + `</div>`;
+    h += `<h3>Defenders</h3>` + troopTable(t.troops, false, t);
+    const from = neighbours(t.id).filter(n => state.towns[n].owner === 'player');
+    h += `<h3>Attack</h3>`;
+    h += from.length ? `<div class="rows">` + from.map(n => `<div class="row"><div class="name">From ${state.towns[n].name}</div><div class="meta">${size(state.towns[n].troops)} troops ready</div><div class="ctl"><button class="btn small" data-act="plan" data-from="${n}" data-to="${t.id}" ${size(state.towns[n].troops) ? '' : 'disabled'}>Plan raid</button></div></div>`).join('') + `</div>` : `<div class="sub">None of your towns has a road to ${t.name}. Take a neighbour of it first.</div>`;
+    if (t.grudge) h += `<p class="sub">${t.name} remembers your raids.</p>`;
+  }
+  h += `<details class="help"><summary>How to play</summary>
+    <p>Each season your farms, camps and mines produce, then everyone eats 1 food each, soldiers included. With at least 20 food in store and empty houses, your town grows by 3 people a season.</p>
+    <p>Buildings only work fully if you have enough people to staff them. Training a soldier takes a worker away.</p>
+    <p>Raids reach the target next season. Win, and you choose to plunder, take captives, slaughter, or conquer (needs 10 survivors, who stay as the garrison).</p>
+    <p>Each troop type fights 1.5 times harder against the type it is strong against. Walls add 50% defence per level, and each ram knocks one level down.</p>
+    <p>Win by holding all seven towns. Lose if Ashford falls.</p></details>`;
+  document.getElementById('side').innerHTML = h;
+}
+function renderLog() { document.getElementById('log').innerHTML = state.log.map(l => `<li class="${l.kind}"><em>S${l.s + 1}</em>${l.text}</li>`).join(''); }
+function render() { renderTop(); document.getElementById('map').innerHTML = renderMap(); renderSide(); renderLog(); renderModal(); }
+
+/* ---------- modals ---------- */
+let plan = null;
+function renderModal() {
+  const el = document.getElementById('modal');
+  if (state.pending.length) { el.innerHTML = outcomeModal(state.pending[0]); return; }
+  if (plan) { el.innerHTML = planModal(); updateForecast(); return; }
+  if (state.over && !state.overSeen) { el.innerHTML = `<div class="overlay"><div class="modal" role="dialog" aria-modal="true"><h2>${state.over === 'win' ? 'The country is yours' : 'Ashford has fallen'}</h2><p class="sub">${state.over === 'win' ? `You took all seven towns in ${state.season} seasons.` : `You lasted ${state.season} seasons.`}</p><div class="foot"><button class="btn" data-act="closeover">Look at the map</button><button class="btn primary" data-act="newgame">Play again</button></div></div></div>`; return; }
+  el.innerHTML = '';
+}
+function planModal() {
+  const f = state.towns[plan.from], t = state.towns[plan.to];
+  return `<div class="overlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="planTitle"><h2 id="planTitle">Raid ${t.name}</h2><div class="sub">From ${f.name}. The army arrives next season. Defenders may grow before then.</div>
+  <div class="picker">${TK.filter(k => f.troops[k] > 0).map(k => `<label for="pick-${k}"><span>${T[k].name} <small class="sub">(${f.troops[k]} here)</small></span><input id="pick-${k}" type="number" min="0" max="${f.troops[k]}" value="${plan.army[k]}" data-pick="${k}" class="num"></label>`).join('')}</div>
+  <div class="forecast" id="forecast"></div>
+  <div class="foot"><button class="btn" data-act="allin">Send everyone</button><button class="btn" data-act="cancelplan">Cancel</button><button class="btn primary" data-act="send" id="sendBtn">Send army</button></div></div></div>`;
+}
+function updateForecast() {
+  const box = document.getElementById('forecast'); if (!box) return;
+  const t = state.towns[plan.to];
+  const a = army(plan.army);
+  const f = forecast(a, t);
+  const verdict = size(a) === 0 ? 'Pick some troops' : f.ratio > 1.25 ? 'Likely win' : f.ratio > 0.85 ? 'Close fight' : 'Likely loss';
+  const col = f.ratio > 1.25 ? 'var(--good)' : f.ratio > 0.85 ? 'var(--ochre)' : 'var(--bad)';
+  const lossShare = f.def / (f.atk + f.def || 1);
+  box.innerHTML = `<div class="verdict" style="color:${col}">${verdict}</div><div class="num">Your attack ${Math.round(f.atk)} vs their defence ${Math.round(f.def)}${t.walls ? ` (walls ${Math.max(0, t.walls - a.ram)} after rams)` : ''}</div><div class="sub num">Expect to lose about ${Math.round(size(a) * lossShare)} of ${size(a)} troops. Can carry ${carry(a)} loot.${size(a) < 10 ? ' Fewer than 10 troops cannot conquer.' : ''}</div>`;
+  document.getElementById('sendBtn').disabled = size(a) === 0;
+}
+function outcomeModal(p) {
+  const t = state.towns[p.m.to], s = p.surv, n = size(s);
+  const loot = plunderTake(s, t, false);
+  const lootTxt = RES.filter(r => loot[r]).map(r => `${loot[r]} ${r}`).join(', ') || 'nothing worth taking';
+  const cap = captivesTake(s, t);
+  const opt = (k, title, desc, dis) => `<button class="choice" data-act="choose" data-choice="${k}" ${dis ? 'disabled' : ''}><b>${title}</b><span>${desc}</span></button>`;
+  return `<div class="overlay"><div class="modal" role="dialog" aria-modal="true"><h2>${t.name} has fallen</h2><div class="sub num">${n} of your troops survived (attack ${Math.round(p.r.atk)} vs defence ${Math.round(p.r.def)}). What do you do with the town?</div>
+  <div class="choices">
+  ${opt('plunder', 'Plunder', `Carry off ${lootTxt}. ${t.name} will rebuild.`)}
+  ${opt('captives', 'Take captives', `Bring ${cap} people home as workers. They need food and housing.`)}
+  ${opt('slaughter', 'Slaughter', `Kill most of its people and burn its fields. You gain nothing, and its neighbours raise their walls.`)}
+  ${opt('conquer', 'Conquer', n >= 10 ? `${t.name}, its people and its stores become yours. All ${n} survivors stay as its garrison.` : `Needs at least 10 survivors. You have ${n}.`, n < 10)}
+  </div></div></div>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', ev => {
+  const g = ev.target.closest('[data-town]');
+  if (g) { state.selected = g.dataset.town; render(); return; }
+  const b = ev.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const act = b.dataset.act, t = state.towns[state.selected];
+  if (act === 'build') { const k = b.dataset.key; if (buildBlock(t, k)) return; pay(B[k].cost); t.queue.push(k); log(`Started a ${B[k].name.toLowerCase()} in ${t.name}. It will be ready next season.`); }
+  if (act === 'train') { const k = b.dataset.key, n = +b.dataset.n; if (trainLimit(t, k) < n) return; pay(T[k].cost, n); state.people -= n * T[k].people; t.troops[k] += n; t.trained[T[k].at] = (t.trained[T[k].at] || 0) + n; }
+  if (act === 'plan') { const f = state.towns[b.dataset.from]; plan = { from: f.id, to: b.dataset.to, army: army(f.troops) }; }
+  if (act === 'cancelplan') plan = null;
+  if (act === 'allin') { plan.army = army(state.towns[plan.from].troops); }
+  if (act === 'send') {
+    const f = state.towns[plan.from], a = army(plan.army);
+    for (const k of TK) { a[k] = Math.max(0, Math.min(f.troops[k], a[k] | 0)); f.troops[k] -= a[k]; }
+    if (size(a)) { state.marches.push({ id: state.nextId++, owner: 'player', from: f.id, to: plan.to, army: a, kind: 'attack', arrive: state.season + 1 }); log(`${size(a)} troops marched from ${f.name} toward ${state.towns[plan.to].name}.`); }
+    plan = null;
+  }
+  if (act === 'choose') { const p = state.pending.shift(); applyOutcome(b.dataset.choice, p.m, p.surv); checkEnd(); }
+  if (act === 'closeover') state.overSeen = true;
+  if (act === 'newgame') { plan = null; newGame(); }
+  save(); render();
+});
+document.addEventListener('input', ev => {
+  const k = ev.target.dataset && ev.target.dataset.pick; if (!k || !plan) return;
+  const max = state.towns[plan.from].troops[k];
+  plan.army[k] = Math.max(0, Math.min(max, parseInt(ev.target.value, 10) || 0));
+  updateForecast();
+});
+document.addEventListener('keydown', ev => {
+  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('[data-town]')) { ev.preventDefault(); state.selected = ev.target.dataset.town; render(); }
+  if (ev.key === 'Escape' && plan) { plan = null; render(); }
+});
+document.getElementById('endSeason').addEventListener('click', endSeason);
+document.getElementById('newGame').addEventListener('click', () => {
+  const el = document.getElementById('modal');
+  el.innerHTML = `<div class="overlay"><div class="modal" role="dialog" aria-modal="true"><h2>Start over?</h2><p class="sub">Your current game will be lost.</p><div class="foot"><button class="btn" data-act="cancelplan">Keep playing</button><button class="btn primary" data-act="newgame">New game</button></div></div></div>`;
+});
+
+if (!load()) newGame();
+render();
+</script>
