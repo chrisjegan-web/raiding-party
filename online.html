@@ -1284,7 +1284,10 @@ function unitStep(S, u, M) {
   // current target
   let e = u.tg ? alive(S, u.tg) : null;
   if (e && !targetable(S, e)) e = null;
-  if (u.tg && !e) { u.tg = 0; if (o && o.k === 'atk') u.ord = null; }
+  if (u.tg && !e) { // target gone: if it was a defender met on the way, go back to the target they were ordered to attack
+    const back = k === 'atk' && o.tid !== u.tg ? alive(S, o.tid) : null;
+    if (back && targetable(S, back)) { u.tg = back.id; e = back; } else { u.tg = 0; if (k === 'atk') u.ord = null; }
+  }
   if (k === 'move' || k === 'scout') {
     if (k === 'scout' && o.done) { // linger, then ride home with a report
       o.w--; if (o.w <= 0) { scoutReport(S, u); const cap = S.vil.find(v => v.cap === u.o); u.ord = null; if (cap) orderGroup(S, [u], 'move', cap.x + 40, cap.y + 80); }
@@ -2766,21 +2769,34 @@ function click(x, y, shift) {
   if (e) { selB = e.id; sel = []; panelsDirty = true; jumpInfo = true; return; }
   sel = []; selB = 0; panelsDirty = true;
 }
+const LORD_SAFE = 'Break the castle to half to reach the king';
+const allScouts = ids => ids.every(id => { const u = S.u.find(u => u.id === id); return u && u.t === 'scout'; });
+// the rival capital's hall, if e is that hall or the lord sheltering in it, while the lord is still out of reach
+function shelterHall(e) {
+  if (!e || e.o === ME) return null;
+  const L = e.t === 'lord' ? e : e.t === 'hall' && S.vil[e.v].cap ? S.u.find(u => u.o === e.o && u.t === 'lord' && u.hp > 0) : null;
+  if (!L || !RP.sheltered(S, L)) return null;
+  const h = S.b.find(b => b.id === S.vil[L.gv].hall);
+  return h && (e === L || e === h) && RP.targetable(S, h) ? h : null;
+}
 function command(x, y, e) {
   sel = sel.filter(id => S.u.some(u => u.id === id));
   if (!sel.length) return;
   e = e || pickAt(x, y);
   if (e && e.o === ME && RP.isB(e) && e.t === 'hall' && !S.vil[e.v].cap && !S.vil[e.v].pend) { const v = S.vil[e.v], ids = sel.filter(id => { const u = S.u.find(u => u.id === id); return u && u.t !== 'scout' && u.t !== 'lord' && !U[u.t].siege; });
     if (ids.length) { const room = RP.GAR_MAX - RP.garCount(S, v); issue({ k: 'garrison', v: v.id, ids }); marker = { x: v.x, y: v.y, t: 0.8, c: '#f0cb4e' }; toast(room <= 0 ? `${v.name} already has a full garrison (${RP.GAR_MAX}).` : `${Math.min(room, ids.length)} soldier${Math.min(room, ids.length) > 1 ? 's' : ''} sent to garrison ${v.name}.`, ''); return; } }
+  // the lord stands in front of his hall, so a click on him while he shelters there means "attack the hall"
+  const keep = allScouts(sel) ? null : shelterHall(e);
+  if (keep) { e = keep; toast(LORD_SAFE + '.', ''); }
   if (e && e.o !== ME && RP.targetable(S, e)) { issue({ k: 'attack', ids: sel, t: e.id }); marker = { x: e.x, y: e.y, t: 0.8, c: '#f0705a' }; return; }
-  const scouts = sel.every(id => { const u = S.u.find(u => u.id === id); return u && u.t === 'scout'; });
+  const scouts = allScouts(sel);
   // a click on open ground always means "go there": they march without stopping to fight, whatever they were doing
   const k = scouts ? 'scout' : 'move';
   issue({ k, ids: sel, x: Math.round(x), y: Math.round(y) });
   marker = { x, y, t: 0.8, c: k === 'move' ? '#a5d27a' : k === 'scout' ? '#ecca6c' : '#ffe08a' };
 }
 function hoverHint(x, y) {
-  if (sel.length) { const scouts = sel.every(id => { const u = S.u.find(u => u.id === id); return u && u.t === 'scout'; }); setHint(scouts ? 'Click a spot to send the scouts there. They look around, ride home and report.' : (() => { const e = pickAt(x, y); return e && e.o === ME && RP.isB(e) && e.t === 'hall' && !S.vil[e.v].cap ? `Click to garrison ${S.vil[e.v].name} with the ${sel.length} selected.` : `${sel.length} selected. Click an enemy to attack, ground to go there, or one of your village halls to garrison it.`; })()); return; }
+  if (sel.length) { const scouts = allScouts(sel); setHint(scouts ? 'Click a spot to send the scouts there. They look around, ride home and report.' : (() => { const e = pickAt(x, y); if (shelterHall(e)) return `${LORD_SAFE}. Click to attack the castle.`; return e && e.o === ME && RP.isB(e) && e.t === 'hall' && !S.vil[e.v].cap ? `Click to garrison ${S.vil[e.v].name} with the ${sel.length} selected.` : `${sel.length} selected. Click an enemy to attack, ground to go there, or one of your village halls to garrison it.`; })()); return; }
   const e = pickAt(x, y);
   if (e && RP.isB(e) && e.t === 'hall') { const v = S.vil[e.v]; setHint(`${v.name}: ${v.cap ? 'capital of ' + ownerName(v.owner) : VTYPES[v.type].name.toLowerCase() + ', ' + (v.owner === 'n' ? 'free' : 'held by ' + ownerName(v.owner))}.`); return; }
   if (e) { setHint(`${RP.isB(e) ? B[e.t].name : U[e.t].name} (${ownerName(e.o)})`); return; }
@@ -3247,7 +3263,7 @@ async function ensureRoomApi() {
 (async () => { try { await ensureRoomApi(); } catch (e) { roomOk = false; } })();
 const RELAY = () => !!(roomApi && roomApi.relay);
 // Both pages must run exactly the same rules. Raise this number whenever anything inside RP changes.
-const RULES = 3, sameRules = P => !P || P.v === RULES;
+const RULES = 4, sameRules = P => !P || P.v === RULES;
 const Net = {
   room: null, role: null, code: null, gid: null, me: null, st: 'idle', F: 0, Fp: 0, seq: 0, out: [], pend: [], peer: null, peerLabel: null, peerSeenAt: 0,
   lobby: null, via: '', uid: Math.random().toString(36).slice(2, 10), err: '', openedAt: 0, lobbyPubAt: 0,
