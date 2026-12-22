@@ -40,6 +40,10 @@ Each finished online war is saved in both players' browsers (local storage, no a
 
 If you change anything inside `RP` in `online.html`, raise the `RULES` number, so two different copies of the game refuse to play each other instead of drifting apart.
 
+### The story of the war
+
+When a war ends, both `online.html` and the solo game in `game.html` replay it on a small map with a list of what happened and a graph of the armies. In `game.html` the record is `S.rec`, kept in the save; it doesn't affect play. The two files have separate code for this. Two-realm duels in `game.html` don't have it.
+
 ## Working on the code together
 
 - Make changes on a new branch and open a **pull request**, so the other person can look before it goes into `main`.
