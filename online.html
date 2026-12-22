@@ -316,6 +316,11 @@ body.watching .stage { box-shadow: inset 0 0 0 3px rgba(240, 140, 116, 0.55); }
 .rivalry .lead { text-align: center; margin: 0 0 6px; }
 .rivalry dl { margin: 0; font-size: 14px; } .rivalry dt { color: var(--ink-dim); font-family: var(--fell); font-style: italic; } .rivalry dd { margin: 0 0 3px; }
 .rivalry mark { background: var(--rubric); color: #fff1d6; border-radius: 3px; padding: 0 5px; font-size: 12px; white-space: nowrap; }
+.setup h4 { margin: 10px 0 4px; } .setup p { font-size: 13.5px; min-height: 38px; margin: 6px 0 0; }
+.maps { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; } .lens { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.setup .btn { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 6px; font-size: 14px; line-height: 1.15; } .setup .btn small { font-family: var(--body); font-size: 12.5px; }
+.setup canvas { width: 100%; max-width: 120px; height: auto; border: 1px solid rgba(20, 12, 4, 0.6); border-radius: 2px; image-rendering: pixelated; }
+.next summary { cursor: pointer; font-size: 13.5px; color: var(--ink-dim); }
 .rivalry summary { cursor: pointer; font-size: 13.5px; color: var(--ink-dim); }
 .modal .rivalry ol { max-height: 150px; overflow-y: auto; list-style: none; padding: 0; font-size: 13.5px; }
 .modal .moments { list-style: none; padding: 0; max-height: 210px; overflow-y: auto; gap: 0; border-block: 1px solid rgba(106, 86, 56, 0.4); }
@@ -388,7 +393,7 @@ body.watching .stage { box-shadow: inset 0 0 0 3px rgba(240, 140, 116, 0.55); }
         <li>From Stronghold rank an <b>Ogre den</b> keeps up to 3 <b>ogres</b>. Each is slow but has ten times a spearman's health, crushes foot soldiers and archers, and batters buildings twice as hard as other troops. Horsemen and knights are their bane: they do two and a half times their damage to an ogre, so a few riders bring one down fast.</li>
         <li>When enemies reach your capital, villagers take up arms as militia, and the hall shoots harder at higher ranks.</li>
         <li>Each realm has a <b>Lord</b> (three times a swordsman's strength). While he is home he shelters in his hall, and you can see him on the ramparts when it is attacked. Once the hall is beaten below half he comes out to fight with up to 8 <b>household guards</b> (each a little stronger than a spearman). When the attack is seen off they all go back, and he is safe again once the hall mends above half. Fallen household guards are replaced one every 30 seconds of peace. You can click him and lead him out to fight, but outside your own land he flies his banner and your rival can see him through the fog. Kill your rival's lord and you win at once. At Castle rank, with Weapons and Armour fully researched, your capital can train up to 8 <b>King's guard</b> (twice a swordsman) who ride wherever he goes. Each one takes the place of a household guard.</li>
-        <li>You can also win by burning your rival's capital (rams help a lot), or by holding every village but one for 3 minutes. If neither happens by 80 minutes, the stronger realm wins.</li><li>Online, both of you play at once. The Pause button pauses for both of you.</li>
+        <li>You can also win by burning your rival's capital (rams help a lot), or by holding every village but one for 3 minutes. If neither happens by 80 minutes, the stronger realm wins.</li><li>In a <b>quick war</b>, gathering, building, training and research go two and a half times as fast. Marching and fighting don't. You need to hold every village but one for only 72 seconds, and at 25 minutes the realm with more villages wins.</li><li>Mountains can't be crossed or built on, only gone round or through a pass. Bridges are quick to cross; fords and shallows slow everyone down.</li><li>Online, both of you play at once. The Pause button pauses for both of you.</li>
         <li>Right-drag, <kbd>WASD</kbd>, the arrow keys or the minimap move the view. The mouse wheel zooms.</li>
       </ul></details></div>
     </div>
@@ -526,11 +531,114 @@ const cellX = c => (c % GW) * CELL + CELL / 2, cellY = c => Math.floor(c / GW) *
 const addCost = (a, f = 1) => { const o = {}; for (const k in a) o[k] = Math.round(a[k] * f); return o; };
 const fmtT = ticks => { const s = Math.floor(ticks / TPS); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
-/* ================= map generation: different every game, fair under a half turn ================= */
-function genMap(seed) {
-  const r = makeRng(seed ^ 0x51ed27), M = { seed, water: new Uint8Array(GW * GH), deposits: [], villages: [], trees: [], homes: [], crossings: [], rocks: [] };
+/* ================= map generation: different every game, fair under a half turn =================
+   M.water says how each cell can be crossed: 0 land, 1 blocked, 2 ford, 3 bridge. Mountains are blocked cells too, and
+   M.hill marks which ones they are, so walking and building need to know only about M.water. */
+const MAPS = {
+  vale: { name: 'Border country', desc: 'A winding river with bridges and fords, and a few lakes.' },
+  isles: { name: 'Islands', desc: 'Every village has its own island. Bridges are quick but narrow; the shallows are slow.' },
+  passes: { name: 'Mountain passes', desc: 'A mountain range splits the country. Armies must squeeze through the passes.' },
+  river: { name: 'One big river', desc: 'A wide river with a bridge at each end and a ford in the middle. Hold the crossings.' }
+};
+const kindName = S => MAPS[mapKind(S.map)].name;
+const mapKind = k => Object.prototype.hasOwnProperty.call(MAPS, k) ? k : 'vale';
+function genMap(seed, kind) {
+  kind = mapKind(kind); if (kind === 'vale') return layMap(seed, kind);
+  let M; for (let k = 0; k < 60; k++) { M = layMap((seed + k * 7919) | 0, kind); if (soundMap(M)) break; }
+  M.seed = seed; return M;
+}
+// a map is only used if both lords get everything they need: four villages a side, ore and timber close to home, room to build, and a way to walk everywhere
+function soundMap(M) {
+  if (M.villages.length !== 8 || M.homeOre < 4) return false;
+  const h = M.homes[0], seen = new Uint8Array(GW * GH), q = [cellOf(h.x, h.y)]; seen[q[0]] = 1;
+  while (q.length) { const c = q.pop(), i = c % GW, j = Math.floor(c / GW); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj, n = b * GW + a; if (a >= 0 && b >= 0 && a < GW && b < GH && !seen[n] && M.water[n] !== 1) { seen[n] = 1; q.push(n); } } }
+  for (const o of [...M.homes, ...M.villages, ...M.deposits]) if (!seen[cellOf(o.x, o.y)]) return false;
+  let dry = 0, all = 0; for (let y = h.y - 280; y <= h.y + 280; y += CELL) for (let x = h.x - 280; x <= h.x + 280; x += CELL) if (d2(x, y, h.x, h.y) < 280 * 280) { all++; if (x > 0 && !M.water[cellOf(x, y)]) dry++; }
+  return dry > all * 0.86 && M.trees.filter(t => d2(t.x, t.y, h.x, h.y) < 330 * 330).length >= 35;
+}
+// smooth random bumps, about -1 to 1, the same after a half turn
+function bumps(r, size) {
+  const n = Math.ceil(W / size) + 2, m = Math.ceil(H / size) + 2, a = Array.from({ length: n * m }, () => r() * 2 - 1);
+  const at = (x, y) => { const i = Math.floor(x / size), j = Math.floor(y / size), f = x / size - i, g = y / size - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), k = j * n + i; return (a[k] * (1 - u) + a[k + 1] * u) * (1 - v) + (a[k + n] * (1 - u) + a[k + n + 1] * u) * v; };
+  return (x, y) => (at(x, y) + at(W - x, H - y)) * 0.7;
+}
+// a wandering line from the top of the map to its centre: for each row of the top half, how far across it is
+function wander(r, amp) {
+  const p = [r() * 2 - 1, r() * 2 - 1, r() * 2 - 1, 0].map(v => v * amp), out = [];
+  for (let j = 0; j < GH / 2; j++) { const t = j / (GH / 2 - 0.5) * 3, i = Math.min(2, Math.floor(t)), f = t - i, u = f * f * (3 - 2 * f); out.push(W / 2 + p[i] * (1 - u) + p[i + 1] * u); }
+  return out;
+}
+// Each of these shapes the land for one kind of map. set(i, j, v) also sets the cell a half turn away.
+// They may return where the home (of the west side) and its four villages go.
+const LAND = {
+  river(M, r, set) {
+    const rx = wander(r, 380), edge = bumps(r, 170), mid = H / 2, bj = 4 + Math.floor(r() * 9);
+    for (let j = 0; j < GH / 2; j++) for (let i = 0; i < GW; i++) {
+      const x = i * CELL + CELL / 2, y = j * CELL + CELL / 2, near = Math.max(0, 1 - (mid - y) / 330), isle = d2(x, (y - mid) * 1.15 + mid, W / 2, mid) < 125 * 125; // the river spreads round an island in the middle
+      if (Math.abs(x - rx[j]) < 112 + edge(x, y) * 26 + near * 130 && !isle) set(i, j, 1);
+    }
+    for (const j of [bj, bj + 1]) for (let i = 0; i < GW; i++) if (M.water[j * GW + i] === 1) set(i, j, 3);
+    for (const j of [GH / 2 - 2, GH / 2 - 1]) for (let i = 0; i < GW; i++) if (M.water[j * GW + i] === 1) set(i, j, 2);
+    M.crossings.push({ kind: 3, x: rx[bj], y: (bj + 1) * CELL }, { kind: 3, x: W - rx[bj], y: H - (bj + 1) * CELL }, { kind: 2, x: W / 2, y: mid });
+  },
+  passes(M, r, set) {
+    M.hill = new Uint8Array(GW * GH);
+    const rock = (i, j) => { if (i < 0 || j < 0 || i >= GW || j >= GH) return; set(i, j, 1); M.hill[j * GW + i] = M.hill[(GH - 1 - j) * GW + (GW - 1 - i)] = 1; };
+    const peak = (x, y, rad) => { for (let j = Math.floor((y - rad) / CELL); j <= (y + rad) / CELL; j++) for (let i = Math.floor((x - rad) / CELL); i <= (x + rad) / CELL; i++) if (d2(i * CELL + CELL / 2, j * CELL + CELL / 2, x, y) < rad * rad) rock(i, j); };
+    const rx = wander(r, 420), edge = bumps(r, 200), pj = 4 + Math.floor(r() * 5), qj = pj + 7 + Math.floor(r() * 3);
+    // spurs run off the range to the west and east, making valleys; then some lone peaks
+    for (const j of [pj + 4, qj + 5]) { const dir = r() < 0.6 ? -1 : 1, n = 3 + Math.floor(r() * 5); let x = rx[Math.min(j, GH / 2 - 1)], y = j * CELL; for (let k = 0; k < n; k++) { x += dir * 75; y += (r() - 0.5) * 70; peak(x, y, 62 + r() * 26); } }
+    for (let k = 0; k < 5; k++) { const x = 120 + r() * (W / 2 - 420), y = 100 + r() * (H - 200); peak(x, y, 50 + r() * 40); peak(x + (r() - 0.5) * 150, y + (r() - 0.5) * 90, 45 + r() * 35); }
+    for (let j = 0; j < GH / 2; j++) for (let i = 0; i < GW; i++) { const x = i * CELL + CELL / 2; if (Math.abs(x - rx[j]) < 125 + edge(x, j * CELL) * 45) rock(i, j); }
+    // the passes: a narrow one near each end, a wider one between, and the broad one in the middle
+    const cut = (j, w) => { for (let jj = j; jj < j + w; jj++) for (let i = 0; i < GW; i++) { const x = i * CELL + CELL / 2; if (Math.abs(x - rx[Math.min(j, GH / 2 - 1)]) < 330) { set(i, jj, 0); M.hill[jj * GW + i] = M.hill[(GH - 1 - jj) * GW + (GW - 1 - i)] = 0; } } M.crossings.push({ kind: 0, x: rx[j], y: (j + w / 2) * CELL }, { kind: 0, x: W - rx[j], y: H - (j + w / 2) * CELL }); };
+    cut(pj, 2); cut(qj, 2);
+    for (const jj of [GH / 2 - 2, GH / 2 - 1]) for (let i = 0; i < GW; i++) if (Math.abs(i * CELL + CELL / 2 - W / 2) < 330) { set(i, jj, 0); M.hill[jj * GW + i] = M.hill[(GH - 1 - jj) * GW + (GW - 1 - i)] = 0; }
+    M.crossings.push({ kind: 0, x: W / 2, y: H / 2 });
+  },
+  isles(M, r, set) {
+    const j = (x, y, a, b) => [x + (r() * 2 - 1) * a, y + (r() * 2 - 1) * b];
+    // the west side's islands: home, two behind, two toward the middle. Then a small one in the very middle, and the east side's
+    const west = [j(430, H / 2, 40, 110), j(590, 270, 130, 50), j(590, H - 270, 130, 50), j(1190, 640, 70, 90), j(1190, H - 640, 70, 90)];
+    const sites = west.concat([[W / 2, H / 2]], west.map(([x, y]) => [W - x, H - y])), grow = i => i % 6 === 0 ? 70 : i === 5 ? -60 : 0;
+    const shape = bumps(r, 150), own = new Int8Array(GW * GH).fill(-1);
+    for (let b = 0; b < GH / 2; b++) for (let a = 0; a < GW; a++) {
+      const x = a * CELL + CELL / 2, y = b * CELL + CELL / 2, n = shape(x, y);
+      let k = -1, d = 1e9, e = 1e9; sites.forEach(([sx, sy], i) => { const dd = dist(x, y, sx, sy) - grow(i); if (dd < d) { e = d; d = dd; k = i; } else if (dd < e) e = dd; });
+      const reach = k === 5 ? 190 : 370, sea = Math.min(x, y, W - x, H - y);
+      if (e - d < 118 + n * 34 || d > reach + n * 60 || sea < 45 + n * 30) set(a, b, 1);
+      else { own[b * GW + a] = k; own[(GH - 1 - b) * GW + (GW - 1 - a)] = k === 5 ? 5 : k < 5 ? k + 6 : k - 6; }
+    }
+    // wear away specks and spikes too small to stand on
+    for (let again = 0; again < 3; again++) for (let c = 0; c < GW * GH / 2; c++) { const a = c % GW, b = Math.floor(c / GW); if (own[c] < 0) continue; let n = 0; for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (a + da >= 0 && a + da < GW && b + db >= 0 && own[(b + db) * GW + a + da] >= 0) n++; if (n < 2) { set(a, b, 1); own[c] = own[GW * GH - 1 - c] = -1; } }
+    // links: a bridge where two islands face each other across a row, shallows where they face up and down
+    const at = (a, b) => a < 0 || b < 0 || a >= GW || b >= GH ? -1 : own[b * GW + a];
+    const link = (p, q) => {
+      const found = [[], []];
+      for (let v = 0; v < 2; v++) for (let c = 1; c < (v ? GW : GH) - 2; c++) {
+        const cell = (n, k) => v ? at(c + k, n) : at(n, c + k), len = v ? GH : GW; let ends = [];
+        for (let k = 0; k < 2; k++) { let from = -1; for (let n = 0; n < len; n++) { const o = cell(n, k); if (o < 0) continue; if ((o === p || o === q) && from >= 0 && cell(from, k) !== o && (cell(from, k) === p || cell(from, k) === q)) { ends.push([from + 1, n - 1]); break; } from = n; } }
+        if (ends.length === 2) { const n0 = Math.min(ends[0][0], ends[1][0]), n1 = Math.max(ends[0][1], ends[1][1]); if (n1 - n0 < 7) found[v].push([n1 - n0, c, n0, n1]); }
+      }
+      const v = found[0].length && (!found[1].length || r() < 0.7) ? 0 : 1, list = found[v]; if (!list.length) return false;
+      list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const [, c, n0, n1] = list[Math.floor(r() * Math.min(4, list.length))], kind = v ? 2 : 3;
+      for (let n = n0; n <= n1; n++) for (let k = 0; k < 2; k++) { const a = v ? c + k : n, b = v ? n : c + k; if (M.water[b * GW + a] === 1) set(a, b, kind); }
+      const x = v ? (c + 1) * CELL : (n0 + n1 + 1) / 2 * CELL, y = v ? (n0 + n1 + 1) / 2 * CELL : (c + 1) * CELL; M.crossings.push({ kind, x, y }, { kind, x: W - x, y: H - y });
+      return true;
+    };
+    const linked = [[0, 1], [0, 2], [0, 3], [0, 4], [1, 3], [2, 4], [3, 10], [3, 5], [4, 5]].filter(([p, q]) => link(p, q)).length;
+    if (linked < 8) M.homeOre = -9;
+    M.prize = [W / 2 - 62, H / 2 - 24]; // gold on the middle island, for whoever can hold it
+    return west;
+  }
+};
+function layMap(seed, kind) {
+  const r = makeRng(seed ^ 0x51ed27), M = { seed, kind, hill: null, homeOre: 0, water: new Uint8Array(GW * GH), deposits: [], villages: [], trees: [], homes: [], crossings: [], rocks: [] };
   const rot = (x, y) => [W - x, H - y];
   const setW = (i, j, v) => { M.water[j * GW + i] = v; M.water[(GH - 1 - j) * GW + (GW - 1 - i)] = v; };
+  const sites = LAND[kind] ? LAND[kind](M, r, setW) : null;
+  if (!LAND[kind]) {
   // river: a wandering north-south band through the middle
   let x = W / 2 + (r() - 0.5) * 700;
   const rx = [];
@@ -556,21 +664,24 @@ function genMap(seed) {
   for (let i = 0; i < GW; i++) if (M.water[(GH / 2 - 1) * GW + i] === 1) { M.water[(GH / 2 - 1) * GW + i] = 2; M.water[(GH / 2) * GW + i] = M.water[(GH / 2) * GW + i] ? 2 : 0; }
   for (const [j, kind] of rows) { const y = (j + 1) * CELL; M.crossings.push({ kind, x: rx[j], y }, { kind, x: W - rx[j], y: H - y }); }
   M.crossings.push({ kind: 2, x: W / 2, y: H / 2 });
-  // lakes in the western half, mirrored
-  for (let k = 0; k < 2; k++) {
-    const ci = 6 + Math.floor(r() * 18), cj = 4 + Math.floor(r() * (GH - 8)), rad = 1.5 + r() * 1.6;
-    for (let j = cj - 3; j <= cj + 3; j++) for (let i = ci - 3; i <= ci + 3; i++) { if (i < 0 || j < 0 || i >= GW || j >= GH) continue; const dd = (i - ci) * (i - ci) + (j - cj) * (j - cj) * 1.4; if (dd <= rad * rad) { M.water[j * GW + i] = 1; M.water[(GH - 1 - j) * GW + (GW - 1 - i)] = 1; } }
   }
+  // lakes in the western half, mirrored
+  for (let k = 0; k < (kind === 'vale' ? 2 : kind === 'isles' ? 0 : 1); k++) {
+    const ci = 6 + Math.floor(r() * 18), cj = 4 + Math.floor(r() * (GH - 8)), rad = 1.5 + r() * 1.6;
+    for (let j = cj - 3; j <= cj + 3; j++) for (let i = ci - 3; i <= ci + 3; i++) { if (i < 0 || j < 0 || i >= GW || j >= GH) continue; const dd = (i - ci) * (i - ci) + (j - cj) * (j - cj) * 1.4; if (dd <= rad * rad) { if (kind !== 'vale' && (i > GW / 2 - 9 || M.water[j * GW + i])) continue; M.water[j * GW + i] = 1; M.water[(GH - 1 - j) * GW + (GW - 1 - i)] = 1; } }
+  }
+  const onBridge = (x, y) => { if (kind !== 'vale') for (let dy = -34; dy <= 34; dy += 17) for (let dx = -60; dx <= 60; dx += 20) if (M.water[cellOf(x + dx, y + dy)] === 3) return true; return false; }; // keeps trees and ore off the planks
   const wet = (x, y, pad = 40) => { for (let dy = -pad; dy <= pad; dy += 20) for (let dx = -pad; dx <= pad; dx += 20) { const c = cellOf(x + dx, y + dy); if (M.water[c] === 1 || M.water[c] === 2) return true; } return false; };
   // homes
   const home = [0, 0];
-  for (let tries = 0; tries < 200; tries++) { const hx = 260 + r() * 300, hy = 380 + r() * (H - 760); if (!wet(hx, hy, 160)) { home[0] = hx; home[1] = hy; break; } }
-  if (!home[0]) { home[0] = 300; home[1] = H / 2; for (let j = 0; j < GH; j++) for (let i = 0; i < 16; i++) { M.water[j * GW + i] = 0; M.water[(GH - 1 - j) * GW + (GW - 1 - i)] = 0; } }
+  if (sites) { home[0] = sites[0][0]; home[1] = sites[0][1]; }
+  else for (let tries = 0; tries < 200; tries++) { const hx = 260 + r() * 300, hy = 380 + r() * (H - 760); if (!wet(hx, hy, 160)) { home[0] = hx; home[1] = hy; break; } }
+  if (!home[0]) { M.homeOre = -9; home[0] = 300; home[1] = H / 2; for (let j = 0; j < GH; j++) for (let i = 0; i < 16; i++) { M.water[j * GW + i] = 0; M.water[(GH - 1 - j) * GW + (GW - 1 - i)] = 0; } }
   M.homes = [{ x: home[0], y: home[1] }, { x: W - home[0], y: H - home[1] }];
   const taken = [[home[0], home[1], 420]];
   const free = (x, y, rad) => x > 90 && y > 90 && x < W / 2 - 160 && y < H - 90 && !wet(x, y, 80) && taken.every(([a, b, rr]) => dist(a, b, x, y) > Math.max(rr, rad));
   // villages: 4 in the west half (+4 mirrored). Near ones are small, far ones are strong.
-  const vs = [];
+  const vs = sites ? sites.slice(1) : [];
   for (let tries = 0; tries < 4000 && vs.length < 4; tries++) {
     const vx = 200 + r() * (W / 2 - 360), vy = 160 + r() * (H - 320);
     if (!free(vx, vy, 400)) continue;
@@ -585,16 +696,17 @@ function genMap(seed) {
   M.capNames = [pickName(), pickName()];
   // deposits: each home gets stone, iron and gold nearby; villages get their own; a few scattered
   const dep = (t, x, y) => { M.deposits.push({ t, x, y }); const [mx, my] = rot(x, y); M.deposits.push({ t, x: mx, y: my }); };
-  const around = (cx, cy, rmin, rmax) => { for (let k = 0; k < 80; k++) { let dx = r() * 2 - 1, dy = r() * 2 - 1; const l = Math.sqrt(dx * dx + dy * dy) || 1; const rr = rmin + r() * (rmax - rmin); const x = cx + dx / l * rr, y = cy + dy / l * rr; if (x > 60 && y > 60 && x < W / 2 - 80 && y < H - 60 && !wet(x, y, 50) && M.deposits.every(d => d2(d.x, d.y, x, y) > 110 * 110) && taken.every(([a, b]) => d2(a, b, x, y) > 120 * 120)) return [x, y]; } return null; };
-  for (const [t, a, b] of [['stone', 170, 250], ['iron', 230, 320], ['iron', 300, 420], ['gold', 260, 360]]) { const p = around(home[0], home[1], a, b); if (p) dep(t, p[0], p[1]); }
+  const around = (cx, cy, rmin, rmax) => { for (let k = 0; k < 80; k++) { let dx = r() * 2 - 1, dy = r() * 2 - 1; const l = Math.sqrt(dx * dx + dy * dy) || 1; const rr = rmin + r() * (rmax - rmin); const x = cx + dx / l * rr, y = cy + dy / l * rr; if (x > 60 && y > 60 && x < W / 2 - 80 && y < H - 60 && !wet(x, y, 50) && !onBridge(x, y) && M.deposits.every(d => d2(d.x, d.y, x, y) > 110 * 110) && taken.every(([a, b]) => d2(a, b, x, y) > 120 * 120)) return [x, y]; } return null; };
+  for (const [t, a, b] of [['stone', 170, 250], ['iron', 230, 320], ['iron', 300, 420], ['gold', 260, 360]]) { const p = around(home[0], home[1], a, b); if (p) { dep(t, p[0], p[1]); M.homeOre++; } }
+  if (M.prize) dep('gold', M.prize[0], M.prize[1]);
   for (const v of M.villages.slice(0, n0)) { const t = v.type === 'quarry' ? 'stone' : v.type === 'mine' ? 'iron' : v.type === 'market' ? 'gold' : v.type === 'fortress' ? 'iron' : null; if (t) { const p = around(v.x, v.y, 130, 200); if (p) dep(t, p[0], p[1]); } }
   for (const t of ['stone', 'stone', 'iron', 'iron', 'gold', 'gold']) { const p = around(W / 4 + (r() - 0.5) * 500, H / 2 + (r() - 0.5) * 1200, 0, 300); if (p) dep(t, p[0], p[1]); }
   // forests: tree clusters, one guaranteed near each home
-  const clear = (x, y) => x > 20 && y > 20 && x < W / 2 && y < H - 20 && !wet(x, y, 20) && M.deposits.every(d => d2(d.x, d.y, x, y) > 60 * 60) && d2(home[0], home[1], x, y) > 150 * 150 && M.villages.every(v => d2(v.x, v.y, x, y) > 130 * 130);
+  const clear = (x, y) => x > 20 && y > 20 && x < W / 2 && y < H - 20 && !wet(x, y, 20) && !onBridge(x, y) && M.deposits.every(d => d2(d.x, d.y, x, y) > 60 * 60) && d2(home[0], home[1], x, y) > 150 * 150 && M.villages.every(v => d2(v.x, v.y, x, y) > 130 * 130);
   const trees = [];
   const cluster = (cx, cy, n, spread) => { for (let i = 0; i < n; i++) { let dx = r() * 2 - 1, dy = r() * 2 - 1; const x = cx + dx * spread, y = cy + dy * spread * 0.8; if (dx * dx + dy * dy > 1 || !clear(x, y)) continue; const big = r() < 0.13; trees.push({ x, y, r: (9 + r() * 7) * (big ? 1.5 : 1), pine: r() < 0.3 ? 1 : 0, v: r(), cap: big ? 110 : 38 }); } };
   { let dx = r() * 2 - 1, dy = r() * 2 - 1; const l = Math.sqrt(dx * dx + dy * dy) || 1; cluster(home[0] + dx / l * 230, home[1] + dy / l * 200, 46, 90); cluster(home[0] - dx / l * 260, home[1] - dy / l * 220, 36, 80); }
-  for (let c = 0; c < 21; c++) cluster(60 + r() * (W / 2 - 120), 60 + r() * (H - 120), 20 + Math.floor(r() * 40), 70 + r() * 90);
+  for (let c = 0; c < (kind === 'vale' ? 21 : kind === 'isles' ? 34 : 25); c++) cluster(60 + r() * (W / 2 - 120), 60 + r() * (H - 120), 20 + Math.floor(r() * 40), 70 + r() * 90);
   for (const v of M.villages.slice(0, n0)) if (v.type === 'timber') { let dx = r() * 2 - 1, dy = r() * 2 - 1; const l = Math.sqrt(dx * dx + dy * dy) || 1; cluster(v.x + dx / l * 200, v.y + dy / l * 170, 40, 80); }
   const all = trees.concat(trees.map(t => { const [mx, my] = rot(t.x, t.y); return { x: mx, y: my, r: t.r, pine: t.pine, v: t.v, cap: t.cap }; }));
   all.sort((a, b) => a.y - b.y || a.x - b.x);
@@ -609,6 +721,15 @@ function genMap(seed) {
   return M;
 }
 
+/* ================= quick war: the same game at a faster pace =================
+   Work of every kind (gathering, eating, growing, building, training, research, ranks) runs S.pace times as fast. Marching
+   and fighting don't, so battles feel the same. */
+const QUICK = { pace: 2.5, limit: 25 * MIN };
+const paceOf = S => S.pace || 1;
+// how many rounds of work to do this second, so that a pace such as 2.5 alternates between 2 and 3
+const beats = S => { const p = paceOf(S), s = Math.floor(S.tick / TPS); return Math.floor((s + 1) * p) - Math.floor(s * p); };
+const domTime = S => Math.round(180 / paceOf(S)); // seconds to hold the country for
+
 /* ================= state ================= */
 function newPlayer(id, cfg) {
   return { id, name: cfg.name || (id === 'p1' ? 'Red' : 'Blue'), color: cfg.color, ai: cfg.ai || null, res: { food: 160, wood: 220, stone: 60, iron: 0, gold: 30 }, vil: 10, rank: 0, rankUp: 0,
@@ -616,8 +737,10 @@ function newPlayer(id, cfg) {
     stats: { kills: 0, lost: 0, captured: 0, pillaged: 0, loot: 0 }, out: false };
 }
 function newState(cfg) {
-  const M = genMap(cfg.seed);
-  const S = { v: 1, seed: cfg.seed, tick: 0, rng: (cfg.seed ^ 0x9e3779b9) | 0, nextId: 1, P: {}, vil: [], b: [], u: [], trees: M.trees.map(t => t.cap), log: [], chat: [], over: null, paused: '', dom: { p1: 0, p2: 0 }, mode: cfg.mode || 'online', limit: cfg.limit || 80 * MIN };
+  const M = genMap(cfg.seed, cfg.map);
+  const S = { v: 1, seed: cfg.seed, tick: 0, rng: (cfg.seed ^ 0x9e3779b9) | 0, nextId: 1, P: {}, vil: [], b: [], u: [], trees: M.trees.map(t => t.cap), log: [], chat: [], over: null, paused: '', dom: { p1: 0, p2: 0 }, mode: cfg.mode || 'online', limit: cfg.limit || (cfg.quick ? QUICK.limit : 80 * MIN) };
+  if (mapKind(cfg.map) !== 'vale') S.map = cfg.map;
+  if (cfg.quick) S.pace = QUICK.pace;
   S.P.p1 = newPlayer('p1', cfg.players[0]); S.P.p2 = newPlayer('p2', cfg.players[1]);
   // capitals
   M.homes.forEach((h, i) => {
@@ -646,12 +769,12 @@ function newState(cfg) {
     let nf = 0; for (let k = 0; k < 12 && nf < 2; k++) { const a = rnd(S) * 6.283, r = 115 + rnd(S) * 40, x = Math.round(mv.x + Math.cos(a) * r), y = Math.round(mv.y + Math.sin(a) * r * 0.8);
       if (M.wet(x, y, 34) || overlaps(S, 'farm', x, y) || inKeep(v, x, y) || Math.abs(x - mv.x) < 70 + B.farm.w / 2 && Math.abs(y - mv.y) < 62 + B.farm.h / 2) continue; const f = addB(S, 'farm', 'n', v.id, x, y, true); f.nat = 1; nf++; }
   }
-  logA(S, 'all', `A new country: ${S.vil.length - 2} villages lie between ${S.vil[0].name} and ${S.vil[1].name}. Any of them can be pillaged or taken.`, 'warn');
+  logA(S, 'all', `${kindName(S)}: ${S.vil.length - 2} villages lie between ${S.vil[0].name} and ${S.vil[1].name}. Any of them can be pillaged or taken.`, 'warn');
   return S;
 }
 function cache(S) { // per-state derived data (not serialized, not hashed)
   if (S._c && S._c.seed === S.seed) return S._c;
-  const M = genMap(S.seed);
+  const M = genMap(S.seed, S.map);
   S._c = { seed: S.seed, M, byId: new Map(), nav: null, grid: null };
   Object.defineProperty(S, '_c', { enumerable: false, writable: true, value: S._c });
   return S._c;
@@ -769,7 +892,7 @@ function placeError(S, pid, t, x, y, ign) {
   if (x < d.w / 2 + 4 || y < d.h / 2 + 4 || x > W - d.w / 2 - 4 || y > H - d.h / 2 - 4) return 'Off the map';
   const v = inTerr(S, pid, x, y) || (t === 'outpost' && outpostSite(S, pid, x, y)); if (!v) return t === 'outpost' ? 'Outposts go in your land or where your soldiers stand' : 'Outside your land';
   if (t === 'outpost' && S.vil.some(w => w.owner !== pid && d2(w.x, w.y, x, y) < 260 * 260)) return 'Too close to a village you do not hold';
-  for (let yy = y - d.h / 2; yy <= y + d.h / 2 + 0.1; yy += d.h / 2) for (let xx = x - d.w / 2; xx <= x + d.w / 2 + 0.1; xx += d.w / 2) if (M.water[cellOf(xx, yy)]) return 'On water';
+  for (let yy = y - d.h / 2; yy <= y + d.h / 2 + 0.1; yy += d.h / 2) for (let xx = x - d.w / 2; xx <= x + d.w / 2 + 0.1; xx += d.w / 2) { const c = cellOf(xx, yy); if (M.water[c]) return M.hill && M.hill[c] ? 'On a mountain' : 'On water'; }
   if (S.vil.some(w => { const [kw, kh] = keepBox(w); return Math.abs(x - w.x) < kw + d.w / 2 && Math.abs(y - w.y) < kh + d.h / 2; })) return 'Too close to the hall: that ground is kept clear for its wall and garrison';
   if (overlaps(S, t, x, y, ign)) return 'Too close to another building';
   if (t === 'outpost' && !ign && S.b.filter(b => b.o === pid && b.t === 'outpost' && b.hp > 0).length >= P.rank + 2) return `You already have ${P.rank + 2} outposts, the most at this rank`;
@@ -1164,7 +1287,7 @@ function step(S) {
   // --- economy, once a second, staggered per player
   for (const pid of PIDS) {
     const P = S.P[pid];
-    if (t % TPS === (pid === 'p1' ? 0 : 5)) economy(S, pid);
+    if (t % TPS === (pid === 'p1' ? 0 : 5)) for (let n = beats(S); n > 0; n--) economy(S, pid);
   }
   if (t % TPS === 7) for (const u of S.u) if ((u.t === 'lord' || u.t === 'guard') && u.hp > 0) { const m = uMax(S, u); if (u.hp < m && !nearestEnemyUnit(S, u, u.x, u.y, 320)) u.hp = Math.min(m, u.hp + m * 0.01); }
   // wounded soldiers mend while they rest in their own land: 0.5% a second, twice that near a hall they hold or in a garrison
@@ -1216,31 +1339,31 @@ function step(S) {
   }
   // --- walls go up, and mend when no enemy is near
   if (t % TPS === 6) for (const v of S.vil) for (const w of [v.wall, v.owall]) { if (!w) continue; const D = w === v.owall ? OWALL : WALL[w.lv];
-    if (w.bt < 1) { w.bt = Math.min(1, w.bt + 1 / D.bt); w.hp = Math.max(w.hp, w.mx * w.bt); if (w.bt >= 1) logA(S, v.owner, `The ${D.name.toLowerCase()} ${w === v.owall ? 'round' : 'of'} ${v.name} is finished.`, 'good'); }
+    if (w.bt < 1) { w.bt = Math.min(1, w.bt + 1 / D.bt * paceOf(S)); w.hp = Math.max(w.hp, w.mx * w.bt); if (w.bt >= 1) logA(S, v.owner, `The ${D.name.toLowerCase()} ${w === v.owall ? 'round' : 'of'} ${v.name} is finished.`, 'good'); }
     else if (w.hp > 0 && w.hp < w.mx && !S.u.some(u => u.o !== v.owner && u.o !== 'n' && d2(u.x, u.y, v.x, v.y) < 400 * 400)) w.hp = Math.min(w.mx, w.hp + w.mx * 0.004); }
   // --- villages: neutral garrisons regrow, loot piles up, fallen halls wait for a choice
   if (t % TPS === 2) for (const v of S.vil) {
     if (v.pend) { if (S.tick >= v.pend.until) resolveVillage(S, v, 'capture'); continue; }
     if (v.owner === 'n') {
-      const T = VTYPES[v.type]; for (const k in T.inc) v.stock[k] = Math.min(T.inc[k] * 8, v.stock[k] + T.inc[k] / 60 * 0.5);
+      const T = VTYPES[v.type]; for (const k in T.inc) v.stock[k] = Math.min(T.inc[k] * 8, v.stock[k] + T.inc[k] / 60 * 0.5 * paceOf(S));
       const hall = C.byId.get(v.hall); if (hall && hall.hp < hall.mx) hall.hp = Math.min(hall.mx, hall.hp + hall.mx / 400);
       v.regen++;
-      const cap = Math.round(v.gcap * (1 + Math.min(0.4, S.tick / (60 * MIN))));
+      const cap = Math.round(v.gcap * (1 + Math.min(0.4, S.tick * paceOf(S) / (60 * MIN))));
       if (v.regen >= 30 && v.immune <= S.tick && !v.occ) { v.regen = 0; let n = 0; for (const u of S.u) if (u.gv === v.id && u.o === 'n') n++; if (n < cap) spawnGuard(S, v); }
     }
   }
   // --- buildings: construction, upgrades, training, towers
   for (const b of S.b) {
     if (b.hp <= 0 || b.o === 'n' && b.t !== 'hall') continue;
-    const d = B[b.t];
-    if (b.bt < 1) { const sp = b.mvS ? 0.5 : 1; b.bt = Math.min(1, b.bt + DT / d.bt * sp); b.hp = Math.min(b.mx, b.hp + b.mx * 0.9 * DT / d.bt * sp); if (b.bt >= 1) b.mvS = 0; continue; }
+    const d = B[b.t], pace = paceOf(S);
+    if (b.bt < 1) { const sp = (b.mvS ? 0.5 : 1) * pace; b.bt = Math.min(1, b.bt + DT / d.bt * sp); b.hp = Math.min(b.mx, b.hp + b.mx * 0.9 * DT / d.bt * sp); if (b.bt >= 1) b.mvS = 0; continue; }
     if (b.rp && S.tick % TPS === 4) { b.hp = Math.min(b.mx, b.hp + b.mx * (nearestEnemyUnit(S, b, b.x, b.y, 320) ? 0.02 : 0.05)); if (b.hp >= b.mx) b.rp = 0; }
     if (b.t === 'hall' && b.o !== 'n' && b.hp < b.mx && b.hp > 0 && S.tick % TPS === 4 && !nearestEnemyUnit(S, b, b.x, b.y, 320)) b.hp = Math.min(b.mx, b.hp + (S.vil[b.v].cap ? 4 : 2));
-    if (b.up) { b.up += DT / upgTime(b); if (b.up >= 1) { b.up = 0; b.lv++; const m = bMax(S, b); b.hp += m - b.mx; b.mx = m; logA(S, b.o, `Your ${d.name.toLowerCase()} is now level ${b.lv}.`, 'good'); } continue; }
+    if (b.up) { b.up += DT / upgTime(b) * pace; if (b.up >= 1) { b.up = 0; b.lv++; const m = bMax(S, b); b.hp += m - b.mx; b.mx = m; logA(S, b.o, `Your ${d.name.toLowerCase()} is now level ${b.lv}.`, 'good'); } continue; }
     if (b.q.length && b.o !== 'n') {
       const ut = b.q[0], ud = U[ut];
       if (housingOf(S, b.o) - S.P[b.o].vil - soldiersOf(S, b.o) >= ud.pop || S.P[b.o].vil > 4) {
-        b.qt += DT * (b.t === 'barracks' ? (1 + 0.25 * (b.lv - 1)) : 1);
+        b.qt += DT * (b.t === 'barracks' ? (1 + 0.25 * (b.lv - 1)) : 1) * pace;
         if (b.qt >= ud.time) {
           const room = housingOf(S, b.o) - S.P[b.o].vil - soldiersOf(S, b.o);
           if (room < ud.pop) S.P[b.o].vil = Math.max(0, S.P[b.o].vil - ud.pop); // a villager takes up arms
@@ -1319,14 +1442,16 @@ function economy(S, pid) {
     if (b.rt >= 1) { const mineU = S.u.filter(u => u.o === pid), before = mineU.map(u => uMax(S, u)); P.tech[k]++; mineU.forEach((u, i) => { u.hp *= uMax(S, u) / before[i]; }); refreshMax(S, pid); b.rk = null; b.rt = 0; logA(S, pid, `Upgrade done: ${T.name}${T.max > 1 ? ' ' + P.tech[k] : ''}.`, 'good'); }
   }
 }
+const fmtSpan = s => s % 60 ? `${s} seconds` : `${s / 60} minute${s === 60 ? '' : 's'}`;
 function checkWin(S) {
   if (S.over) return;
   const need = S.vil.length - 1;
   for (const pid of PIDS) {
     const held = S.vil.filter(v => v.owner === pid).length;
-    if (held >= need) { S.dom[pid] += 1; if (S.dom[pid] === 1) note(S, 'dom', pid, held); if (S.dom[pid] === 1) logA(S, 'all', `${S.P[pid].name} holds ${held} of ${S.vil.length} villages. Hold them for 3 minutes to win the country!`, 'warn'); if (S.dom[pid] >= 180) { S.over = { winner: pid, reason: 'domination', t: S.tick }; logA(S, 'all', `${S.P[pid].name} rules the country.`, 'good'); } }
+    if (held >= need) { S.dom[pid] += 1; if (S.dom[pid] === 1) note(S, 'dom', pid, held); if (S.dom[pid] === 1) logA(S, 'all', `${S.P[pid].name} holds ${held} of ${S.vil.length} villages. Hold them for ${fmtSpan(domTime(S))} to win the country!`, 'warn'); if (S.dom[pid] >= domTime(S)) { S.over = { winner: pid, reason: 'domination', t: S.tick }; logA(S, 'all', `${S.P[pid].name} rules the country.`, 'good'); } }
     else S.dom[pid] = 0;
   }
+  if (S.pace && !S.over) for (const m of [5, 1]) if (S.limit - S.tick <= m * MIN && S.limit - S.tick > m * MIN - TPS) logA(S, 'all', `${fmtSpan(m * 60)} left. When time runs out, the realm that holds more villages wins.`, 'warn');
   if (S.tick >= S.limit && !S.over) {
     const sc = pid => S.vil.filter(v => v.owner === pid).length * 1000 + S.u.filter(u => u.o === pid).reduce((a, u) => a + power(S, u), 0);
     S.over = { winner: sc('p1') >= sc('p2') ? 'p1' : 'p2', reason: 'time', t: S.tick };
@@ -1499,7 +1624,7 @@ function deserialize(s) { const S = JSON.parse(s); cache(S); const C = S._c; C.b
   return S; }
 
 return { REC_EVERY, playedT, recOf, battlesOf, smithsOf, smithOn, lvMul, keepBox, inKeep, OWALL, garSpot, garCount, tributeOf, GAR_MAX, sheltered, siegeAt, guardBlock, GUARD_MAX, ogreBlock, OGRE_MAX, capBlock, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
-  genMap, newState, step, apply, hash, serialize, deserialize, cache, mapOf, other, fmtT, costText, dist, d2, clamp, cellOf,
+  MAPS, mapKind, QUICK, paceOf, domTime, fmtSpan, genMap, newState, step, apply, hash, serialize, deserialize, cache, mapOf, other, fmtT, costText, dist, d2, clamp, cellOf,
   placeError, canPay, upgCost, moveCost, MOVE_FROM, rankBlock, housingOf, soldiersOf, workersOf, staffOf, incomeOf, upkeepOf, inTerr, terrOf, uMax, sightOf, uRange, power, vetOf, targetable, isB, radOf, findPath, rnd, makeRng };
 })();
 if (typeof module !== 'undefined') module.exports = RP;
@@ -1545,7 +1670,7 @@ function think(S, pid, issue) {
   const cap = S.vil.find(v => v.cap === pid), foe = R.other(pid), foeCap = S.vil.find(v => v.cap === foe);
   const res = P.res, inc = R.incomeOf(S, pid);
   const room = R.housingOf(S, pid) - P.vil - R.soldiersOf(S, pid);
-  const mins = S.tick / MIN;
+  const mins = S.tick / MIN * R.paceOf(S); // a quick war gets to the same stage in less time
   const army = S.u.filter(u => u.o === pid && u.t !== 'scout' && u.t !== 'lord' && !U[u.t].fixed && !u.gar);
   const myPow = army.reduce((a, u) => a + R.power(S, u), 0);
   const build = (t, spot) => { if (!spot || !R.canPay(P, B[t].cost)) return false; issue({ k: 'build', t, x: spot[0], y: spot[1] }); return true; };
@@ -1669,7 +1794,7 @@ function think(S, pid, issue) {
       const theirs = powNear(cx, cy, 420);
       if (theirs > 4 && theirs > mine * (P.ai === 'builder' ? 1.15 : 1.3)) {
         issue({ k: 'move', ids: army.map(u => u.id), x: cap.x + (foeCap.x > cap.x ? 140 : -140), y: cap.y });
-        mem.tgt = -1; mem.coolT = S.tick + 75 * TPS; return;
+        mem.tgt = -1; mem.coolT = S.tick + 75 * TPS / R.paceOf(S); return;
       }
     }
   }
@@ -2252,7 +2377,7 @@ let glints = []; // where sunlight twinkles on the water: x, y, phase
 function buildTerrain() {
   terrain.width = Math.round(W * TS); terrain.height = Math.round(H * TS);
   const t = terrain.getContext('2d'), r = RP.makeRng(M.seed ^ 77), C = RP.CELL; t.setTransform(TS, 0, 0, TS, 0, 0);
-  const wet = []; for (let c = 0; c < M.water.length; c++) if (M.water[c]) wet.push([(c % RP.GW) * C + C / 2, Math.floor(c / RP.GW) * C + C / 2, M.water[c]]);
+  const wet = []; for (let c = 0; c < M.water.length; c++) if (M.water[c] && !(M.hill && M.hill[c])) wet.push([(c % RP.GW) * C + C / 2, Math.floor(c / RP.GW) * C + C / 2, M.water[c]]);
   const shore = new Path2D(), loops = shoreLines(r); for (const loop of loops) { loop.forEach(([x, y], i) => i ? shore.lineTo(x, y) : shore.moveTo(x, y)); shore.closePath(); }
   const roads = roadPaths();
   // 1. a quarter-size plan of what lies where: red = bare earth, green = water, blue = forest floor
@@ -2261,6 +2386,7 @@ function buildTerrain() {
   const blob = (x, y, rx, ry, rgb, a) => { p.save(); p.translate(x, y); p.scale(1, ry / rx); const gr = p.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(0.55, `rgba(${rgb},${a * 0.6})`); gr.addColorStop(1, `rgba(${rgb},0)`); p.fillStyle = gr; p.fillRect(-rx, -rx, rx * 2, rx * 2); p.restore(); };
   for (const v of S.vil) blob(v.x, v.y + 14, 175, 140, '255,0,0', 0.74);
   for (const d of M.deposits) blob(d.x, d.y, 62, 46, '255,0,0', 0.8);
+  if (M.hill) M.hill.forEach((h, c) => { if (h) blob((c % RP.GW) * C + C / 2, Math.floor(c / RP.GW) * C + C / 2 + 4, 50, 44, '255,0,0', 0.62); });
   for (const pts of roads) for (const [w, a] of [[30, 0.28], [21, 0.34], [13, 0.4]]) { p.strokeStyle = `rgba(255,0,0,${a})`; p.lineWidth = w; p.beginPath(); pts.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); p.stroke(); }
   for (const tr of M.trees) blob(tr.x + 3, tr.y, tr.r * 2.6, tr.r * 2, '0,0,255', 0.42);
   p.fillStyle = '#0f0'; p.fill(shore);
@@ -2321,17 +2447,17 @@ function buildTerrain() {
     const n = 4 + r() * 5; for (let k = 0; k < n; k++) { const a = x + (r() - 0.5) * 13, b = y + (r() - 0.5) * 7 + 3, l = 7 + r() * 8, s = (r() - 0.5) * 4; t.strokeStyle = r() < 0.5 ? '#5f7a3a' : '#7f8f48'; t.lineWidth = 1.1; t.beginPath(); t.moveTo(a, b); t.quadraticCurveTo(a, b - l * 0.6, a + s, b - l); t.stroke(); if (r() < 0.35) { t.strokeStyle = '#5a3a20'; t.lineWidth = 2; t.beginPath(); t.moveTo(a + s * 0.7, b - l * 0.8); t.lineTo(a + s, b - l - 1); t.stroke(); } } }
   // stepping stones at the fords
   for (const [x, y, k] of wet) if (k === 2) for (let n = 0; n < 5; n++) { const a = x + (r() - 0.5) * 38, b = y + (r() - 0.5) * 38, s = 3.5 + r() * 3.5; t.strokeStyle = 'rgba(230,240,236,0.4)'; t.lineWidth = 1.2; t.beginPath(); t.ellipse(a, b + 0.8, s * 1.4, s * 0.95, 0, 0, 7); t.stroke(); boulder(t, a, b, s, GREY, r); }
-  // bridges: two rows of water cells each
-  const rows = new Map(); for (const [x, y, k] of wet) if (k === 3) { const a = rows.get(y) || [1e9, -1e9]; a[0] = Math.min(a[0], x); a[1] = Math.max(a[1], x); rows.set(y, a); }
-  const ys = [...rows.keys()].sort((a, b) => a - b);
-  for (let i = 0; i < ys.length; i++) {
-    if (i && ys[i] - ys[i - 1] === C) continue;
-    const [x0, x1] = rows.get(ys[i]), y = ys[i] + C / 2 - 2, L = x0 - 42, R = x1 + 42;
+  // bridges: each is a patch of joined bridge cells, two rows deep
+  const planks = wet.filter(w => w[2] === 3).map(w => [w[0], w[1]]);
+  while (planks.length) {
+    const patch = [planks.shift()]; for (const [a, b] of patch) for (let i = planks.length - 1; i >= 0; i--) if (Math.abs(planks[i][0] - a) + Math.abs(planks[i][1] - b) === C) patch.push(...planks.splice(i, 1));
+    const xs = patch.map(q => q[0]), y = Math.min(...patch.map(q => q[1])) + C / 2 - 2, L = Math.min(...xs) - 42, R = Math.max(...xs) + 42;
     t.fillStyle = 'rgba(8,16,20,0.4)'; t.fillRect(L + 14, y - 8, R - L - 20, 38);
     for (const ex of [L - 3, R - 7]) for (const ey of [y - 26, y + 13]) { const sv = g; g = t; wallFace(ex, ey, 10, 13, 'stone'); g = sv; t.strokeStyle = 'rgba(30,24,16,0.6)'; t.lineWidth = 1; t.strokeRect(ex, ey, 10, 13); }
     for (let x = L; x < R; x += 5) { const k = 0.86 + r() * 0.3, w = Math.min(4.6, R - x); t.fillStyle = shade('#8a6238', k); t.fillRect(x, y - 18 + r() * 1.5, w, 34); t.fillStyle = 'rgba(255,226,170,0.14)'; t.fillRect(x, y - 17, 1, 32); t.fillStyle = 'rgba(30,18,8,0.55)'; t.fillRect(x + w, y - 17, 0.6, 32); }
     for (const ry of [y - 21, y + 14]) { t.fillStyle = 'rgba(20,12,4,0.35)'; t.fillRect(L, ry + 4, R - L, 2.4); t.fillStyle = '#6a4526'; t.fillRect(L - 2, ry, R - L + 4, 4); t.fillStyle = '#a77c4a'; t.fillRect(L - 2, ry, R - L + 4, 1.2); for (let x = L + 8; x < R - 4; x += 19) { t.fillStyle = '#4c3018'; t.fillRect(x, ry - 5, 4, 10); t.fillStyle = '#9a7042'; t.fillRect(x, ry - 5, 4, 1.6); } }
   }
+  if (M.hill) paintMountains(t, r);
   // 6. outcrops: a heap of boulders showing what can be dug there
   for (const o of M.deposits) {
     const list = []; for (let i = 0; i < 13; i++) { const a = r() * 6.283, k = Math.sqrt(r()); list.push([o.x + Math.cos(a) * k * 31, o.y + Math.sin(a) * k * 19 + 2, 5 + r() * 7 * (1.25 - k * 0.6), r() < 0.55 ? 0 : 1]); } list.sort((a, b) => a[1] - b[1]);
@@ -2343,6 +2469,40 @@ function buildTerrain() {
   }
   for (const [x, y, rr] of M.rocks) { boulder(t, x, y, rr, GREY, r); if (rr > 8) boulder(t, x + rr * 0.95, y + rr * 0.35, rr * 0.45, GREY, r); tuft(x - rr, y + rr * 0.5, 1, 'rgba(92,118,54,0.9)'); }
   forestCv.width = Math.round(W * FS); forestCv.height = Math.round(H * FS); treeVis = new Int8Array(M.trees.length).fill(-9); paintAllTrees();
+}
+// mountains: overlapping peaks from north to south, lit from the upper left. They stay on the blocked ground, so a pass looks as open as it is
+function paintMountains(t, r) {
+  const C = RP.CELL, GW = RP.GW, GH = RP.GH, hill = (i, j) => j >= GH || j < 0 || i < 0 || i >= GW ? 0 : M.hill[j * GW + i], peaks = [];
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
+    if (!hill(i, j)) continue;
+    let up = 0; while (up < 3 && (hill(i, j - up - 1) || j - up - 1 < 0)) up++;
+    let deep = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) deep += hill(i + a, j + b);
+    const tall = deep >= 7 && (i * 2 + j) % 3 === 0, h = Math.min(tall ? 84 + r() * 34 : 30 + r() * 20 + deep * 2, up * C + 34), w = h * (0.95 + r() * 0.3) + 16;
+    peaks.push([i * C + C / 2 + (r() - 0.5) * 14, j * C + C - 3 - r() * 6, Math.min(w, tall ? 130 : 78), h]);
+  }
+  peaks.sort((a, b) => a[1] - b[1]);
+  for (const [x, y, w, h] of peaks) { // the shade they throw to the right, under all of them
+    const gr = t.createRadialGradient(x + w * 0.3, y - 4, 2, x + w * 0.3, y - 4, w * 0.6); gr.addColorStop(0, 'rgba(24,20,12,0.4)'); gr.addColorStop(1, 'rgba(24,20,12,0)'); t.fillStyle = gr; t.save(); t.translate(0, (y - 4) * 0.6); t.scale(1, 0.4); t.fillRect(x - w, y - 4 - w, w * 2.4, w * 2); t.restore();
+  }
+  for (const [x, y, w, h] of peaks) {
+    const ax = x + (r() - 0.5) * w * 0.16, ay = y - h, n = h > 60 ? 6 : 4, tone = 0.92 + r() * 0.16, sway = (r() - 0.35) * w * 0.2;
+    const side = (fx, k0) => { const out = []; for (let k = 1; k < n; k++) { const f = k / n; out.push([ax + (fx - ax) * Math.pow(f, 0.86) + (r() - 0.5) * w * 0.07, ay + (y - ay) * f + (r() - 0.5) * h * 0.05 * k0]); } out.push([fx, y]); return out; };
+    const left = side(x - w / 2, 1), right = side(x + w / 2, 1), ridge = side(x + sway, 0.4).map(([a, b], k) => [a + (k % 2 ? 1 : -1) * w * 0.05, b]); ridge[n - 1][1] = y + 4;
+    const face = (a, b) => { t.beginPath(); t.moveTo(ax, ay); for (const [p, q] of a) t.lineTo(p, q); for (let k = b.length - 1; k >= 0; k--) t.lineTo(b[k][0], b[k][1]); t.closePath(); };
+    const grad = (top, low) => { const g2 = t.createLinearGradient(0, ay, 0, y + 4); g2.addColorStop(0, shade(top, tone)); g2.addColorStop(0.75, shade(low, tone)); g2.addColorStop(1, shade('#7c7350', tone)); return g2; };
+    face(left, ridge); t.fillStyle = grad('#c4bba6', '#92896f'); t.fill();
+    face(ridge, right); t.fillStyle = grad('#77715f', '#565142'); t.fill();
+    t.lineCap = 'round'; for (let k = 0; k < n + 2; k++) { // gullies running down each face
+      const f = 0.25 + r() * 0.55, lit = r() < 0.5, d = lit ? -1 : 1, px = ax + d * w * 0.5 * f * (0.2 + r() * 0.6) + sway * f, py = ay + h * f, l = h * (0.1 + r() * 0.16);
+      t.strokeStyle = lit ? 'rgba(84,74,54,0.42)' : 'rgba(24,20,14,0.36)'; t.lineWidth = 1 + r(); t.beginPath(); t.moveTo(px, py); t.lineTo(px + d * l * 0.45, Math.min(y, py + l)); t.stroke(); }
+    if (h > 72) { // snow, ragged where it ends
+      const m = 2, s1 = left.slice(0, m), s2 = right.slice(0, m), rg = ridge.slice(0, m), jag = (a, b) => { const o = []; for (let k = 1; k < 4; k++) o.push([a[0] + (b[0] - a[0]) * k / 4, a[1] + (b[1] - a[1]) * k / 4 + (k % 2 ? 7 : -5)]); return o; };
+      const cap = (a, b) => { t.beginPath(); t.moveTo(ax, ay); for (const p of a) t.lineTo(...p); for (const p of jag(a[m - 1], b[m - 1])) t.lineTo(...p); for (let k = m - 1; k >= 0; k--) t.lineTo(...b[k]); t.closePath(); };
+      cap(s1, rg); t.fillStyle = '#f3f1e8'; t.fill(); cap(rg, s2); t.fillStyle = '#a9b3b9'; t.fill();
+    }
+    t.lineJoin = 'round'; t.strokeStyle = 'rgba(38,30,18,0.6)'; t.lineWidth = 1.2; t.beginPath(); left.slice().reverse().forEach(([a, b], k) => k ? t.lineTo(a, b) : t.moveTo(a, b)); t.lineTo(ax, ay); for (const [a, b] of right) t.lineTo(a, b); t.stroke();
+    for (let k = 0; k < 3; k++) if (r() < 0.6) boulder(t, x + (r() - 0.5) * w, y + r() * 5, 2.5 + r() * 4, GREY, r);
+  }
 }
 // sunlight twinkling on the water, the only part of the ground that moves
 function drawGlints(x0, y0, x1, y1) {
@@ -2363,7 +2523,7 @@ function shoreLines(r) {
 }
 // marching squares over water cell centres, chained into loops and smoothed (Chaikin)
 function waterLoops() {
-  const C = RP.CELL, GW = RP.GW, GH = RP.GH, wetAt = (i, j) => i >= -3 && j >= -3 && i < GW + 3 && j < GH + 3 && M.water[clamp(j, 0, GH - 1) * GW + clamp(i, 0, GW - 1)] ? 1 : 0;
+  const C = RP.CELL, GW = RP.GW, GH = RP.GH, wetAt = (i, j) => i >= -3 && j >= -3 && i < GW + 3 && j < GH + 3 && wetCell(clamp(j, 0, GH - 1) * GW + clamp(i, 0, GW - 1)) ? 1 : 0, wetCell = c => M.water[c] && !(M.hill && M.hill[c]);
   const segs = new Map(), key = (x, y) => x * 100000 + y, add = (a, b) => { const ka = key(a[0], a[1]); (segs.get(ka) || segs.set(ka, []).get(ka)).push(b); };
   // points live on a doubled lattice: (2i+1, 2j) etc. Cell centre (i,j) -> (2i, 2j)
   for (let j = -4; j < GH + 3; j++) for (let i = -4; i < GW + 3; i++) {
@@ -3002,9 +3162,11 @@ let panelsDirty = true, lastPanels = {};
 const setHTML = (id, html) => { if (lastPanels[id] !== html) { lastPanels[id] = html; $(id).innerHTML = html; } };
 const costHTML = (c, P) => Object.entries(c || {}).map(([r, v]) => `<span class="c ${P && P.res[r] < v ? 'short' : ''}" title="${v} ${r}">${icon(r)}${Math.round(v)}</span>`).join(' ');
 const fmtR = v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.floor(v);
+// in a quick war work goes faster: what a minute brings in, and how many seconds a job takes
+const quicker = o => { const p = RP.paceOf(S); return p === 1 ? o : Object.fromEntries(Object.entries(o).map(([k, x]) => [k, Math.round(x * p * 10) / 10])); }, secs = n => Math.ceil(n / RP.paceOf(S));
 function renderTop() {
-  const P = S.P[ME], inc = RP.incomeOf(S, ME), hous = RP.housingOf(S, ME), sol = RP.soldiersOf(S, ME);
-  let h = RES.map(r => `<div class="store" title="${r[0].toUpperCase() + r.slice(1)}: ${Math.round(inc[r])} a minute${r === 'food' ? ` after your army eats ${Math.round(RP.upkeepOf(S, ME))}` : ''}"><svg class="ic ${r}" aria-hidden="true"><use href="#i-${r}"/></svg><div><b class="num">${fmtR(P.res[r])}</b><i class="num ${inc[r] < -0.05 ? 'down' : inc[r] > 0.05 ? 'up' : ''}">${inc[r] >= 0 ? '+' : ''}${Math.round(inc[r])}/min</i></div></div>`).join('');
+  const P = S.P[ME], inc = quicker(RP.incomeOf(S, ME)), hous = RP.housingOf(S, ME), sol = RP.soldiersOf(S, ME);
+  let h = RES.map(r => `<div class="store" title="${r[0].toUpperCase() + r.slice(1)}: ${Math.round(inc[r])} a minute${r === 'food' ? ` after your army eats ${Math.round(RP.upkeepOf(S, ME) * RP.paceOf(S))}` : ''}"><svg class="ic ${r}" aria-hidden="true"><use href="#i-${r}"/></svg><div><b class="num">${fmtR(P.res[r])}</b><i class="num ${inc[r] < -0.05 ? 'down' : inc[r] > 0.05 ? 'up' : ''}">${inc[r] >= 0 ? '+' : ''}${Math.round(inc[r])}/min</i></div></div>`).join('');
   h += `<div class="store" title="Villagers / room, soldiers"><svg class="ic pop" aria-hidden="true"><use href="#i-pop"/></svg><div><b class="num">${P.vil}<span style="font-size:12px;opacity:.75">/${hous - sol}</span></b><i>villagers</i></div></div>`;
   h += `<div class="store" title="Soldiers"><svg class="ic sword" aria-hidden="true"><use href="#i-sword"/></svg><div><b class="num">${sol}</b><i>soldiers</i></div></div>`;
   setHTML('stores', h);
@@ -3021,7 +3183,7 @@ function renderNeeds(P, inc, hous, sol) {
   if (room <= 0) out.push(['bad', 'Houses full: build cottages', `${P.vil} villagers and ${sol} soldiers fill all ${hous} room (soldiers need room too). No new villagers are born, and each new soldier is taken from your villagers.`]);
   if (staff < 0.999) out.push(['bad', `Short of workers: ${Math.round(staff * 100)}%`, `Your buildings need ${jobs} workers and you have ${P.vil}, so they work at ${Math.round(staff * 100)}%. ${room <= 0 ? 'Build houses first.' : 'More villagers are on the way while there is room and food.'}`]);
   if (P.res.food < 30 && inc.food < 0) out.push(['bad', 'Starving', 'Food is running out. Villagers will leave and then soldiers will desert.']);
-  else if (inc.food < -0.5) out.push(['warn', 'Food falling', `Your army eats ${Math.round(RP.upkeepOf(S, ME))} a minute. Build farms, a mill or a granary, or keep fewer soldiers.`]);
+  else if (inc.food < -0.5) out.push(['warn', 'Food falling', `Your army eats ${Math.round(RP.upkeepOf(S, ME) * RP.paceOf(S))} a minute. Build farms, a mill or a granary, or keep fewer soldiers.`]);
   if (nUp > 30) out.push(['warn', 'Big army: dearer upkeep', `${nUp} soldiers, so each costs ${Math.round((nUp - 30) / 60 * 100)}% more food to keep.`]);
   for (const [r, src, bt] of [['stone', 'a quarry on a rock outcrop', 'quarry'], ['iron', 'an iron mine on iron ore', 'ironmine'], ['gold', 'a gold mine, a market or villages that pay gold', 'goldmine']]) if (inc[r] < 0.5 && P.res[r] < 60 && B[bt].rank <= P.rank) out.push(['warn', `No ${r} coming in`, `Build ${src}.`]);
   if (inc.wood < 5 && P.res.wood < 80) out.push(['warn', 'Little wood', 'Build a lumber camp near trees, or move one whose trees are far away.']);
@@ -3071,7 +3233,7 @@ function upgradeList(b, P) {
   let h = `<h4>Upgrades</h4>`;
   if (b.rk) h += smithWork(b, P) + `<p>${free ? 'Another of your blacksmiths is free: anything you pick now goes to it.' : `${all.length > 1 ? 'All your blacksmiths are' : 'This blacksmith is'} busy. Build another to work on more at once.`}</p>`;
   return h + `<ul class="techs">${TECH_ORDER.map(k => { const T = TECH[k], l = P.tech[k], done = l >= T.max, on = RP.smithOn(S, ME, k), lock = !done && T.rank[l] > P.rank;
-    return `<li class="${done ? 'done' : ''}"><div><b>${T.name}${T.max > 1 ? ` ${Math.min(l + 1, T.max)}/${T.max}` : ''}</b><span>${T.desc}</span></div>${done ? '<span>Done</span>' : on ? `<span>${Math.round(on.rt * 100)}%</span>` : `<button class="pbtn" data-act="research" data-id="${b.id}" data-k="${k}" type="button" ${lock || !free || !RP.canPay(P, T.cost[l]) ? 'disabled' : ''}>${lock ? RANKS[T.rank[l]].name : costHTML(T.cost[l], P)}<small>${T.time[l]}s</small></button>`}</li>`; }).join('')}</ul>`;
+    return `<li class="${done ? 'done' : ''}"><div><b>${T.name}${T.max > 1 ? ` ${Math.min(l + 1, T.max)}/${T.max}` : ''}</b><span>${T.desc}</span></div>${done ? '<span>Done</span>' : on ? `<span>${Math.round(on.rt * 100)}%</span>` : `<button class="pbtn" data-act="research" data-id="${b.id}" data-k="${k}" type="button" ${lock || !free || !RP.canPay(P, T.cost[l]) ? 'disabled' : ''}>${lock ? RANKS[T.rank[l]].name : costHTML(T.cost[l], P)}<small>${secs(T.time[l])}s</small></button>`}</li>`; }).join('')}</ul>`;
 }
 function renderInfo() {
   const P = S.P[ME];
@@ -3096,20 +3258,20 @@ function renderInfo() {
   if (b.t === 'hall') {
     const v = S.vil[b.v], mine = b.o === ME;
     let h = `<h3>${esc(v.name)}</h3><div class="kv"><span>${v.cap ? 'Capital' : VTYPES[v.type].name}</span><span>${ownerName(v.owner)}</span><span>Hall ${Math.round(b.hp)}/${b.mx}</span></div>`;
-    if (!v.cap) h += `<p>When held: ${costHTML(VTYPES[v.type].inc)} a minute, room for ${VTYPES[v.type].hous} people, and land around it to build on.</p>`;
+    if (!v.cap) h += `<p>When held: ${costHTML(quicker(VTYPES[v.type].inc))} a minute, room for ${VTYPES[v.type].hous} people, and land around it to build on.</p>`;
     if (v.owner === 'n' && expAt(v.x, v.y)) { const g2 = S.u.filter(u => u.gv === v.id && visAt(u.x, u.y)).length; h += `<p>${visAt(v.x, v.y) ? `${g2} guards in sight.` : 'Last seen long ago. Send a scout for fresh news.'} Stores to pillage: ${costHTML(Object.fromEntries(Object.entries(v.stock).filter(([, x]) => x >= 1).map(([k, x]) => [k, Math.floor(x)])))}</p>`; }
     if (v.immune > S.tick) h += `<p>Recently sacked: it cannot be attacked for another ${RP.fmtT(v.immune - S.tick)}.</p>`;
     if (mine && b.hp < b.mx - 1 && !v.pend) h += repairBtn(b, P);
     if (mine && !v.cap && !v.pend) { const n = RP.garCount(S, v), f = RP.tributeOf(S, v);
-      h += `<h4>Garrison ${n}/${RP.GAR_MAX}</h4><p>${n ? `Tribute is paid in full. Soldiers here fight 30% harder near the hall.` : `<b>Unrest:</b> with no garrison the village pays only half its tribute (${costHTML(Object.fromEntries(Object.entries(VTYPES[v.type].inc).map(([k, x]) => [k, Math.round(x * f)])))} a minute).`} Select soldiers and click this hall to station them here. If your rival's troops stand in the village with no defenders left, they take it in 25 seconds without burning it.</p><p>Levies: the village raises spearmen who stay to guard it.</p>${trainButtons(b, P, ['spear'])}`; }
+      h += `<h4>Garrison ${n}/${RP.GAR_MAX}</h4><p>${n ? `Tribute is paid in full. Soldiers here fight 30% harder near the hall.` : `<b>Unrest:</b> with no garrison the village pays only half its tribute (${costHTML(Object.fromEntries(Object.entries(VTYPES[v.type].inc).map(([k, x]) => [k, Math.round(x * f * RP.paceOf(S))])))} a minute).`} Select soldiers and click this hall to station them here. If your rival's troops stand in the village with no defenders left, they take it in 25 seconds without burning it.</p><p>Levies: the village raises spearmen who stay to guard it.</p>${trainButtons(b, P, ['spear'])}`; }
     if (mine && v.cap) { const L = S.u.find(u => u.o === ME && u.t === 'lord'), ng = S.u.filter(u => u.o === ME && u.t === 'guard').length;
       h += `<h4>Your lord</h4><p>${L ? `Health ${Math.round(L.hp)}/${Math.round(RP.uMax(S, L))}. ${RP.sheltered(S, L) ? `Safe in the hall while it stands above half. If an attack drives him out, ${Math.max(0, Math.min(L.gd === undefined ? RP.GUARD_MAX : L.gd, RP.GUARD_MAX - ng))} household guards come out with him.` : RP.inTerr(S, ME, L.x, L.y) ? 'Out in your land, where he can be attacked.' : 'Riding abroad under his banner: your rival can see him through the fog!'}` : ''} He is three times a swordsman. Click him to send him out; Retreat brings him home to shelter. If he falls, you lose. King's guard ${ng}/${RP.GUARD_MAX}: twice a swordsman, they ride wherever he goes, and each takes the place of a household guard.</p>${trainButtons(b, P)}`; }
     if (v.wall) h += `<p>${RP.WALL[v.wall.lv].name} round the hall: ${v.wall.hp <= 0 ? 'broken' : v.wall.bt < 1 ? `going up, ${Math.round(v.wall.bt * 100)}%` : `${Math.round(v.wall.hp)}/${v.wall.mx}`}. While it stands, attackers must break it before they can hurt the hall or the soldiers inside it. The garrison still sallies out to fight enemies nearby. Rams hit walls twice as hard.</p>`;
     if (v.owall) h += `<p>Town wall: ${v.owall.hp <= 0 ? 'broken' : v.owall.bt < 1 ? `going up, ${Math.round(v.owall.bt * 100)}%` : `${Math.round(v.owall.hp)}/${v.owall.mx}`}. It shields every building within ${RP.wallR(v)} paces, and must fall before the inner wall can be reached.</p>`;
     if (mine && !v.pend) {
       const w = v.wall, lv = !w || w.hp <= 0 ? (w ? w.lv : 1) : w.lv + 1;
-      if (lv <= 2 && !(w && w.bt < 1)) { const W2 = RP.WALL[lv], lock = W2.rank > P.rank; h += `<div class="btns"><button class="pbtn" data-act="wall" data-v="${v.id}" type="button" ${lock || !RP.canPay(P, W2.cost) ? 'disabled' : ''}>${w && w.hp <= 0 ? 'Rebuild the' : w ? 'Upgrade to a' : 'Build a'} ${W2.name.toLowerCase()}<small>${lock ? `needs ${RANKS[W2.rank].name} rank` : `${costHTML(W2.cost, P)} · ${W2.bt}s · ${W2.hp} strength`}</small></button></div>`; if (!w) h += `<p>A palisade hugs the hall itself, with just room inside for the garrison. Nothing can be built in that space.</p>`; }
-      { const ow = v.owall, O = RP.OWALL, lock = O.rank > P.rank; if (!ow || (ow.hp <= 0 && ow.bt >= 1)) h += `<div class="btns"><button class="pbtn" data-act="owall" data-v="${v.id}" type="button" ${lock || !RP.canPay(P, O.cost) ? 'disabled' : ''}>${ow ? 'Rebuild the' : 'Build a'} town wall<small>${lock ? `needs ${RANKS[O.rank].name} rank` : `${costHTML(O.cost, P)} · ${O.bt}s · ${O.hp} strength`}</small></button></div><p>A second, outer ring ${RP.wallR(v)} paces out that shields the buildings around ${v.cap ? 'your capital' : 'the village'} too.</p>`; }
+      if (lv <= 2 && !(w && w.bt < 1)) { const W2 = RP.WALL[lv], lock = W2.rank > P.rank; h += `<div class="btns"><button class="pbtn" data-act="wall" data-v="${v.id}" type="button" ${lock || !RP.canPay(P, W2.cost) ? 'disabled' : ''}>${w && w.hp <= 0 ? 'Rebuild the' : w ? 'Upgrade to a' : 'Build a'} ${W2.name.toLowerCase()}<small>${lock ? `needs ${RANKS[W2.rank].name} rank` : `${costHTML(W2.cost, P)} · ${secs(W2.bt)}s · ${W2.hp} strength`}</small></button></div>`; if (!w) h += `<p>A palisade hugs the hall itself, with just room inside for the garrison. Nothing can be built in that space.</p>`; }
+      { const ow = v.owall, O = RP.OWALL, lock = O.rank > P.rank; if (!ow || (ow.hp <= 0 && ow.bt >= 1)) h += `<div class="btns"><button class="pbtn" data-act="owall" data-v="${v.id}" type="button" ${lock || !RP.canPay(P, O.cost) ? 'disabled' : ''}>${ow ? 'Rebuild the' : 'Build a'} town wall<small>${lock ? `needs ${RANKS[O.rank].name} rank` : `${costHTML(O.cost, P)} · ${secs(O.bt)}s · ${O.hp} strength`}</small></button></div><p>A second, outer ring ${RP.wallR(v)} paces out that shields the buildings around ${v.cap ? 'your capital' : 'the village'} too.</p>`; }
     }
     if (!mine && sel.length === 0) h += `<p>Select soldiers and click this hall to attack it.</p>`;
     setHTML('info', h); return;
@@ -3117,7 +3279,7 @@ function renderInfo() {
   const mine = b.o === ME;
   let h = `<h3>${d.name}${b.lv > 1 ? ' · level ' + b.lv : ''}</h3><div class="kv"><span>${ownerName(b.o)}</span><span>Health ${Math.round(b.hp)}/${b.mx}</span>${b.bt < 1 ? `<span>Building ${Math.round(b.bt * 100)}%</span>` : ''}</div>`;
   if (!mine) { setHTML('info', h + `<p>Select soldiers and click it to burn it. Burning a rival's building carries off part of what it cost.</p>`); return; }
-  if (d.prod) { const staff = RP.staffOf(S, ME); h += `<p>Makes ${Object.entries(d.prod).map(([k, x]) => `${Math.round(x * RP.lvMul(b) * staff * (b.t === 'lumber' ? (b.tf ?? 1) : 1) * (b.t === 'farm' ? RP.millOf(S, b) : 1))} ${k}`).join(', ')} a minute${staff < 1 ? ` (short of workers: ${Math.round(staff * 100)}% staffed)` : ''}${b.t === 'lumber' && b.tf !== undefined && b.tf < 0.8 ? '. The trees are getting far away: build a new camp nearer the forest' : ''}.</p>`; }
+  if (d.prod) { const staff = RP.staffOf(S, ME); h += `<p>Makes ${Object.entries(d.prod).map(([k, x]) => `${Math.round(x * RP.paceOf(S) * RP.lvMul(b) * staff * (b.t === 'lumber' ? (b.tf ?? 1) : 1) * (b.t === 'farm' ? RP.millOf(S, b) : 1))} ${k}`).join(', ')} a minute${staff < 1 ? ` (short of workers: ${Math.round(staff * 100)}% staffed)` : ''}${b.t === 'lumber' && b.tf !== undefined && b.tf < 0.8 ? '. The trees are getting far away: build a new camp nearer the forest' : ''}.</p>`; }
   if (d.hous) h += `<p>Room for ${Math.floor(d.hous * LVL[b.lv])} people.</p>`;
   if (b.t === 'farm' && RP.millOf(S, b) > 1) h += `<p>A mill nearby adds ${Math.round((RP.millOf(S, b) - 1) * 100)}%.</p>`;
   if (b.t === 'mill') h += `<p>Farms within 170 paces make ${Math.round(15 + 10 * b.lv)}% more food, and only farms near a mill can be upgraded. Boosted farms glow gold on the map.</p>`;
@@ -3129,8 +3291,8 @@ function renderInfo() {
   if (B[b.t].trains && b.bt >= 1) h += `<h4>Train</h4>${trainButtons(b, P)}`;
   if (B[b.t].trains) h += flagPanel(b);
   if (RP.UPGRADABLE[b.t] && b.bt >= 1) {
-    if (b.up) h += `<p>Upgrading to level ${b.lv + 1}… ${Math.round(b.up * 100)}% (${Math.ceil((1 - b.up) * RP.upgTime(b))}s left). It does no work until it is done.</p><div class="prog"><i style="width:${Math.round(b.up * 100)}%"></i></div>`;
-    else if (b.lv < 3) { const c = RP.upgCost(b), lock = b.lv === 2 && P.rank < 1 ? 'needs Town rank' : b.t === 'farm' && RP.millOf(S, b) === 1 ? 'needs a mill nearby' : ''; const gain = d.prod ? `output ×${RP.lvMul({ t: b.t, lv: b.lv + 1 })} instead of ×${RP.lvMul(b)}` : d.hous ? `room for ${Math.floor(d.hous * LVL[b.lv + 1])}` : b.t === 'tower' ? 'hits harder and sees further' : b.t === 'lodge' ? 'scouts 15% faster and see further' : b.t === 'mill' ? 'nearby farms get another 10%' : b.t === 'granary' ? 'upkeep another 10% lower, and another third of your stores saved' : 'trains 25% faster'; h += `<div class="btns"><button class="pbtn" data-act="upg" data-id="${b.id}" type="button" ${lock || !RP.canPay(P, c) ? 'disabled' : ''}>Upgrade to level ${b.lv + 1}<small>${lock ? lock : `${costHTML(c, P)} · ${RP.upgTime(b)}s, idle meanwhile`}</small></button></div><p>Level ${b.lv + 1}: ${gain}. Upkeep stays the same, so it pays back over a few minutes.</p>`; }
+    if (b.up) h += `<p>Upgrading to level ${b.lv + 1}… ${Math.round(b.up * 100)}% (${secs((1 - b.up) * RP.upgTime(b))}s left). It does no work until it is done.</p><div class="prog"><i style="width:${Math.round(b.up * 100)}%"></i></div>`;
+    else if (b.lv < 3) { const c = RP.upgCost(b), lock = b.lv === 2 && P.rank < 1 ? 'needs Town rank' : b.t === 'farm' && RP.millOf(S, b) === 1 ? 'needs a mill nearby' : ''; const gain = d.prod ? `output ×${RP.lvMul({ t: b.t, lv: b.lv + 1 })} instead of ×${RP.lvMul(b)}` : d.hous ? `room for ${Math.floor(d.hous * LVL[b.lv + 1])}` : b.t === 'tower' ? 'hits harder and sees further' : b.t === 'lodge' ? 'scouts 15% faster and see further' : b.t === 'mill' ? 'nearby farms get another 10%' : b.t === 'granary' ? 'upkeep another 10% lower, and another third of your stores saved' : 'trains 25% faster'; h += `<div class="btns"><button class="pbtn" data-act="upg" data-id="${b.id}" type="button" ${lock || !RP.canPay(P, c) ? 'disabled' : ''}>Upgrade to level ${b.lv + 1}<small>${lock ? lock : `${costHTML(c, P)} · ${secs(RP.upgTime(b))}s, idle meanwhile`}</small></button></div><p>Level ${b.lv + 1}: ${gain}. Upkeep stays the same, so it pays back over a few minutes.</p>`; }
   }
   if (b.t === 'market' && b.bt >= 1) h += `<h4>Trade</h4><div class="btns">${[['food', 'gold'], ['wood', 'gold'], ['stone', 'gold'], ['gold', 'food'], ['gold', 'wood'], ['gold', 'iron'], ['food', 'wood'], ['wood', 'stone']].map(([a, z]) => { const val = { food: 1, wood: 1, stone: 1, iron: 2, gold: 3 }, give = val[a] === 1 ? 60 : val[a] === 2 ? 30 : 20, get = Math.floor(give * val[a] / val[z] * 0.75); return `<button class="pbtn" data-act="trade" data-a="${a}" data-z="${z}" type="button" ${P.res[a] < give ? 'disabled' : ''}>${icon(a)}${give} → ${icon(z)}${get}</button>`; }).join('')}</div>`;
   if (b.t === 'blacksmith' && b.bt >= 1) h += upgradeList(b, P);
@@ -3147,7 +3309,7 @@ function renderRealm() {
     else {
       h += `<ul class="reqs"><li class="${P.vil + RP.soldiersOf(S, ME) >= R.need.pop ? 'ok' : ''}">${R.need.pop} people (${P.vil + RP.soldiersOf(S, ME)})</li>${R.need.b.map(t => `<li class="${cnt(S, ME, t) ? 'ok' : ''}">A ${B[t].name.toLowerCase()}</li>`).join('')}${R.need.vil ? `<li class="${held >= R.need.vil ? 'ok' : ''}">${R.need.vil} captured village${R.need.vil > 1 ? 's' : ''} (${held})</li>` : ''}</ul>`;
       const block = RP.rankBlock(S, ME);
-      h += `<button class="pbtn" data-act="rank" type="button" ${block || !RP.canPay(P, R.cost) ? 'disabled' : ''}>Become a ${R.name.toLowerCase()}<small>${costHTML(R.cost, P)} · ${R.time}s</small></button>`;
+      h += `<button class="pbtn" data-act="rank" type="button" ${block || !RP.canPay(P, R.cost) ? 'disabled' : ''}>Become a ${R.name.toLowerCase()}<small>${costHTML(R.cost, P)} · ${secs(R.time)}s</small></button>`;
       h += `<p>Unlocks ${BUILD_ORDER.filter(k => B[k].rank === P.rank + 1).map(k => B[k].name.toLowerCase()).concat(Object.keys(U).filter(k => U[k].rank === P.rank + 1 && !U[k].tech).map(k => U[k].plural.toLowerCase())).join(', ') || 'stronger walls'}, a tougher hall and more land.</p>`;
     }
   }
@@ -3232,7 +3394,7 @@ function checkAlarm() {
   else el.hidden = true;
   // pending capture choices
   const pv = S.vil.find(v => v.pend && v.pend.by === ME), box = $('choice');
-  if (pv) { box.hidden = false; setHTML('choice', `<h3>${esc(pv.name)} has fallen</h3><p>Capture it to rule it: it pays you ${costHTML(VTYPES[pv.type].inc)} a minute and gives you land. Or pillage it now for its stores${pv.owner !== 'n' ? ` and part of ${esc(S.P[pv.owner].name)}'s treasury` : ''}, and leave it free.</p><div class="row"><button class="btn primary" data-act="choose" data-v="${pv.id}" data-c="capture" type="button">Capture</button><button class="btn" data-act="choose" data-v="${pv.id}" data-c="pillage" type="button">Pillage</button></div><p class="dim">Captures by itself in ${Math.max(0, Math.ceil((pv.pend.until - S.tick) / TPS))}s.</p>`); }
+  if (pv) { box.hidden = false; setHTML('choice', `<h3>${esc(pv.name)} has fallen</h3><p>Capture it to rule it: it pays you ${costHTML(quicker(VTYPES[pv.type].inc))} a minute and gives you land. Or pillage it now for its stores${pv.owner !== 'n' ? ` and part of ${esc(S.P[pv.owner].name)}'s treasury` : ''}, and leave it free.</p><div class="row"><button class="btn primary" data-act="choose" data-v="${pv.id}" data-c="capture" type="button">Capture</button><button class="btn" data-act="choose" data-v="${pv.id}" data-c="pillage" type="button">Pillage</button></div><p class="dim">Captures by itself in ${Math.max(0, Math.ceil((pv.pend.until - S.tick) / TPS))}s.</p>`); }
   else box.hidden = true;
 }
 
@@ -3263,21 +3425,56 @@ function showMenu() {
   if ($('mBack')) $('mBack').onclick = () => modal('');
   if ($('mResign')) $('mResign').onclick = () => { issue({ k: 'resign' }); modal(''); };
 }
+/* ================= setting up a war: which kind of country, and how long ================= */
+const Setup = {
+  m: 'any', q: 0, pics: {},
+  load() { const o = LS.get('rp-online-setup'); if (o && typeof o === 'object') { this.m = this.kind(o.m); this.q = o.q ? 1 : 0; } },
+  kind: k => k === 'any' ? k : RP.mapKind(k),
+  // the settings for a new war; a surprise map is drawn now
+  roll() { const ks = Object.keys(RP.MAPS); return { m: this.m === 'any' ? ks[Math.floor(Math.random() * ks.length)] : this.m, q: this.q }; },
+  words(m, q) { return `${m === 'any' ? 'Surprise map' : RP.MAPS[RP.mapKind(m)].name}, ${q ? 'quick war (about 20 minutes)' : 'full war (40 to 60 minutes)'}`; },
+  about() { return `${this.m === 'any' ? 'Any of the four, picked when the war starts.' : RP.MAPS[this.m].desc} ${this.q ? 'Everything is built, trained and gathered two and a half times as fast, and the war ends at 25 minutes at the latest.' : ''}`; },
+  html() {
+    const b = (k, v, name, small, on, pic) => `<button class="btn ${on ? 'primary' : ''}" data-set="${k}" data-v="${v}" type="button" aria-pressed="${on}">${pic ? `<canvas width="80" height="50" data-pic="${v}" aria-hidden="true"></canvas>` : ''}<span>${name}</span>${small ? `<small>${small}</small>` : ''}</button>`;
+    return `<div class="setup" id="setup"><h4>Map</h4><div class="maps" role="group" aria-label="Map">${['any', ...Object.keys(RP.MAPS)].map(k => b('m', k, k === 'any' ? 'Surprise me' : RP.MAPS[k].name, '', this.m === k, 1)).join('')}</div>
+      <h4>Length</h4><div class="lens" role="group" aria-label="Length">${b('q', 0, 'Full war', '40 to 60 minutes', !this.q)}${b('q', 1, 'Quick war', 'about 20 minutes', !!this.q)}</div><p id="setAbout" aria-live="polite">${this.about()}</p></div>`;
+  },
+  wire(changed) {
+    const box = $('setup'); if (!box) return;
+    box.querySelectorAll('[data-pic]').forEach(c => this.paint(c, c.dataset.pic));
+    box.querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
+      if (b.dataset.set === 'm') this.m = this.kind(b.dataset.v); else this.q = +b.dataset.v;
+      LS.set('rp-online-setup', { m: this.m, q: this.q });
+      box.querySelectorAll('[data-set]').forEach(o => { const on = o.dataset.v === String(this[o.dataset.set]); o.classList.toggle('primary', on); o.setAttribute('aria-pressed', on); });
+      $('setAbout').textContent = this.about(); if (changed) changed();
+    });
+  },
+  paint(c, k) { // a thumbnail: one dot for each square of an example map
+    const t = c.getContext('2d'), im = t.createImageData(80, 50), M = k === 'any' ? null : this.pics[k] || (this.pics[k] = RP.genMap(38885, k));
+    for (let i = 0; i < 4000; i++) { const w = M ? M.water[i] : 0, h = M && M.hill && M.hill[i]; im.data.set(h ? (M.hill[i - 1] ? [92, 86, 74, 255] : [206, 199, 182, 255]) : w === 3 ? [150, 106, 60, 255] : w === 2 ? [150, 170, 140, 255] : w ? [62, 104, 128, 255] : [116, 138, 74, 255], i * 4); }
+    t.putImageData(im, 0, 0);
+    if (!M) { t.fillStyle = '#f4e4bc'; t.font = '34px "IM Fell English SC", serif'; t.textAlign = 'center'; t.fillText('?', 40, 36); return; }
+    const dot = (o, r, col) => { t.fillStyle = '#20150c'; t.beginPath(); t.arc(o.x / 40, o.y / 40, r + 0.8, 0, 7); t.fill(); t.fillStyle = col; t.beginPath(); t.arc(o.x / 40, o.y / 40, r, 0, 7); t.fill(); };
+    for (const v of M.villages) dot(v, 1.3, '#e8d9b0'); dot(M.homes[0], 2.4, COLS.p1); dot(M.homes[1], 2.4, COLS.p2);
+  }
+};
+Setup.load();
 function aiMenu() {
-  modal(`<h2>Practice game</h2><p>Pick the kind of lord you will face.</p><div class="choices">
+  modal(`<h2>Practice game</h2><p>Pick the country, then the kind of lord you will face.</p>${Setup.html()}<div class="choices">
     <button class="choice" data-ai="builder" type="button"><b>The Builder</b><span>Slow and careful. Builds up before it attacks. Good for learning.</span></button>
     <button class="choice" data-ai="balanced" type="button"><b>The Steward</b><span>Grows, expands and attacks when it sees a chance.</span></button>
     <button class="choice" data-ai="expander" type="button"><b>The Land-grabber</b><span>Races for villages.</span></button>
     <button class="choice" data-ai="raider" type="button"><b>The Raider</b><span>Early raids, lots of riders, pillages for loot.</span></button>
   </div><div class="foot"><button class="btn" id="mBack2" type="button">Back</button></div>`);
   document.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => startLocal(b.dataset.ai));
-  $('mBack2').onclick = showMenu;
+  $('mBack2').onclick = showMenu; Setup.wire();
 }
 const AINAMES = { builder: 'Lord Aldric', balanced: 'Lady Merewyn', expander: 'Baron Osric', raider: 'Red Wulfric' };
 function startLocal(style, loaded) {
   Net.leave();
   MODE = 'local'; ME = 'p1'; FOE = 'p2';
-  const s = loaded || RP.newState({ seed: (Math.random() * 2 ** 31) | 0, mode: 'local', players: [{ name: myName || 'You', color: COLS.p1 }, { name: AINAMES[style] || 'The computer', color: COLS.p2, ai: style }] });
+  const set = Setup.roll();
+  const s = loaded || RP.newState({ seed: (Math.random() * 2 ** 31) | 0, map: set.m, quick: set.q, mode: 'local', players: [{ name: myName || 'You', color: COLS.p1 }, { name: AINAMES[style] || 'The computer', color: COLS.p2, ai: style }] });
   if (!loaded) s.P.p2.ai = style;
   begin(s);
 }
@@ -3292,7 +3489,7 @@ function begin(s) {
 }
 /* ================= rivalry record: every online war you have fought, kept in this browser =================
    Each war is stored the same way on both sides: { g: game id, d: date, n: [blue's name, red's name], i: [their browser ids],
-   w: winner (0 blue, 1 red), r: how, t: length in played ticks, b: [men fallen, where] for its biggest battle }.
+   w: winner (0 blue, 1 red), r: how, t: length in played ticks, b: [men fallen, where] for its biggest battle, q: 1 if it was a quick war }.
    When two players link up, their pages compare lists and swap whatever the other is missing (see Net.publish). */
 const MYID = (() => { let id = LS.get('rp-online-id'); if (typeof id !== 'string' || !/^[a-z0-9]{6,16}$/.test(id)) { id = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); LS.set('rp-online-id', id); } return id; })();
 const REASONS = ['lord', 'capital', 'domination', 'resign', 'time'];
@@ -3306,7 +3503,7 @@ const Rivals = {
   clean(w) { // anything read from storage or sent by the other page is checked before use
     if (!w || typeof w !== 'object' || !/^[a-z0-9]{1,12}$/.test(w.g) || !Array.isArray(w.n) || !Array.isArray(w.i) || !(w.w === 0 || w.w === 1) || !REASONS.includes(w.r) || !(w.t >= 0) || !(w.d > 0)) return null;
     const b = Array.isArray(w.b) && w.b[0] > 0 ? [Math.round(w.b[0]), String(w.b[1]).slice(0, 30)] : null;
-    return { g: w.g, d: Math.round(+w.d), n: [0, 1].map(k => String(w.n[k] || 'Lord').slice(0, 24)), i: [0, 1].map(k => String(w.i[k] || '').slice(0, 16)), w: w.w, r: w.r, t: Math.round(+w.t), b };
+    return { g: w.g, d: Math.round(+w.d), n: [0, 1].map(k => String(w.n[k] || 'Lord').slice(0, 24)), i: [0, 1].map(k => String(w.i[k] || '').slice(0, 16)), w: w.w, r: w.r, t: Math.round(+w.t), b, ...(w.q ? { q: 1 } : {}) };
   },
   // which side I was on in a war against this rival, or -1 if it was somebody else's. A cleared browser or a new device gets
   // a new id, so a matching name counts too.
@@ -3334,14 +3531,14 @@ const Rivals = {
     if (!who.g || who.i[0] === who.i[1] || this.list().some(w => w.g === who.g)) return; // two tabs of one browser aren't rivals
     if (S.over.reason === 'resign' && t < 3 * MIN) return; // called off before it began
     const b = biggestBattle();
-    const w = this.clean({ g: who.g, d: Date.now(), n: [S.P.p1.name, S.P.p2.name], i: who.i, w: S.over.winner === 'p1' ? 0 : 1, r: S.over.reason, t, b: b && [b[6] + b[7], placeName(b[4], b[5])[1]] });
+    const w = this.clean({ g: who.g, d: Date.now(), n: [S.P.p1.name, S.P.p2.name], i: who.i, w: S.over.winner === 'p1' ? 0 : 1, r: S.over.reason, t, b: b && [b[6] + b[7], placeName(b[4], b[5])[1]], q: S.pace ? 1 : 0 });
     if (w) { this.all.push(w); this.save(); }
   },
   stats(foe) {
     const ws = this.against(foe).map(w => { const me = this.side(w, foe); return { ...w, me, won: w.w === me }; });
-    const st = { ws, me: ws.filter(w => w.won).length, foe: ws.filter(w => !w.won).length, fast: null, big: null, run: 0 };
-    for (const w of ws) { // a yield or running out of time isn't a conquest, so it can't be the fastest victory
-      if (w.r !== 'resign' && w.r !== 'time' && (!st.fast || w.t < st.fast.t)) st.fast = w;
+    const st = { ws, me: ws.filter(w => w.won).length, foe: ws.filter(w => !w.won).length, fast: null, quick: null, big: null, run: 0 };
+    for (const w of ws) { // quick wars have their own fastest victory. A yield or running out of time isn't a conquest, so it can't be the fastest victory
+      const k = w.q ? 'quick' : 'fast'; if (w.r !== 'resign' && w.r !== 'time' && (!st[k] || w.t < st[k].t)) st[k] = w;
       if (w.b && (!st.big || w.b[0] > st.big.b[0])) st.big = w;
     }
     for (let k = ws.length - 1; k >= 0 && ws[k].won === ws[ws.length - 1].won; k--) st.run++;
@@ -3362,8 +3559,9 @@ const Rivals = {
     return `<div class="rivalry"><div class="score"><span><b>You</b></span><strong class="num">${st.me}<i>–</i>${st.foe}</strong><span><b>${name}</b></span></div>
       <p class="lead">${st.run > 1 ? `${last.won ? 'You have' : name + ' has'} won the last ${st.run} wars.` : st.me === st.foe ? 'All square.' : st.me > st.foe ? 'You lead the rivalry.' : `${name} leads the rivalry.`}</p>
       <dl>${st.fast ? `<dt>Fastest victory</dt><dd>${RP.fmtT(st.fast.t)} by ${st.fast.won ? 'you' : name}, ${day(st.fast.d)}${neu(st.fast)}</dd>` : ''}
+      ${st.quick ? `<dt>Fastest quick war</dt><dd>${RP.fmtT(st.quick.t)} by ${st.quick.won ? 'you' : name}, ${day(st.quick.d)}${neu(st.quick)}</dd>` : ''}
       ${st.big ? `<dt>Biggest battle</dt><dd>${st.big.b[0]} men fell at ${esc(st.big.b[1])}, ${day(st.big.d)}${neu(st.big)}</dd>` : ''}</dl>
-      <details><summary>All ${st.ws.length === 1 ? 'wars' : st.ws.length + ' wars'}</summary><ol>${st.ws.slice().reverse().slice(0, 50).map(w => `<li>${day(w.d)}: ${w.won ? 'you' : name} won in ${RP.fmtT(w.t)}, ${how(w)}</li>`).join('')}</ol></details></div>`;
+      <details><summary>All ${st.ws.length === 1 ? 'wars' : st.ws.length + ' wars'}</summary><ol>${st.ws.slice().reverse().slice(0, 50).map(w => `<li>${day(w.d)}: ${w.won ? 'you' : name} won ${w.q ? 'a quick war ' : ''}in ${RP.fmtT(w.t)}, ${how(w)}</li>`).join('')}</ol></details></div>`;
   }
 };
 const foeNow = () => ({ id: S.who ? S.who.i[ME === 'p1' ? 1 : 0] : Net.peer && Net.peer.id, n: S.P[FOE].name });
@@ -3492,6 +3690,7 @@ function endScreen() {
   const win = S.over.winner === ME, P = S.P[ME], Q = S.P[FOE], story = storyHTML(), ms = story ? warMoments() : [];
   modal(`<div class="endL"><h2>${win ? 'Victory!' : 'Defeat'}</h2><p>${esc(endReason())} The war lasted ${RP.fmtT(warLength())}. ${esc(turningPoint())}</p>
     <div class="foot"><button class="btn" id="eMenu" type="button">New game</button><button class="btn" id="eLook" type="button">Look at the map</button><button class="btn primary" id="eAgain" type="button">${MODE === 'local' ? 'Play again' : 'Rematch'}</button></div><p class="again" id="eNote" aria-live="polite"></p>
+    ${MODE === 'local' || Net.role === 'host' ? `<details class="next"><summary>Next war: <span id="eNext">${Setup.words(Setup.m, Setup.q)}</span>. Change</summary>${Setup.html()}</details>` : ''}
     ${MODE === 'online' ? Rivals.html(foeNow(), S.who ? S.who.g : Net.gid) : ''}
     <div class="tally"><span></span><b><span class="who" style="background:${colOf(ME)}"></span>You</b><b><span class="who" style="background:${colOf(FOE)}"></span>${esc(Q.name)}</b>
     <span>Villages captured</span><b>${P.stats.captured}</b><b>${Q.stats.captured}</b><span>Villages pillaged</span><b>${P.stats.pillaged}</b><b>${Q.stats.pillaged}</b>
@@ -3500,6 +3699,7 @@ function endScreen() {
   $('eLook').onclick = () => { modal(''); computeFog(); toast('Press Menu to go back to the result.', ''); };
   $('eMenu').onclick = () => { if (MODE === 'local') LS.del('rp-online-local'); else { LS.del('rp-online-session'); Net.leave(); } showMenu(); };
   $('eAgain').onclick = () => { if (MODE === 'local') { LS.del('rp-online-local'); startLocal(S.P.p2.ai); } else { Net.rm = Net.gid; Net.publish(true); renderAgain(); } };
+  Setup.wire(() => { $('eNext').textContent = Setup.words(Setup.m, Setup.q); if (MODE === 'online') Net.publish(true); });
   renderAgain(); startStory();
 }
 // the Rematch button: a new war starts as soon as both players have pressed it
@@ -3508,8 +3708,8 @@ function renderAgain() {
   const P = Net.peer, here = P && P.gid === Net.gid && Date.now() - Net.peerSeenAt < 12000, asks = here && P.rm === Net.gid, name = S.P[FOE].name, b = $('eAgain');
   if (asks && askedAgain !== Net.gid) { askedAgain = Net.gid; if (!$('modal').firstChild) { endScreen(); return; } }
   if (!b) return;
-  const t = Net.rm ? 'Rematch asked' : asks ? 'Accept rematch' : 'Rematch', n = !here ? `${name} is not connected, so a rematch needs a new game code.` : Net.rm ? `Waiting for ${name} to accept…` : asks ? `${name} wants a rematch!` : '';
-  if (b.textContent !== t) b.textContent = t; b.disabled = !here || !!Net.rm; if ($('eNote').textContent !== n) $('eNote').textContent = n;
+  const t = Net.rm ? 'Rematch asked' : asks ? 'Accept rematch' : 'Rematch', n = !here ? `${name} is not connected, so a rematch needs a new game code.` : Net.rm ? `Waiting for ${name} to accept…` : asks ? `${name} wants a rematch!` : '', next = Net.role === 'guest' && here && Array.isArray(P.set) ? ` Next war: ${Setup.words(P.set[0], P.set[1])}.` : '';
+  if (b.textContent !== t) b.textContent = t; b.disabled = !here || !!Net.rm; if ($('eNote').textContent !== n + next) $('eNote').textContent = n + next;
 }
 
 /* ================= local game loop (vs computer) ================= */
@@ -3524,7 +3724,8 @@ function localPump(dt) {
   let n = 0;
   while (localBudget >= 100 && n < 12) {
     for (const c of localQ.splice(0)) RP.apply(S, ME, c);
-    if (S.P.p2.ai && S.tick % 20 === 13 && !S.paused) RPAI.think(S, 'p2', c => RP.apply(S, 'p2', c));
+    const every = S.pace ? 10 : 20; // a computer lord keeps up with a quick war by giving orders twice as often
+    if (S.P.p2.ai && S.tick % every === 13 % every && !S.paused) RPAI.think(S, 'p2', c => RP.apply(S, 'p2', c));
     RP.step(S); localBudget -= 100; n++;
   }
   if (performance.now() - localSave > 30000 && !S.over) { localSave = performance.now(); LS.set('rp-online-local', { tick: S.tick, s: RP.serialize(S) }); }
@@ -3710,7 +3911,7 @@ async function ensureRoomApi() {
 (async () => { try { await ensureRoomApi(); } catch (e) { roomOk = false; } })();
 const RELAY = () => !!(roomApi && roomApi.relay);
 // Both pages must run exactly the same rules. Raise this number whenever anything inside RP changes.
-const RULES = 7, sameRules = P => !P || P.v === RULES;
+const RULES = 8, sameRules = P => !P || P.v === RULES;
 const Net = {
   room: null, role: null, code: null, gid: null, me: null, st: 'idle', F: 0, Fp: 0, seq: 0, out: [], pend: [], peer: null, peerLabel: null, peerSeenAt: 0,
   lobby: null, via: '', uid: Math.random().toString(36).slice(2, 10), err: '', openedAt: 0, lobbyPubAt: 0,
@@ -3757,6 +3958,7 @@ const Net = {
     const g0 = { v: RULES, r: this.role, n: myName, st: this.st, code: this.code, u: this.uid, id: MYID };
     if (this.gid) g0.gid = this.gid;
     if (this.role === 'host' && this.lobbyCfg) g0.cfg = this.lobbyCfg;
+    if (this.role === 'host' && (this.st === 'lobby' || (S && S.over))) g0.set = [Setup.m, Setup.q];
     if (S && (this.st === 'play' || this.st === 'sync' || this.st === 'rejoin' || this.st === 'sink')) { g0.tk = S.tick; g0.F = this.F; g0.c = this.out.map(o => [o.e, o.q, o.c]); if (this.myH) g0.h = this.myH; }
     else if (this.st === 'rejoin') g0.tk = 0;
     g0.pi = this.pi; if (this.peer && this.peer.pi) g0.po = this.peer.pi;
@@ -3880,18 +4082,20 @@ function lobbyView() {
   const P = Net.peer;
   if (Net.role === 'host') {
     modal(`<h2>Your game code</h2><div class="codebig">${Net.code}</div><ol><li>Send this code to your rival (a text message is fine).</li><li>They open this same page ${RELAY() ? '(the same web address you are on)' : 'in Claude'}, choose <b>Join a game online</b> and type the code.</li><li>When their name shows up below, press Start.</li></ol>
-      <p id="lobbyWho">${P && P.st === 'lobby' ? !sameRules(P) ? oldCopy(P.n) : `<b>${esc(P.n)}</b> has joined and is ready.` : 'Waiting for your rival to join…'}</p>${P && P.id !== MYID ? Rivals.html({ id: P.id, n: P.n }) : ''}
+      <p id="lobbyWho">${P && P.st === 'lobby' ? !sameRules(P) ? oldCopy(P.n) : `<b>${esc(P.n)}</b> has joined and is ready.` : 'Waiting for your rival to join…'}</p>${Setup.html()}${P && P.id !== MYID ? Rivals.html({ id: P.id, n: P.n }) : ''}
       <div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button><button class="btn primary" id="lStart" type="button" ${P && P.st === 'lobby' && sameRules(P) ? '' : 'disabled'}>Start the war</button></div>
       ${RELAY() ? '' : `<p class="dim">If they can't open the page, use the page's Share menu (top right) to invite them by email first.</p>`}<p class="dim" id="lobbyDiag"></p>`);
-    $('lStart').onclick = () => startOnline();
+    $('lStart').onclick = () => startOnline(); Setup.wire(() => Net.publish(true));
   } else {
-    modal(`<h2>Joined game ${Net.code}</h2><p id="lobbyWho">${P && !sameRules(P) ? oldCopy(P.n) : P ? `Connected to <b>${esc(P.n)}</b>. Waiting for them to start…` : 'Looking for the host… If nothing happens, check the code with them.'}</p>${P && P.id !== MYID ? Rivals.html({ id: P.id, n: P.n }) : ''}<p class="dim" id="lobbyDiag"></p><div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button></div>`);
+    modal(`<h2>Joined game ${Net.code}</h2><p id="lobbyWho">${P && !sameRules(P) ? oldCopy(P.n) : P ? `Connected to <b>${esc(P.n)}</b>. Waiting for them to start…</p><p>${hostSet(P)}` : 'Looking for the host… If nothing happens, check the code with them.'}</p>${P && P.id !== MYID ? Rivals.html({ id: P.id, n: P.n }) : ''}<p class="dim" id="lobbyDiag"></p><div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button></div>`);
   }
   $('lCancel').onclick = () => { Net.leave(); showMenu(); };
 }
+// what the host has picked for the next war, as told to the guest
+const hostSet = P => P && Array.isArray(P.set) ? `They have picked: <b>${Setup.words(P.set[0], P.set[1])}</b>.` : '';
 let lobbyShown = '';
 function lobbyTick() {
-  const P = Net.peer, key = (P ? P.n + P.st + P.v + (P.cfg ? P.cfg.gid : '') : '-') + Net.role;
+  const P = Net.peer, key = (P ? P.n + P.st + P.v + (P.cfg ? P.cfg.gid : '') + P.set : '-') + Net.role;
   if (Net.role === 'guest' && P && sameRules(P) && P.cfg && P.cfg.gid && (!P.cfg.gp || P.cfg.gp === Net.uid || P.cfg.gp === Net.myLabel())) {
     startWar(P.cfg);
     return;
@@ -3909,7 +4113,8 @@ function lobbyTick() {
 function startOnline(prev) { // the host starts a war; prev: the finished one, when this is a rematch
   const P = Net.peer; if (!P || !sameRules(P)) return;
   const gid = Math.random().toString(36).slice(2, 8), seed = (Math.random() * 2 ** 31) | 0;
-  Net.lobbyCfg = { gid, seed, n1: myName || 'Host', n2: (P.n || 'Rival').slice(0, 24), i1: MYID, i2: P.id, gp: P.u || Net.peerLabel };
+  const set = Setup.roll();
+  Net.lobbyCfg = { gid, seed, m: set.m, q: set.q, n1: myName || 'Host', n2: (P.n || 'Rival').slice(0, 24), i1: MYID, i2: P.id, gp: P.u || Net.peerLabel };
   if (prev) Net.lobbyCfg.prev = prev;
   startWar(Net.lobbyCfg);
   Net.publish(true);
@@ -3919,10 +4124,10 @@ function startWar(c) { // both pages, from the host's settings
   Object.assign(Net, { gid: c.gid, st: 'play', F: Net.D, Fp: 0, out: [], pend: [], seq: 0, myH: null, budget: 0, last: 0, stallFrom: 0, sync: null, sink: null, loaded: 0, rm: '' }); Net.hashes.clear();
   MODE = 'online'; ME = host ? 'p1' : 'p2'; FOE = RP.other(ME);
   LS.set('rp-online-session', host ? { code: Net.code, role: 'host', gid: c.gid, cfg: c } : { code: Net.code, role: 'guest', gid: c.gid });
-  const s = RP.newState({ seed: c.seed, mode: 'online', players: [{ name: c.n1, color: COLS.p1 }, { name: c.n2, color: COLS.p2 }] });
+  const s = RP.newState({ seed: c.seed, map: c.m, quick: c.q, mode: 'online', players: [{ name: c.n1, color: COLS.p1 }, { name: c.n2, color: COLS.p2 }] });
   s.who = { g: c.gid, i: [c.i1 || '', c.i2 || ''] }; // for the rivalry record
   begin(s);
-  toast(`The war has begun. You are ${S.P[ME].name}, in ${host ? 'blue' : 'red'}.`, 'good');
+  toast(`The war has begun. You are ${S.P[ME].name}, in ${host ? 'blue' : 'red'}. ${Setup.words(c.m, c.q)}.`, 'good');
 }
 function joinPrompt() {
   modal(`<h2>Join a game</h2><div class="field"><label for="cd">Game code</label><input id="cd" class="codein" maxlength="4" autocomplete="off" autocapitalize="characters"></div><div class="foot"><button class="btn" id="jB" type="button">Back</button><button class="btn primary" id="jGo" type="button">Join</button></div>`);
@@ -3988,7 +4193,7 @@ setInterval(() => { if (document.hidden) { try { const now = performance.now(); 
 resize(); makeThumbs();
 requestAnimationFrame(frame);
 showMenu();
-window.__rp = { badge: t => badgeSVG(t), roadPaths: () => roadPaths(), waterLoops: () => waterLoops(), get S() { return S; }, selectB(id) { selB = id; sel = []; panelsDirty = true; }, Net, issue, get ME() { return ME; }, Rivals, begin, startLocal, centerOn, command, toWorld, pickAt, get vh() { return vh; } };
+window.__rp = { badge: t => badgeSVG(t), roadPaths: () => roadPaths(), waterLoops: () => waterLoops(), get S() { return S; }, selectB(id) { selB = id; sel = []; panelsDirty = true; }, Net, issue, get ME() { return ME; }, Rivals, begin, terrain, forest: forestCv, Setup, startLocal, centerOn, command, toWorld, pickAt, get vh() { return vh; } };
 })();
 
 </script>
