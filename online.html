@@ -1,4 +1,5 @@
 <title>Raiding Party Online</title>
+<meta name="claude:search" content="Raiding Party Online, a medieval real-time strategy game for two players on one shared map, or one against the computer. Build a town, train soldiers, capture villages and defeat the rival lord. Top-down map with carved wood and parchment panels. Similar to an RTS or city-builder with raids.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700&display=swap">
 <style>
@@ -606,7 +607,7 @@ function newState(cfg) {
 function cache(S) { // per-state derived data (not serialized, not hashed)
   if (S._c && S._c.seed === S.seed) return S._c;
   const M = genMap(S.seed);
-  S._c = { seed: S.seed, M, byId: new Map(), paths: new Map(), grid: null };
+  S._c = { seed: S.seed, M, byId: new Map(), nav: null, grid: null };
   Object.defineProperty(S, '_c', { enumerable: false, writable: true, value: S._c });
   return S._c;
 }
@@ -744,53 +745,85 @@ function incomeOf(S, pid) { // per minute, for the UI and the bots
   return out;
 }
 
-/* ================= pathfinding (grid A*, deterministic) ================= */
+/* ================= pathfinding (deterministic: both players' pages must find the same routes) =================
+   For each goal cell we work out, once, the best next step from every cell on the map (a flow field), so a whole
+   army heading the same way shares one search. Routes keep a man's width off the water. Everything cached here
+   depends only on the map, never on game state, so it is safe to throw away or rebuild at any time. */
 const passCost = w => w === 1 ? 0 : w === 2 ? 2.5 : 1; // 0 = blocked
 class Heap { constructor() { this.a = []; } push(f, c) { const a = this.a; a.push([f, c]); let i = a.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (a[p][0] < a[i][0] || (a[p][0] === a[i][0] && a[p][1] <= a[i][1])) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } } pop() { const a = this.a, top = a[0], last = a.pop(); if (a.length) { a[0] = last; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < a.length && (a[l][0] < a[m][0] || (a[l][0] === a[m][0] && a[l][1] < a[m][1]))) m = l; if (r < a.length && (a[r][0] < a[m][0] || (a[r][0] === a[m][0] && a[r][1] < a[m][1]))) m = r; if (m === i) break; [a[m], a[i]] = [a[i], a[m]]; i = m; } } return top; } get size() { return this.a.length; } }
 function lineClear(M, x0, y0, x1, y1) {
-  const dd = dist(x0, y0, x1, y1), n = Math.ceil(dd / 14);
-  for (let k = 1; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; const w = M.water[cellOf(x, y)]; if (w === 1) return false; }
+  const dd = dist(x0, y0, x1, y1), n = Math.ceil(dd / 10);
+  for (let k = 1; k <= n; k++) if (M.water[cellOf(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n)] === 1) return false;
   return true;
 }
-function nearestLand(M, c) {
-  if (M.water[c] !== 1) return c;
-  const ci = c % GW, cj = Math.floor(c / GW);
-  for (let r = 1; r < 8; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= GW || j >= GH) continue; if (M.water[j * GW + i] !== 1) return j * GW + i; }
-  return c;
-}
-function findPath(S, x0, y0, x1, y1) {
-  const M = mapOf(S);
-  if (lineClear(M, x0, y0, x1, y1)) return [[x1, y1]];
-  const s = nearestLand(M, cellOf(x0, y0)), g = nearestLand(M, cellOf(x1, y1));
-  const key = s * 10000 + g, C = cache(S);
-  let cells = C.paths.get(key);
-  if (!cells) {
-    const N = GW * GH, gs = new Float64Array(N).fill(1e18), from = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
-    const gi = g % GW, gj = Math.floor(g / GW);
-    const h = c => { const di = Math.abs(c % GW - gi), dj = Math.abs(Math.floor(c / GW) - gj); return (di + dj) + (1.4142 - 2) * Math.min(di, dj); };
-    const open = new Heap(); gs[s] = 0; open.push(h(s), s);
-    let found = false, it = 0;
-    while (open.size && it++ < 6000) {
-      const [, c] = open.pop(); if (closed[c]) continue; closed[c] = 1;
-      if (c === g) { found = true; break; }
-      const ci = c % GW, cj = Math.floor(c / GW);
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-        if (!di && !dj) continue; const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= GW || j >= GH) continue;
-        const n = j * GW + i, pc = passCost(M.water[n]); if (!pc || closed[n]) continue;
-        if (di && dj && (!passCost(M.water[cj * GW + i]) || !passCost(M.water[j * GW + ci]))) continue;
-        const ng = gs[c] + pc * (di && dj ? 1.4142 : 1);
-        if (ng < gs[n]) { gs[n] = ng; from[n] = c; open.push(ng + h(n), n); }
-      }
-    }
-    cells = [];
-    if (found) { for (let c = g; c !== -1 && c !== s; c = from[c]) cells.push(c); cells.reverse(); }
-    if (C.paths.size > 400) C.paths.clear();
-    C.paths.set(key, cells);
+// the same, but with room for a man on either side (narrowing to a point at both ends, so men standing on a bank can still set off)
+const ELBOW = 9;
+function wideClear(M, x0, y0, x1, y1) {
+  const dd = dist(x0, y0, x1, y1); if (dd < 1) return true;
+  const n = Math.ceil(dd / 10), px = -(y1 - y0) / dd, py = (x1 - x0) / dd;
+  for (let k = 1; k <= n; k++) {
+    const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; if (M.water[cellOf(x, y)] === 1) return false;
+    const e = ELBOW * Math.min(1, dd * k / n / 20, dd * (n - k) / n / 20);
+    if (e > 0 && (M.water[cellOf(x + px * e, y + py * e)] === 1 || M.water[cellOf(x - px * e, y - py * e)] === 1)) return false;
   }
-  // smooth: skip waypoints we can see past
-  const pts = cells.map(c => [cellX(c), cellY(c)]); pts.push([x1, y1]);
+  return true;
+}
+// which stretch of connected land each cell belongs to, and which cells touch water
+function navOf(S) {
+  const C = cache(S); if (C.nav) return C.nav;
+  const water = C.M.water, N = GW * GH, land = new Int16Array(N).fill(-1), bank = new Uint8Array(N); let id = 0;
+  for (let s = 0; s < N; s++) {
+    if (water[s] === 1 || land[s] >= 0) continue;
+    const q = [s]; land[s] = id;
+    while (q.length) { const c = q.pop(), i = c % GW, j = Math.floor(c / GW); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= GW || b >= GH) continue; const n = b * GW + a; if (water[n] !== 1 && land[n] < 0) { land[n] = id; q.push(n); } } }
+    id++;
+  }
+  for (let c = 0; c < N; c++) { const i = c % GW, j = Math.floor(c / GW); for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < GW && b < GH && water[b * GW + a] === 1) bank[c] = 1; } }
+  return C.nav = { land, bank, fields: new Map() };
+}
+// the spot nearest to (x, y) that is dry and, if a stretch of land is given, on that stretch
+function drySpot(S, x, y, on = -1) {
+  const nav = navOf(S), c = cellOf(x, y); if (nav.land[c] >= 0 && (on < 0 || nav.land[c] === on)) return [x, y];
+  const ci = c % GW, cj = Math.floor(c / GW); let best = null, bd = 1e18;
+  for (let r = 1; r < GW; r++) {
+    if (best && (r - 1) * CELL * (r - 1) * CELL > bd) break;
+    for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= GW || j >= GH) continue;
+      const l = nav.land[j * GW + i]; if (l < 0 || (on >= 0 && l !== on)) continue;
+      const px = clamp(x, i * CELL + 8, (i + 1) * CELL - 8), py = clamp(y, j * CELL + 8, (j + 1) * CELL - 8), dd = d2(px, py, x, y);
+      if (dd < bd) { bd = dd; best = [px, py]; }
+    }
+  }
+  return best || [x, y];
+}
+// for every cell, the next cell on the best way to g
+function flowTo(S, g) {
+  const nav = navOf(S); let next = nav.fields.get(g); if (next) return next;
+  const water = mapOf(S).water, N = GW * GH, gs = new Float64Array(N).fill(1e18), done = new Uint8Array(N), open = new Heap();
+  next = new Int16Array(N).fill(-1); gs[g] = 0; next[g] = g; open.push(0, g);
+  while (open.size) {
+    const c = open.pop()[1]; if (done[c]) continue; done[c] = 1;
+    const ci = c % GW, cj = Math.floor(c / GW), pc = passCost(water[c]) + (nav.bank[c] ? 0.4 : 0);
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      if (!di && !dj) continue; const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= GW || j >= GH) continue;
+      const n = j * GW + i; if (water[n] === 1 || done[n]) continue;
+      if (di && dj && (water[cj * GW + i] === 1 || water[j * GW + ci] === 1)) continue;
+      const ng = gs[c] + pc * (di && dj ? 1.4142 : 1); if (ng < gs[n]) { gs[n] = ng; next[n] = c; open.push(ng, n); }
+    }
+  }
+  if (nav.fields.size >= 200) nav.fields.clear();
+  nav.fields.set(g, next); return next;
+}
+// waypoints from one spot to another. If the goal is under water or cut off, the way to the nearest spot that can be reached.
+function findPath(S, x0, y0, x1, y1) {
+  const M = mapOf(S), nav = navOf(S), [sx, sy] = drySpot(S, x0, y0), s = cellOf(sx, sy), [gx, gy] = drySpot(S, x1, y1, nav.land[s]);
+  if (wideClear(M, x0, y0, gx, gy)) return [[gx, gy]];
+  const g = cellOf(gx, gy), next = flowTo(S, g), pts = [];
+  for (let c = s, k = 0; c !== g && c >= 0 && k < GW * GH; c = next[c], k++) pts.push([cellX(c), cellY(c)]);
+  pts.push([gx, gy]);
+  // skip waypoints we can see past; the next one along is always safe to walk to
   const out = []; let cx = x0, cy = y0, i = 0;
-  while (i < pts.length) { let j = pts.length - 1; while (j > i && !lineClear(M, cx, cy, pts[j][0], pts[j][1])) j--; out.push(pts[j]); cx = pts[j][0]; cy = pts[j][1]; i = j + 1; }
+  while (i < pts.length) { let j = pts.length - 1; while (j > i && !wideClear(M, cx, cy, pts[j][0], pts[j][1])) j--; out.push(pts[j]); cx = pts[j][0]; cy = pts[j][1]; i = j + 1; }
   return out;
 }
 
@@ -956,7 +989,7 @@ function apply(S, pid, c) {
     case 'fix': { const b = mine(c.id); if (!b || !isB(b) || b.bt < 1 || b.rp || b.hp >= b.mx - 1) return; if (b.t === 'hall' && S.vil[b.v].pend) return; const rc = repairCost(b); if (!canPay(P, rc)) return; pay(P, rc); b.rp = 1; break; }
     case 'garrison': { const v = S.vil[c.v | 0]; if (!v || v.owner !== pid || v.pend) return; let n = garCount(S, v);
       for (const u of units(c.ids)) { if (n >= GAR_MAX || u.t === 'scout' || u.t === 'lord' || U[u.t].siege) continue; const [ax, ay] = garSpot(v, n); u.gar = 1; u.gv = v.id; u.ax = ax; u.ay = ay; u.tg = 0; u.path = null;
-        const path = findPath(S, u.x, u.y, u.ax, u.ay); u.ord = { k: 'move', x: u.ax, y: u.ay, p: path.map(q => [q[0], q[1]]).concat([[u.ax, u.ay]]), i: 0, gar: 1 }; n++; }
+        u.ord = { k: 'move', x: u.ax, y: u.ay, p: findPath(S, u.x, u.y, u.ax, u.ay), i: 0, gar: 1 }; n++; }
       break; }
     case 'del': { const b = mine(c.id); if (!b || !isB(b) || b.t === 'hall') return; refund(P, B[b.t].cost, b.bt >= 1 ? 0.3 : 0.8); for (const k of b.q) refund(P, U[k].cost); b.hp = 0; b.q = []; break; }
     case 'train': {
@@ -1010,15 +1043,17 @@ function rankBlock(S, pid) {
   return null;
 }
 function orderGroup(S, us, k, x, y) {
-  let cx = 0, cy = 0; for (const u of us) { cx += u.x; cy += u.y; } cx /= us.length; cy /= us.length;
-  const path = findPath(S, cx, cy, x, y);
+  const M = mapOf(S), nav = navOf(S);
   // formation slots around the goal, spaced by unit size
   const n = us.length, cols = Math.ceil(Math.sqrt(n)), sp = 20;
   const sorted = us.slice().sort((a, b) => (U[b.t].ranged ? 0 : 1) - (U[a.t].ranged ? 0 : 1) || a.id - b.id);
   sorted.forEach((u, i) => {
     const r = Math.floor(i / cols), cI = i % cols;
-    const gx = clamp(x + (cI - (cols - 1) / 2) * sp, 10, W - 10), gy = clamp(y + (r - (Math.ceil(n / cols) - 1) / 2) * sp, 10, H - 10);
-    const p = path.slice(0, -1).map(q => [q[0], q[1]]); p.push(k === 'scout' && u.t === 'scout' ? [x, y] : [gx, gy]);
+    // each man finds his own way to his own place; a place in the water, or on the far bank, is pulled in toward the middle
+    const [ux, uy] = drySpot(S, u.x, u.y), [mx, my] = drySpot(S, x, y, nav.land[cellOf(ux, uy)]);
+    let gx = mx, gy = my;
+    if (k !== 'scout' || u.t !== 'scout') for (const f of [1, 0.7, 0.4]) { const a = clamp(mx + (cI - (cols - 1) / 2) * sp * f, 10, W - 10), b = clamp(my + (r - (Math.ceil(n / cols) - 1) / 2) * sp * f, 10, H - 10); if (lineClear(M, mx, my, a, b)) { gx = a; gy = b; break; } }
+    const p = findPath(S, u.x, u.y, gx, gy);
     u.ord = { k: k === 'scout' && u.t !== 'scout' ? 'amove' : k, x: gx, y: gy, p, i: 0, sx: x, sy: y };
     u.tg = 0; if (u.gar) { u.gar = 0; u.gv = -1; }
   });
@@ -1186,31 +1221,44 @@ function checkWin(S) {
 function moveToward(S, u, M, tx, ty, sp) {
   const dx = tx - u.x, dy = ty - u.y, dd = Math.sqrt(dx * dx + dy * dy);
   if (dd < 0.5) return true;
-  const w = M.water[cellOf(u.x, u.y)]; let s = sp * DT * (w === 2 ? 0.55 : 1);
+  const w = M.water[cellOf(u.x, u.y)], s = sp * DT * (w === 2 ? 0.55 : 1);
   if (s >= dd) { u.x = tx; u.y = ty; return true; }
   const nx = u.x + dx / dd * s, ny = u.y + dy / dd * s;
-  if (M.water[cellOf(nx, ny)] === 1) { // slide along the bank
-    if (M.water[cellOf(nx, u.y)] !== 1) u.x = nx; else if (M.water[cellOf(u.x, ny)] !== 1) u.y = ny; else return false;
+  if (w !== 1 && M.water[cellOf(nx, ny)] === 1) { // slide along the bank, and note that the way is blocked so a new one is found
+    u.bk = 1; const sx = u.x + clamp(dx, -s, s), sy = u.y + clamp(dy, -s, s);
+    if (Math.abs(dx) > 1 && M.water[cellOf(sx, u.y)] !== 1) u.x = sx; else if (Math.abs(dy) > 1 && M.water[cellOf(u.x, sy)] !== 1) u.y = sy; else return false;
   } else { u.x = nx; u.y = ny; }
   if (dx) u.f = dx > 0 ? 1 : -1; u.wk = 2;
   return false;
 }
 function followPath(S, u, M) {
-  const o = u.ord; if (!o.p || !o.p.length) return true;
-  const [tx, ty] = o.p[o.i];
-  if (moveToward(S, u, M, tx, ty, uSpeed(S, u)) || (o.i < o.p.length - 1 && d2(u.x, u.y, tx, ty) < 18 * 18)) { o.i++; if (o.i >= o.p.length) return true; }
+  const o = u.ord; if (!o.p || o.i >= o.p.length) return true;
+  const last = o.p.length - 1, beat = (S.tick + u.id) % 10;
+  // cut the corner as soon as the waypoint after this one is in clear view
+  if (o.i < last && beat % 3 === 0 && wideClear(M, u.x, u.y, o.p[o.i + 1][0], o.p[o.i + 1][1])) o.i++;
+  if (beat === 0) { // once a second: shoved off course, or getting nowhere? find a new way from here
+    const went = o.lx === undefined ? 1e9 : d2(u.x, u.y, o.lx, o.ly), want = uSpeed(S, u) * 0.2, jam = went < want * want;
+    o.jam = jam ? (o.jam || 0) + 1 : 0; o.lx = u.x; o.ly = u.y;
+    if (o.jam >= 2 && o.i === last && d2(u.x, u.y, o.p[last][0], o.p[last][1]) < 60 * 60) return true; // the crowd is standing on his spot: near enough
+    if (u.bk || jam || !lineClear(M, u.x, u.y, o.p[o.i][0], o.p[o.i][1])) {
+      o.p = findPath(S, u.x, u.y, o.p[last][0], o.p[last][1]); o.i = 0; u.bk = 0;
+      if (o.jam >= 3) { const [ax, ay] = drySpot(S, u.x, u.y), c = cellOf(ax, ay); o.p.unshift([cellX(c), cellY(c)]); }
+    }
+  }
+  if (moveToward(S, u, M, o.p[o.i][0], o.p[o.i][1], uSpeed(S, u))) { o.i++; if (o.i >= o.p.length) return true; }
   return false;
 }
+// walk to a spot that may move (a foe, a post, the lord), going round water; the way is worked out again every 1.5 s
+function goTo(S, u, M, key, x, y, sp) {
+  if (!(u.cpT > 0) || u.cpTid !== key || u.bk) { u.cp = wideClear(M, u.x, u.y, x, y) ? null : findPath(S, u.x, u.y, x, y); u.cpi = 0; u.cpT = 15; u.cpTid = key; u.bk = 0; }
+  u.cpT--;
+  if (!u.cp) moveToward(S, u, M, x, y, sp);
+  else if (u.cpi < u.cp.length) { const [tx, ty] = u.cp[u.cpi]; if (moveToward(S, u, M, tx, ty, sp)) u.cpi++; }
+}
 function chase(S, u, M, e, range) {
-  // move toward a target; recompute a path now and then if water lies between
   const rr = range + radOf(e) * (isB(e) ? 0.8 : 0.3);
   if (d2(u.x, u.y, e.x, e.y) <= rr * rr) return true;
-  if (!u.cp || u.cpT <= 0 || u.cpTid !== e.id) {
-    u.cp = lineClear(mapOf(S), u.x, u.y, e.x, e.y) ? null : findPath(S, u.x, u.y, e.x, e.y); u.cpi = 0; u.cpT = 15; u.cpTid = e.id;
-  }
-  u.cpT--;
-  if (u.cp && u.cpi < u.cp.length) { const [tx, ty] = u.cp[u.cpi]; if (moveToward(S, u, M, tx, ty, uSpeed(S, u))) u.cpi++; }
-  else moveToward(S, u, M, e.x, e.y, uSpeed(S, u));
+  goTo(S, u, M, e.id, e.x, e.y, uSpeed(S, u));
   return false;
 }
 function strike(S, u, e) {
@@ -1246,19 +1294,19 @@ function unitStep(S, u, M) {
       if (e && d2(e.x, e.y, L.x, L.y) > 320 * 320) { u.tg = 0; e = null; }
       if (e) { if (chase(S, u, M, e, uRange(S, u)) && u.cd <= 0) strike(S, u, e); return; }
       const gx = L.x + (u.ax - v.x) * 0.6, gy = L.y + (u.ay - v.y - 40) * 0.6;
-      if (d2(u.x, u.y, gx, gy) > 100) moveToward(S, u, M, gx, gy, uSpeed(S, u) * 1.15);
+      if (d2(u.x, u.y, gx, gy) > 100) goTo(S, u, M, 'lord', gx, gy, uSpeed(S, u) * 1.15);
       return;
     }
   }
   if (k === 'guard') {
     const v = S.vil[u.gv];
     if (u.gar && (!v || v.owner !== u.o || v.pend)) { u.gar = 0; u.gv = -1; u.ord = null; return; }
-    if (u.t === 'lord' && sheltered(S, u)) { u.tg = 0; if (d2(u.x, u.y, v.x, v.y + 34) > 16) moveToward(S, u, M, v.x, v.y + 34, uSpeed(S, u)); return; }
+    if (u.t === 'lord' && sheltered(S, u)) { u.tg = 0; if (d2(u.x, u.y, v.x, v.y + 34) > 16) goTo(S, u, M, 'hall', v.x, v.y + 34, uSpeed(S, u)); return; }
     const lr = u.t === 'lord' ? 150 : 340, lx = u.t === 'lord' ? 210 : 420; // the lord keeps close to his hall
     if (scan || !e) { const c = nearestEnemyUnit(S, u, u.x, u.y, u.t === 'lord' ? 170 : 230); if (c && d2(c.x, c.y, v.x, v.y) < lr * lr) { u.tg = c.id; e = c; } else if (!e) u.tg = 0; }
     if (e && d2(e.x, e.y, v.x, v.y) > lx * lx) { u.tg = 0; e = null; }
     if (e) { if (chase(S, u, M, e, uRange(S, u)) && u.cd <= 0) strike(S, u, e); return; }
-    if (d2(u.x, u.y, u.ax, u.ay) > 16) moveToward(S, u, M, u.ax, u.ay, uSpeed(S, u) * 0.7);
+    if (d2(u.x, u.y, u.ax, u.ay) > 16) goTo(S, u, M, 'post', u.ax, u.ay, uSpeed(S, u) * 0.7);
     return;
   }
   // idle, attack-move and attack
@@ -1539,6 +1587,25 @@ const NCOL = { hamlet: '#7f9a3e', timber: '#5f7a3a', quarry: '#8a8578', mine: '#
 let animT = 0, frameDt = 0.016;
 const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 
+/* ===== sprites: soldiers, buildings and trees are drawn once to a small off-screen picture and then stamped =====
+   Parts that move on their own (flags, chimney smoke, the forge's glow) are wrapped in live(): they are left out of
+   the picture and drawn fresh on top each time it is stamped. */
+const sprites = new Map(); let spritePx = 0, capture = null, offX = 0, offY = 0;
+function live(fn) { if (capture) capture.push(fn); else fn(); }
+function stamp(key, x, y, box, scale, paint) { // box: left, top, right, bottom round the origin, in map units
+  const q = Math.min(4, Math.pow(1.25, Math.ceil(Math.log(scale) / Math.log(1.25) - 1e-6))), k = key + '|' + q.toFixed(3);
+  let sp = sprites.get(k);
+  if (!sp) {
+    const c = document.createElement('canvas'), old = g, was = capture; c.width = Math.max(1, Math.ceil((box[2] - box[0]) * q)); c.height = Math.max(1, Math.ceil((box[3] - box[1]) * q));
+    if (spritePx + c.width * c.height > 20e6) { sprites.clear(); spritePx = 0; }
+    const lv = []; g = c.getContext('2d'); g.setTransform(q, 0, 0, q, -box[0] * q, -box[1] * q); capture = lv;
+    try { paint(q); } finally { g = old; capture = was; }
+    sp = { c, w: c.width / q, h: c.height / q, lv }; sprites.set(k, sp); spritePx += c.width * c.height;
+  }
+  g.drawImage(sp.c, x + box[0], y + box[1], sp.w, sp.h);
+  if (sp.lv.length) { g.save(); g.translate(x, y); offX = x; offY = y; for (const f of sp.lv) f(); offX = offY = 0; g.restore(); }
+}
+
 /* ===== art (carried over from the solo game) ===== */
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, gg = n >> 8 & 255, b = n & 255; r = clamp(Math.round(r * f), 0, 255); gg = clamp(Math.round(gg * f), 0, 255); b = clamp(Math.round(b * f), 0, 255); return `rgb(${r},${gg},${b})`; }
 function ell(x, y, rx, ry, c) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, 7); g.fill(); }
@@ -1584,16 +1651,18 @@ function house(x, y, w, h, o) {
   const n = o.win || 0;
   for (let i = 0; i < n; i++) { const fx_ = x + w * (i + 0.5) / n + (n > 1 && Math.abs((i + 0.5) / n - (o.doorAt ?? 0.5)) < 0.15 ? 7 : 0); if (Math.abs(fx_ - (x + w * (o.doorAt ?? 0.5))) < 6 && o.door !== false) continue; g.fillStyle = '#2b1c10'; g.fillRect(fx_ - 1.7, y + rh + wh * 0.28, 3.4, 3.6); g.fillStyle = 'rgba(255,190,90,0.55)'; g.fillRect(fx_ - 1.7, y + rh + wh * 0.28 + 2, 3.4, 1.6); }
   roof(x, y, w, rh + 1, o.roof);
-  if (o.chimney) { const cx = x + w * 0.74, cy = y + rh * 0.08; g.fillStyle = '#7b7266'; g.fillRect(cx, cy - 6, 5, 10); g.fillStyle = '#4a443c'; g.fillRect(cx - 0.5, cy - 7, 6, 2); if (emit && rand() < frameDt * 1.1) puff(cx + 2.5, cy - 8, 'smoke'); }
+  if (o.chimney) { const cx = x + w * 0.74, cy = y + rh * 0.08; g.fillStyle = '#7b7266'; g.fillRect(cx, cy - 6, 5, 10); g.fillStyle = '#4a443c'; g.fillRect(cx - 0.5, cy - 7, 6, 2); live(() => { if (emit && rand() < frameDt * 1.1) puff(cx + 2.5, cy - 8, 'smoke'); }); }
 }
-function banner(x, y, col, h = 22, w = 12) {
+function banner(x, y, col, h = 22, w = 12) { live(() => flag(x, y, col, h, w)); }
+function flag(x, y, col, h, w) {
+  const wave = i => Math.sin(animT * 4 + i + (x + offX) * 0.1) * 1.2;
   g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h); g.stroke();
   ell(x, y - h - 1, 1.6, 1.6, '#e8c86a');
   const top = y - h + 1, fh = w * 0.75;
   g.fillStyle = col; g.beginPath(); g.moveTo(x, top);
-  for (let i = 1; i <= 4; i++) g.lineTo(x + i * w / 4, top + Math.sin(animT * 4 + i + x * 0.1) * 1.2);
-  g.lineTo(x + w * 0.78, top + fh * 0.55); g.lineTo(x + w, top + fh + Math.sin(animT * 4 + 4 + x * 0.1) * 1.2);
-  for (let i = 3; i >= 0; i--) g.lineTo(x + i * w / 4, top + fh + Math.sin(animT * 4 + i + x * 0.1) * 1.2);
+  for (let i = 1; i <= 4; i++) g.lineTo(x + i * w / 4, top + wave(i));
+  g.lineTo(x + w * 0.78, top + fh * 0.55); g.lineTo(x + w, top + fh + wave(4));
+  for (let i = 3; i >= 0; i--) g.lineTo(x + i * w / 4, top + fh + wave(i));
   g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 0.8; g.stroke();
   g.fillStyle = 'rgba(255,235,180,0.75)'; g.fillRect(x + w * 0.3, top + fh * 0.2, w * 0.14, fh * 0.6); g.fillRect(x + w * 0.16, top + fh * 0.42, w * 0.42, fh * 0.16);
 }
@@ -1720,11 +1789,11 @@ function drawBlacksmith(x, y, w, h, col) {
   g.fillStyle = '#7d5734'; g.beginPath(); g.moveTo(fx0, fy); g.lineTo(fx0 + fw + 2, fy + 3); g.lineTo(fx0 + fw + 2, fy + 9); g.lineTo(fx0, fy + 8); g.closePath(); g.fill();
   g.fillStyle = '#2e2218'; g.fillRect(fx0 + 1, fy + 8, fw, h - (fy - y) - 8);
   g.fillStyle = '#5a3c20'; g.fillRect(fx0 + fw - 1, fy + 6, 2.5, h - (fy - y) - 6);
-  const gl = 0.6 + Math.sin(animT * 6 + x) * 0.2, cx = fx0 + fw * 0.45, cy = y + h - 7;
+  const cx = fx0 + fw * 0.45, cy = y + h - 7;
+  live(() => { const gl = 0.6 + Math.sin(animT * 6 + x + offX) * 0.2;
   const rg = g.createRadialGradient(cx, cy, 0, cx, cy, 12); rg.addColorStop(0, `rgba(255,190,80,${gl})`); rg.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = rg; g.fillRect(cx - 12, cy - 12, 24, 24);
-  ell(cx, cy, 4, 2.2, '#ff9a3a'); ell(cx, cy, 2, 1.2, '#ffe08a');
+  ell(cx, cy, 4, 2.2, '#ff9a3a'); ell(cx, cy, 2, 1.2, '#ffe08a'); if (emit && rand() < frameDt * 3) puff(cx, cy - 4, 'spark'); });
   g.fillStyle = '#2b2b2e'; g.fillRect(x + w * 0.5, y + h - 1, 9, 3); g.fillRect(x + w * 0.5 + 2.5, y + h + 2, 4, 3);
-  if (emit && rand() < frameDt * 3) puff(cx, cy - 4, 'spark');
   pennant(x + 3, y + 6, col);
 }
 // a hulking ogre: grey-green hide, a loincloth in its master's colour, tusks and a great club
@@ -1870,7 +1939,7 @@ function drawRam(u, x, y, col) {
   for (const wx of [-9, 9]) { ell(x + wx, y - 1.5, 3.6, 3.6, '#2e2218'); ell(x + wx, y - 1.5, 1.2, 1.2, '#8a6a40'); }
 }
 let parts = [], decals = [];
-function puff(x, y, kind) { if (parts.length > 500) return; parts.push({ x, y, vx: (rand() - 0.5) * (kind === 'spark' ? 40 : 6), vy: kind === 'smoke' ? -9 - rand() * 6 : kind === 'fire' ? -18 - rand() * 10 : -30 - rand() * 30, life: 0, max: kind === 'smoke' ? 2.6 + rand() : kind === 'fire' ? 0.7 + rand() * 0.4 : 0.5, kind, s: kind === 'smoke' ? 2 + rand() * 2 : 1.5 + rand() * 2 }); }
+function puff(x, y, kind) { if (parts.length > 500) return; parts.push({ x: x + offX, y: y + offY, vx: (rand() - 0.5) * (kind === 'spark' ? 40 : 6), vy: kind === 'smoke' ? -9 - rand() * 6 : kind === 'fire' ? -18 - rand() * 10 : -30 - rand() * 30, life: 0, max: kind === 'smoke' ? 2.6 + rand() : kind === 'fire' ? 0.7 + rand() * 0.4 : 0.5, kind, s: kind === 'smoke' ? 2 + rand() * 2 : 1.5 + rand() * 2 }); }
 function spark(x, y) { for (let i = 0; i < 3; i++) puff(x, y, 'spark'); }
 function decal(kind, x, y, col, type) { decals.push({ kind, x, y, col, type, t: 0 }); if (decals.length > 140) decals.shift(); }
 function updateParts(dt) {
@@ -1911,11 +1980,11 @@ function drawMill(x, y, w, h, col, spin) {
   g.strokeStyle = '#8a7350'; g.lineWidth = 0.8; g.stroke();
   g.fillStyle = '#7d4a2e'; g.beginPath(); g.moveTo(cx - 10, by - 25); g.lineTo(cx, by - 35); g.lineTo(cx + 10, by - 25); g.closePath(); g.fill();
   g.fillStyle = '#3a2414'; g.fillRect(cx - 2.5, by - 7, 5, 7);
-  const a = spin || 0, hx = cx, hy = by - 27;
+  live(() => { const a = spin === undefined ? animT * 0.8 + offX : spin, hx = cx, hy = by - 27;
   for (let k = 0; k < 4; k++) { const ang = a + k * Math.PI / 2, ex = hx + Math.cos(ang) * 20, ey = hy + Math.sin(ang) * 20;
     g.strokeStyle = '#5a3c20'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(hx, hy); g.lineTo(ex, ey); g.stroke();
     const px = -Math.sin(ang) * 4, py = Math.cos(ang) * 4; g.fillStyle = 'rgba(244,234,208,0.92)'; g.beginPath(); g.moveTo(hx + Math.cos(ang) * 6, hy + Math.sin(ang) * 6); g.lineTo(ex, ey); g.lineTo(ex + px, ey + py); g.lineTo(hx + Math.cos(ang) * 6 + px, hy + Math.sin(ang) * 6 + py); g.closePath(); g.fill(); }
-  ell(hx, hy, 2, 2, '#3a2414');
+  ell(hx, hy, 2, 2, '#3a2414'); });
   banner(x + 2, y + h * 0.45, col, 11, 7);
 }
 function drawGranary(x, y, w, h, col) {
@@ -1944,8 +2013,10 @@ const ownerName = o => o === 'n' ? 'Free folk' : o === ME ? 'You' : S.P[o].name;
 /* ================= camera ================= */
 const cv = $('cv'), ctx = cv.getContext('2d'), mini = $('mini'), mctx = mini.getContext('2d'), stage = $('stage');
 let g = ctx, emit = true;
-let cam = { x: 0, y: 0, z: 1 }, vw = 800, vh = 600, dpr = 1;
-function resize() { const r = cv.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); vw = Math.max(200, r.width); vh = Math.max(200, r.height); cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); clampCam(); }
+let cam = { x: 0, y: 0, z: 1 }, vw = 800, vh = 600, dpr = 1, maxDpr = 2, slowT = 0;
+// a computer that can't keep up (under about 22 frames a second for 5 seconds) gets a slightly softer, faster picture
+function easeOff(dt) { slowT = dt > 0.045 ? slowT + dt : Math.max(0, slowT - dt * 2); if (slowT > 5 && dpr > 1) { slowT = 0; maxDpr = Math.max(1, dpr - 0.5); resize(); } }
+function resize() { const r = cv.getBoundingClientRect(); dpr = Math.min(maxDpr, window.devicePixelRatio || 1); vw = Math.max(200, r.width); vh = Math.max(200, r.height); cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); clampCam(); }
 function clampCam() { const minZ = Math.max(vw / W, vh / H); cam.z = clamp(cam.z, minZ, 2.4); cam.x = clamp(cam.x, 0, Math.max(0, W - vw / cam.z)); cam.y = clamp(cam.y, 0, Math.max(0, H - vh / cam.z)); }
 function centerOn(x, y) { cam.x = x - vw / cam.z / 2; cam.y = y - vh / cam.z / 2; clampCam(); }
 const toWorld = (sx, sy) => ({ x: cam.x + sx / cam.z, y: cam.y + sy / cam.z });
@@ -2053,10 +2124,14 @@ function treeArt(t, x, y, r, pine, v) {
 }
 function stumpArt(t, x, y, r) { t.fillStyle = 'rgba(16,24,10,0.25)'; t.beginPath(); t.ellipse(x + 2, y + 2, r * 0.45, r * 0.22, 0, 0, 7); t.fill(); t.fillStyle = '#5a3e24'; t.fillRect(x - r * 0.3, y - 4, r * 0.6, 5); t.fillStyle = '#c9a774'; t.beginPath(); t.ellipse(x, y - 4, r * 0.3, r * 0.13, 0, 0, 7); t.fill(); }
 const visLevel = i => { const w = S.trees[i], c = M.trees[i].cap; return w <= -9999 ? -2 : w <= 0 ? -1 : Math.round(Math.max(0.35, Math.sqrt(w / c)) * 6); };
+function stampTree(tr, v) { // sizes are rounded to half a pace so a few dozen pictures cover the whole forest
+  const r = v === -1 ? tr.r : tr.r * v / 6, q = Math.max(1, Math.round(r * 2) / 2), pine = v === -1 ? 2 : tr.pine, k = pine === 0 && tr.v < 0.5 ? 3 : pine;
+  stamp('t|' + k + '|' + q, tr.x, tr.y, [-q * 1.5 - 2, -q * 2.3 - 6, q * 1.5 + 9, q * 0.6 + 6], cam.z * dpr, () => pine === 2 ? stumpArt(g, 0, 0, q) : treeArt(g, 0, 0, q, tr.pine, tr.v));
+}
 function paintTrees(t, x0, y0, x1, y1) {
   for (let i = 0; i < M.trees.length; i++) {
     const tr = M.trees[i]; if (tr.x + tr.r * 2 < x0 || tr.x - tr.r * 2 > x1 || tr.y + 8 < y0 || tr.y - tr.r * 3 > y1) continue;
-    const v = treeVis[i]; if (v === -2) continue; if (v === -1) { stumpArt(t, tr.x, tr.y, tr.r); continue; }
+    const v = treeVis[i]; if (v === -2) continue; if (t === ctx) { stampTree(tr, v); continue; } if (v === -1) { stumpArt(t, tr.x, tr.y, tr.r); continue; }
     treeArt(t, tr.x, tr.y, tr.r * v / 6, tr.pine, tr.v);
   }
 }
@@ -2126,10 +2201,14 @@ function buildingArt(b, style) {
     case 'den': drawDen(x, y, w, h, c); break;
     case 'market': drawMarket(x, y, w, h, c); break;
     case 'lodge': drawLodge(x, y, w, h, c); break;
-    case 'mill': drawMill(x, y, w, h, c, b.bt >= 1 && style !== 'thumb' ? animT * 0.8 + b.id : 0.4); break;
+    case 'mill': drawMill(x, y, w, h, c, b.bt >= 1 && style !== 'thumb' ? undefined : 0.4); break;
     case 'granary': drawGranary(x, y, w, h, c); break;
     case 'outpost': drawOutpost(x, y, w, h, c); break;
   }
+}
+function drawBuilding(b, style) {
+  const d = B[b.t], hw = d.w / 2 + 26, hh = d.h / 2, col = b.o === 'n' && b.t === 'hall' ? NCOL[S.vil[b.v] && S.vil[b.v].type] : colOf(b.o);
+  stamp(['b', b.t, col, style, b.t === 'farm' ? b.id % 3 : 0].join('|'), b.x, b.y, [-hw, -hh - 50, hw, hh + 14], cam.z * dpr, () => buildingArt({ t: b.t, o: b.o, v: b.v, x: 0, y: 0, id: b.id, bt: 1 }, style));
 }
 function drawConstruction(b) {
   const d = B[b.t], x = b.x - d.w / 2, y = b.y - d.h / 2, w = d.w, h = d.h;
@@ -2154,7 +2233,7 @@ function drawDeco(v) {
   for (const h of villageDeco(v)) {
     if (S.b.some(b => b.v === v.id && b.t !== 'hall' && Math.abs(b.x - h.x) < 50 && Math.abs(b.y - h.y) < 40)) continue;
     if (h.k === 'farm') { g.fillStyle = 'rgba(110,82,48,0.85)'; g.fillRect(h.x - 22, h.y - 12, 44, 26); g.strokeStyle = '#d0ad4c'; g.lineWidth = 2; g.setLineDash([2, 1.5]); for (let yy = h.y - 9; yy < h.y + 12; yy += 5) { g.beginPath(); g.moveTo(h.x - 20, yy); g.lineTo(h.x + 20, yy); g.stroke(); } g.setLineDash([]); }
-    else { softShadow(h.x - 13, h.y - 12, 26, 24); house(h.x - 13, h.y - 12, 26, 24, { wall: h.k, roof: h.k === 'stone' ? 'tile' : 'thatch', win: 1, chimney: true }); }
+    else stamp('deco|' + h.k, h.x, h.y, [-20, -26, 26, 20], cam.z * dpr, () => { softShadow(-13, -12, 26, 24); house(-13, -12, 26, 24, { wall: h.k, roof: h.k === 'stone' ? 'tile' : 'thatch', win: 1, chimney: true }); });
   }
 }
 const UZ = 1.25;
@@ -2192,30 +2271,40 @@ function drawBurning(b) {
     if (Math.random() < 0.05 + dmg * 0.12) puff(fx, fy - hgt, dmg > 0.55 ? 'smoke' : 'smoke');
   }
 }
+// how far each kind of figure reaches from its feet: sideways, up
+const REACH = { ram: [30, 32], ogre: [38, 54], pike: [44, 54], horse: [36, 50], knight: [36, 50], scout: [28, 44], lord: [32, 50] };
+let selSet = new Set();
 function drawUnit(u) {
-  const d = U[u.t], c = colOf(u.o), sl = sel.includes(u.id), x = u.x, y = u.y + 5, mine = u.o === ME;
-  const rr = (d.r + 3) * UZ; if (u.t === 'lord') { g.strokeStyle = '#f0cb4e'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(x, y, rr + 5, (rr + 5) * 0.45, 0, 0, 7); g.stroke(); } g.lineWidth = 2; g.strokeStyle = mine ? 'rgba(170,205,255,0.9)' : c; g.fillStyle = mine ? 'rgba(90,140,230,0.22)' : u.o === 'n' ? 'rgba(120,100,60,0.18)' : 'rgba(200,60,40,0.2)';
-  if (!mine) g.setLineDash([3, 2]); g.beginPath(); g.ellipse(x, y, rr, rr * 0.42, 0, 0, 7); g.fill(); g.stroke(); g.setLineDash([]);
+  const d = U[u.t], c = colOf(u.o), sl = selSet.has(u.id), x = u.x, y = u.y + 5, mine = u.o === ME, rr = (d.r + 3) * UZ;
   if (sl) { g.strokeStyle = '#ffe08a'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(x, y, rr + 3, (rr + 3) * 0.45, 0, 0, 7); g.stroke(); }
-  const fake = { type: u.t === 'scout' ? 'horse' : u.t, f: u.f || 1, walk: u.wk, lunge: u.lg, ph: (u.id * 1.7 + animT * 9) % 6.28 };
+  const badge = u.t !== 'scout' && (mine || u.o !== 'n' || cam.z > 0.8), walk = u.wk > 0, lunge = u.lg > 0, f = u.f || 1;
+  const step = walk ? Math.floor(((u.id * 1.7 + animT * 9) % 6.28) / 6.28 * 8) : 0, [rx, ry] = REACH[u.t] || [32, 46], sc = cam.z * dpr;
+  stamp(['u', u.t, c, mine ? 1 : 0, f, step, walk ? 1 : 0, lunge ? 1 : 0, badge ? 1 : 0].join('|'), x, y, [-rx, -ry, rx, 14], sc, q => paintUnit(u, c, mine, { type: u.t === 'scout' ? 'horse' : u.t, f, walk: walk ? 1 : 0, lunge: lunge ? 1 : 0, ph: (step + 0.5) / 8 * 6.28 }, badge, q));
+  if (u.gar && mine && cam.z > 0.7) { g.fillStyle = '#f0cb4e'; g.beginPath(); g.arc(x - 9 * UZ, y - 4, 2.2, 0, 7); g.fill(); }
+  const mx = RP.uMax(S, u), top = y - (d.mounted ? 38 : u.t === 'ram' ? 27 : u.t === 'ogre' ? 44 : 31) * UZ, v = RP.vetOf(u);
+  if (lordOut(u)) { g.strokeStyle = '#3a2614'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 8, y - 6); g.lineTo(x - 8, y - 58); g.stroke(); banner(x - 7, y - 58, c, 24, 14); }
+  if (u.hp < mx - 0.5 || sl) bar(x, top, d.r * 2.6, u.hp / mx, mine ? '#8fd16a' : '#f0705a');
+  if (v) { g.fillStyle = '#ffe08a'; g.strokeStyle = '#3a2614'; g.lineWidth = 0.8; for (let i = 0; i < v; i++) { const sx = x - (v - 1) * 3.5 + i * 7, sy = top - 6; g.beginPath(); g.moveTo(sx - 3, sy); g.lineTo(sx, sy - 3); g.lineTo(sx + 3, sy); g.lineTo(sx + 3, sy + 1.6); g.lineTo(sx, sy - 1.4); g.lineTo(sx - 3, sy + 1.6); g.closePath(); g.fill(); g.stroke(); } }
+}
+// one soldier with the ring at his feet, dark outline and badge, standing at the origin (q: pixels per map unit)
+function paintUnit(u, c, mine, fake, badge, q) {
+  const d = U[u.t], x = 0, y = 0, rr = (d.r + 3) * UZ, blur = Math.max(1.5, 1.6 * q);
+  if (u.t === 'lord') { g.strokeStyle = '#f0cb4e'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(x, y, rr + 5, (rr + 5) * 0.45, 0, 0, 7); g.stroke(); }
+  g.lineWidth = 2; g.strokeStyle = mine ? 'rgba(170,205,255,0.9)' : c; g.fillStyle = mine ? 'rgba(90,140,230,0.22)' : u.o === 'n' ? 'rgba(120,100,60,0.18)' : 'rgba(200,60,40,0.2)';
+  if (!mine) g.setLineDash([3, 2]); g.beginPath(); g.ellipse(x, y, rr, rr * 0.42, 0, 0, 7); g.fill(); g.stroke(); g.setLineDash([]);
   // drawn 25% larger with a dark outline so troops read clearly against grass and buildings
-  g.save(); g.translate(x, y); g.scale(UZ, UZ); g.translate(-x, -y); g.shadowColor = 'rgba(16,9,3,0.95)'; g.shadowBlur = Math.max(1.5, 1.6 * cam.z * dpr);
+  g.save(); g.scale(UZ, UZ); g.shadowColor = 'rgba(16,9,3,0.95)'; g.shadowBlur = blur;
   if (u.t === 'scout') drawScout(fake, x, y, c);
   else if (d.mounted) drawHorse(fake, x, y, c);
   else if (u.t === 'ram') drawRam(fake, x, y, c);
   else if (u.t === 'ogre') drawOgre(fake, x, y, c);
-  else { g.shadowBlur = 0; ell(x + 1.5, y, 5.5, 2, 'rgba(15,10,4,0.32)'); g.shadowBlur = Math.max(1.5, 1.6 * cam.z * dpr);
-    if (u.t === 'lord' || u.t === 'guard') { fake.type = 'sword'; if (u.t === 'lord') { g.translate(x, y); g.scale(1.3, 1.3); g.translate(-x, -y); } drawSoldier(fake, x, y, c);
+  else { g.shadowBlur = 0; ell(x + 1.5, y, 5.5, 2, 'rgba(15,10,4,0.32)'); g.shadowBlur = blur;
+    if (u.t === 'lord' || u.t === 'guard') { fake.type = 'sword'; if (u.t === 'lord') g.scale(1.3, 1.3); drawSoldier(fake, x, y, c);
       g.shadowBlur = 0; if (u.t === 'lord') { g.fillStyle = '#f0cb4e'; g.strokeStyle = '#6a4a10'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x - 4, y - 21); g.lineTo(x - 4, y - 25); g.lineTo(x - 2, y - 23); g.lineTo(x, y - 26.5); g.lineTo(x + 2, y - 23); g.lineTo(x + 4, y - 25); g.lineTo(x + 4, y - 21); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#7a1f2b'; g.fillRect(x - 6, y - 15, 12, 9); }
       else { g.fillStyle = '#f0cb4e'; g.fillRect(x - 4, y - 17, 8, 1.6); } }
     else { if (u.t === 'militia') fake.type = 'spear'; drawSoldier(fake, x, y, c); } }
   g.restore();
-  if (u.gar && mine && cam.z > 0.7) { g.fillStyle = '#f0cb4e'; g.beginPath(); g.arc(x - 9 * UZ, y - 4, 2.2, 0, 7); g.fill(); }
-  const mx = RP.uMax(S, u), top = y - (d.mounted ? 38 : u.t === 'ram' ? 27 : u.t === 'ogre' ? 44 : 31) * UZ, v = RP.vetOf(u);
-  if (lordOut(u)) { g.strokeStyle = '#3a2614'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 8, y - 6); g.lineTo(x - 8, y - 58); g.stroke(); banner(x - 7, y - 58, c, 24, 14); }
-  if (u.t !== 'scout' && (mine || u.o !== 'n' || cam.z > 0.8)) typeBadge(x + (d.mounted ? 12 : u.t === 'ogre' ? 15 : 9) * UZ, y - (d.mounted ? 14 : 8) * UZ, u.t, c);
-  if (u.hp < mx - 0.5 || sl) bar(x, top, d.r * 2.6, u.hp / mx, mine ? '#8fd16a' : '#f0705a');
-  if (v) { g.fillStyle = '#ffe08a'; g.strokeStyle = '#3a2614'; g.lineWidth = 0.8; for (let i = 0; i < v; i++) { const sx = x - (v - 1) * 3.5 + i * 7, sy = top - 6; g.beginPath(); g.moveTo(sx - 3, sy); g.lineTo(sx, sy - 3); g.lineTo(sx + 3, sy); g.lineTo(sx + 3, sy + 1.6); g.lineTo(sx, sy - 1.4); g.lineTo(sx - 3, sy + 1.6); g.closePath(); g.fill(); g.stroke(); } }
+  if (badge) typeBadge(x + (d.mounted ? 12 : u.t === 'ogre' ? 15 : 9) * UZ, y - (d.mounted ? 14 : 8) * UZ, u.t, c);
 }
 function drawScout(u, x, y, col) {
   const f = u.f || 1, moving = u.walk > 0, ph = u.ph || 0;
@@ -2274,13 +2363,13 @@ function draw(dt) {
   for (const m of memB.values()) if (!seen.has(m.id) && expAt(m.x, m.y) && m.x > x0 && m.x < x1 && m.y > y0 && m.y < y1) list.push({ y: m.y + B[m.t].h / 2, b: m, ghost: true });
   for (const u of S.u) { if (u.x < x0 || u.x > x1 || u.y < y0 || u.y > y1) continue; if (u.o === ME || visAt(u.x, u.y) || lordOut(u)) list.push({ y: u.y, u }); }
   list.sort((a, b) => a.y - b.y);
-  emit = true;
+  emit = true; selSet = new Set(sel);
   for (const it of list) {
     if (it.deco) { drawDeco(it.deco); continue; }
     if (it.u) { drawUnit(it.u); continue; }
     const b = it.b;
     if (it.ghost) ctx.globalAlpha = 0.6;
-    if (b.bt < 1) drawConstruction(b); else buildingArt(b, b.t === 'hall' ? hallStyleOf(b) : 0);
+    if (b.bt < 1) drawConstruction(b); else drawBuilding(b, b.t === 'hall' ? hallStyleOf(b) : 0);
     ctx.globalAlpha = 1;
     if (!it.ghost && b.bt >= 1 && b.hp > 0 && b.hp < b.mx * 0.7) drawBurning(b);
     if (!it.ghost && b.t === 'farm' && b.o === ME && b.bt >= 1 && b.hp > 0) { const m = RP.millOf(S, b); if (m > 1) millGlow(b, m); }
@@ -2374,9 +2463,11 @@ function drawGhost() {
   if (placing.t === 'lumber') { ctx.strokeStyle = 'rgba(165,210,122,0.6)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, 220, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
   setHint(err ? `${B[placing.t].name}: ${err}.` : mvB ? `Click the new spot for your ${B[placing.t].name.toLowerCase()}. Right-click or Esc to cancel.` : `Click to build a ${B[placing.t].name.toLowerCase()}. Right-click or Esc to stop.`);
 }
+let miniBg = null, miniAcc = 0; // the ground is shrunk once per map
 function drawMini() {
   const mw = mini.width, mh = mini.height, sx = mw / W, sy = mh / H;
-  mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.drawImage(terrain, 0, 0, mw, mh); mctx.drawImage(forestCv, 0, 0, mw, mh);
+  if (!miniBg || miniBg.width !== mw || miniBg.height !== mh || miniBg.seed !== S.seed) { miniBg = document.createElement('canvas'); miniBg.width = mw; miniBg.height = mh; miniBg.seed = S.seed; miniBg.getContext('2d').drawImage(terrain, 0, 0, mw, mh); }
+  mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.drawImage(miniBg, 0, 0); mctx.drawImage(forestCv, 0, 0, mw, mh);
   for (const v of S.vil) if (expAt(v.x, v.y) || v.owner === ME) { mctx.fillStyle = colOf(v.owner); mctx.strokeStyle = '#f4e4bc'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(v.x * sx, v.y * sy, v.cap ? 7 : 5, 0, 7); mctx.fill(); mctx.stroke(); }
   for (const b of S.b) if (b.t !== 'hall' && (b.o === ME || visAt(b.x, b.y))) { mctx.fillStyle = colOf(b.o); mctx.fillRect(b.x * sx - 2, b.y * sy - 2, 4, 4); }
   for (const u of S.u) if (u.o === ME || visAt(u.x, u.y) || lordOut(u)) { mctx.fillStyle = u.o === ME ? '#bcd6ff' : colOf(u.o); const z = u.t === 'lord' ? 3.5 : 1.5; mctx.fillRect(u.x * sx - z, u.y * sy - z, z * 2, z * 2); if (u.t === 'lord') { mctx.strokeStyle = '#f0cb4e'; mctx.lineWidth = 1.5; mctx.strokeRect(u.x * sx - z, u.y * sy - z, z * 2, z * 2); } }
@@ -2918,6 +3009,8 @@ async function ensureRoomApi() {
 }
 (async () => { try { await ensureRoomApi(); } catch (e) { roomOk = false; } })();
 const RELAY = () => !!(roomApi && roomApi.relay);
+// Both pages must run exactly the same rules. Raise this number whenever anything inside RP changes.
+const RULES = 2, sameRules = P => !P || P.v === RULES;
 const Net = {
   room: null, role: null, code: null, gid: null, me: null, st: 'idle', F: 0, Fp: 0, seq: 0, out: [], pend: [], peer: null, peerLabel: null, peerSeenAt: 0,
   lobby: null, via: '', uid: Math.random().toString(36).slice(2, 10), err: '', openedAt: 0, lobbyPubAt: 0,
@@ -2961,7 +3054,7 @@ const Net = {
   publish(force) {
     if (!this.room) return;
     const now = performance.now();
-    const g0 = { r: this.role, n: myName, st: this.st, code: this.code, u: this.uid };
+    const g0 = { v: RULES, r: this.role, n: myName, st: this.st, code: this.code, u: this.uid };
     if (this.gid) g0.gid = this.gid;
     if (this.role === 'host' && this.lobbyCfg) g0.cfg = this.lobbyCfg;
     if (S && (this.st === 'play' || this.st === 'sync' || this.st === 'rejoin' || this.st === 'sink')) { g0.tk = S.tick; g0.F = this.F; g0.c = this.out.map(o => [o.e, o.q, o.c]); if (this.myH) g0.h = this.myH; }
@@ -2989,6 +3082,7 @@ const Net = {
     if (P && P.po === this.pi && this.piAt) { const r = now - this.piAt; this.rtt = this.rtt * 0.7 + r * 0.3; this.pi++; this.piAt = 0; this.D = clamp(Math.ceil((this.rtt / 2 + 90) / 100) + 1, 3, 15); }
     if (this.st === 'lobby') { lobbyTick(); this.publish(); return; }
     // somebody came back after a reload and needs the game
+    if (!sameRules(P)) { this.publish(); return; }
     if (P && P.gid === this.gid && (P.st === 'rejoin') && this.st === 'play' && !this.sync) this.startSync();
     if (this.st === 'rejoin' && P && P.gid === this.gid && P.st === 'rejoin' && S && ((P.tk || 0) < S.tick || ((P.tk || 0) === S.tick && this.role === 'host'))) { this.st = 'play'; this.F = S.tick + this.D; }
     if (this.sync) this.feedSync(P);
@@ -3008,7 +3102,7 @@ const Net = {
   run(now, P) {
     const dt = this.last ? now - this.last : 0; this.last = now;
     this.budget = Math.min(this.budget + dt, 1500);
-    const ready = P && P.gid === this.gid && (P.st === 'play') && typeof P.F === 'number';
+    const ready = P && sameRules(P) && P.gid === this.gid && (P.st === 'play') && typeof P.F === 'number';
     let n = 0;
     while (this.budget >= 100 && n < 30 && ready && S.tick < P.F) { this.tick(P); this.budget -= 100; n++; }
     // a slower partner sets the pace: don't pile up time while waiting
@@ -3071,23 +3165,24 @@ async function hostGame() {
   try { await Net.open(code); } catch (e) { modal(`<h2>Could not open the live link</h2><p>${esc(e.code || e.message || e)}</p><div class="foot"><button class="btn" id="mB">Back</button></div>`); $('mB').onclick = showMenu; return; }
   lobbyView();
 }
+const oldCopy = n => `<b>${esc(n)}</b> has a different version of the game open. Both of you: reload the page, then try again.`;
 function lobbyView() {
   const P = Net.peer;
   if (Net.role === 'host') {
     modal(`<h2>Your game code</h2><div class="codebig">${Net.code}</div><ol><li>Send this code to your rival (a text message is fine).</li><li>They open this same page ${RELAY() ? '(the same web address you are on)' : 'in Claude'}, choose <b>Join a game online</b> and type the code.</li><li>When their name shows up below, press Start.</li></ol>
-      <p id="lobbyWho">${P && P.st === 'lobby' ? `<b>${esc(P.n)}</b> has joined and is ready.` : 'Waiting for your rival to join…'}</p>
-      <div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button><button class="btn primary" id="lStart" type="button" ${P && P.st === 'lobby' ? '' : 'disabled'}>Start the war</button></div>
+      <p id="lobbyWho">${P && P.st === 'lobby' ? !sameRules(P) ? oldCopy(P.n) : `<b>${esc(P.n)}</b> has joined and is ready.` : 'Waiting for your rival to join…'}</p>
+      <div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button><button class="btn primary" id="lStart" type="button" ${P && P.st === 'lobby' && sameRules(P) ? '' : 'disabled'}>Start the war</button></div>
       ${RELAY() ? '' : `<p class="dim">If they can't open the page, use the page's Share menu (top right) to invite them by email first.</p>`}<p class="dim" id="lobbyDiag"></p>`);
     $('lStart').onclick = () => startOnline();
   } else {
-    modal(`<h2>Joined game ${Net.code}</h2><p id="lobbyWho">${P ? `Connected to <b>${esc(P.n)}</b>. Waiting for them to start…` : 'Looking for the host… If nothing happens, check the code with them.'}</p><p class="dim" id="lobbyDiag"></p><div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button></div>`);
+    modal(`<h2>Joined game ${Net.code}</h2><p id="lobbyWho">${P && !sameRules(P) ? oldCopy(P.n) : P ? `Connected to <b>${esc(P.n)}</b>. Waiting for them to start…` : 'Looking for the host… If nothing happens, check the code with them.'}</p><p class="dim" id="lobbyDiag"></p><div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button></div>`);
   }
   $('lCancel').onclick = () => { Net.leave(); showMenu(); };
 }
 let lobbyShown = '';
 function lobbyTick() {
-  const P = Net.peer, key = (P ? P.n + P.st + (P.cfg ? P.cfg.gid : '') : '-') + Net.role;
-  if (Net.role === 'guest' && P && P.cfg && P.cfg.gid && (!P.cfg.gp || P.cfg.gp === Net.uid || P.cfg.gp === Net.myLabel())) {
+  const P = Net.peer, key = (P ? P.n + P.st + P.v + (P.cfg ? P.cfg.gid : '') : '-') + Net.role;
+  if (Net.role === 'guest' && P && sameRules(P) && P.cfg && P.cfg.gid && (!P.cfg.gp || P.cfg.gp === Net.uid || P.cfg.gp === Net.myLabel())) {
     const c = P.cfg; Net.gid = c.gid; Net.st = 'play'; Net.F = Net.D; Net.out = []; Net.seq = 0; Net.hashes.clear(); Net.myH = null; Net.budget = 0; Net.last = 0;
     MODE = 'online'; ME = 'p2'; FOE = 'p1';
     LS.set('rp-online-session', { code: Net.code, role: 'guest', gid: c.gid });
@@ -3105,7 +3200,7 @@ function lobbyTick() {
   }
 }
 function startOnline() {
-  const P = Net.peer; if (!P) return;
+  const P = Net.peer; if (!P || !sameRules(P)) return;
   const gid = Math.random().toString(36).slice(2, 8), seed = (Math.random() * 2 ** 31) | 0;
   Net.lobbyCfg = { gid, seed, n1: myName || 'Host', n2: (P.n || 'Rival').slice(0, 24), gp: P.u || Net.peerLabel };
   Net.gid = gid; Net.st = 'play'; Net.F = Net.D; Net.out = []; Net.seq = 0; Net.hashes.clear(); Net.myH = null; Net.budget = 0; Net.last = 0;
@@ -3148,7 +3243,8 @@ function renderNet() {
   if (bar.innerHTML !== html) bar.innerHTML = html;
   if (Net.sync || Net.sink) return;
   const stalled = Net.st === 'play' && Net.stallFrom && performance.now() - Net.stallFrom > 1500;
-  if (Net.st === 'rejoin') showWait(`Waiting for ${esc(S.P[FOE].name)} to come back to game ${esc(Net.code)}…`);
+  if (P && P.gid === Net.gid && !sameRules(P)) showWait(`${oldCopy(S.P[FOE].name)} Then Menu → Rejoin game ${esc(Net.code)}.`);
+  else if (Net.st === 'rejoin') showWait(`Waiting for ${esc(S.P[FOE].name)} to come back to game ${esc(Net.code)}…`);
   else if (stalled && !S.over) showWait(!P || P.gid !== Net.gid ? `${esc(S.P[FOE].name)} has left the game. It carries on when they come back: Menu → Rejoin game ${esc(Net.code)}.` : P.st === 'rejoin' ? 'Your rival is rejoining…' : `Waiting for ${esc(S.P[FOE].name)}… (their page may be in the background)`);
   else hideWait();
 }
@@ -3156,7 +3252,7 @@ function renderNet() {
 /* ================= main loop ================= */
 let lastT = performance.now(), panelT = 0, fogAcc = 0;
 function frame(now) {
-  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; frameDt = dt; animT += dt;
+  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; frameDt = dt; animT += dt; if (S) easeOff(dt);
   try {
     if (MODE === 'online' || Net.room) Net.pump(now); else if (MODE === 'local' && S && !S.over) localPump(dt);
     if (S) {
@@ -3164,7 +3260,7 @@ function frame(now) {
       if (keys.has('a') || keys.has('arrowleft')) cam.x -= sp; if (keys.has('d') || keys.has('arrowright')) cam.x += sp; if (keys.has('w') || keys.has('arrowup')) cam.y -= sp; if (keys.has('s') || keys.has('arrowdown')) cam.y += sp; clampCam();
       fogAcc += dt; if (fogAcc > 0.15) { fogAcc = 0; computeFog(); }
       drainFx();
-      draw(dt); drawMini();
+      draw(dt); miniAcc += dt; if (miniAcc > 0.1) { miniAcc = 0; drawMini(); }
       panelT += dt;
       if (panelT > 0.25 || panelsDirty) { panelT = 0; panelsDirty = false; renderTop(); renderTray(); renderInfo(); renderRealm(); renderLog(); renderChat(); checkAlarm(); checkEnd(); }
       if (jumpInfo) { jumpInfo = false; const el = $('info'), sd = el.closest('.side'); if (sd && sd.scrollHeight > sd.clientHeight) { const r = el.getBoundingClientRect(), sr = sd.getBoundingClientRect(); if (r.top < sr.top || r.top > sr.top + 40) sd.scrollTo({ top: sd.scrollTop + r.top - sr.top - 6, behavior: 'smooth' }); } else el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
