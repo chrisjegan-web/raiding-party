@@ -226,6 +226,12 @@ body.watching .stage { box-shadow: inset 0 0 0 3px rgba(240, 140, 116, 0.55); }
 .modal.warmap canvas { width: 100%; height: auto; border: 1px solid #6b4f25; border-radius: 4px; cursor: crosshair; display: block; }
 
 /* online additions */
+.events { position: absolute; left: 16px; top: 58px; z-index: 2; display: grid; gap: 5px; justify-items: start; max-width: calc(100% - 90px); }
+.events:empty { display: none; }
+.events button { display: flex; align-items: center; gap: 8px; font: 14px var(--body); color: var(--cream); background: rgba(26, 17, 9, 0.88); border: 1px solid #c9a24c; border-radius: 6px; padding: 4px 10px; cursor: pointer; text-align: left; }
+.events button:hover { background: rgba(60, 40, 15, 0.92); } .events button:disabled { cursor: default; border-color: #a9c4dc; }
+.events b { font-family: var(--fell); font-weight: 400; font-size: 15px; } .events .num { color: var(--cream-dim); }
+.events .mine { color: var(--good-l); } .events .foe { color: var(--bad-l); }
 .clock { font-family: var(--fell); color: var(--cream-dim); font-size: 14px; }
 .netbar { position: absolute; left: 16px; top: 16px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; max-width: calc(100% - 90px);
   background: rgba(26, 17, 9, 0.86); border: 1px solid var(--gilt-dim); border-radius: 6px; padding: 5px 10px; font-size: 13.5px; color: var(--cream); }
@@ -363,6 +369,7 @@ body.watching .stage { box-shadow: inset 0 0 0 3px rgba(240, 140, 116, 0.55); }
   <div class="stage frame" id="stage">
     <canvas id="cv"></canvas>
     <div class="netbar" id="netbar" hidden></div>
+    <div class="events" id="events"></div>
     <button class="alarm" id="alarm" type="button" hidden></button>
     <div class="choicebox parch" id="choice" hidden></div>
     <div class="toasts" id="toasts"></div>
@@ -386,6 +393,7 @@ body.watching .stage { box-shadow: inset 0 0 0 3px rgba(240, 140, 116, 0.55); }
         <li>To take a village, knock its hall down, or kill every defender and stand your troops in it for 25 seconds (a bar shows progress; any defender who turns up pauses it). Either way you then choose: capture it (it pays you every minute and gives you land) or pillage it (grab its stores now). Every village can be taken back the same way.</li>
         <li>A captured village needs a <b>garrison</b>: select soldiers and click its hall (up to 10). Without one it pays only half its tribute. Garrisoned soldiers fight 30% harder near the hall, and the hall can raise spearmen as levies who stay to guard it. The bigger your army, the more each soldier costs to keep.</li>
         <li>From Stronghold rank an <b>Ogre den</b> keeps up to 3 <b>ogres</b>. Each is slow but has ten times a spearman's health, crushes foot soldiers and archers, and batters buildings twice as hard as other troops. Horsemen and knights are their bane: they do two and a half times their damage to an ogre, so a few riders bring one down fast.</li>
+        <li>Every few minutes there is a <b>surprise event</b>, shown at the top left of the map and as a gold marker (click the notice to look there). A <b>bandit camp</b> guards treasure, a <b>merchant caravan</b> crosses the country, and a <b>harsh winter</b> halves what farms give, slows everyone's march and strands grain wagons in the snow. To take a prize, beat its guards, then keep soldiers beside it for 8 seconds. If your rival's men are there too, nobody gets it until one side is driven off.</li>
         <li>When enemies reach your capital, villagers take up arms as militia, and the hall shoots harder at higher ranks.</li>
         <li>Each realm has a <b>Lord</b> (three times a swordsman's strength). While he is home he shelters in his hall, and you can see him on the ramparts when it is attacked. Once the hall is beaten below half he comes out to fight with up to 8 <b>household guards</b> (each a little stronger than a spearman). When the attack is seen off they all go back, and he is safe again once the hall mends above half. Fallen household guards are replaced one every 30 seconds of peace. You can click him and lead him out to fight, but outside your own land he flies his banner and your rival can see him through the fog. Kill your rival's lord and you win at once. At Castle rank, with Weapons and Armour fully researched, your capital can train up to 8 <b>King's guard</b> (twice a swordsman) who ride wherever he goes. Each one takes the place of a household guard.</li>
         <li>You can also win by burning your rival's capital (rams help a lot), or by holding every village but one for 3 minutes. If neither happens by 80 minutes, the stronger realm wins.</li><li>Online, both of you play at once. The Pause button pauses for both of you.</li>
@@ -734,7 +742,7 @@ function dmgMult(S, u) {
 }
 const uMax = (S, u) => U[u.t].hp * hpMult(S, u);
 const uRange = (S, u) => U[u.t].range + (u.o !== 'n' && U[u.t].ranged && S.P[u.o].tech.fletch ? 25 : 0);
-function uSpeed(S, u) { let s = U[u.t].speed * (u.lv > 1 ? 1 + 0.15 * (u.lv - 1) : 1); if (u.t === 'scout' && u.o !== 'n' && S.P[u.o].tech.scouting) s *= 1.2; return s; }
+function uSpeed(S, u) { let s = U[u.t].speed * (u.lv > 1 ? 1 + 0.15 * (u.lv - 1) : 1); if (u.t === 'scout' && u.o !== 'n' && S.P[u.o].tech.scouting) s *= 1.2; return snowing(S) ? s * SNOW_MARCH : s; }
 function sightOf(S, u) { let s = U[u.t].sight * (u.lv > 1 ? 1 + 0.15 * (u.lv - 1) : 1); if (u.o !== 'n' && S.P[u.o].tech.scouting) s = u.t === 'scout' ? s * 1.4 : s + 20; return s; }
 function bMax(S, b) {
   let base = b.t === 'hall' ? hallMax(S, b) : B[b.t].hp * (1 + 0.25 * ((b.lv || 1) - 1));
@@ -813,7 +821,7 @@ function incomeOf(S, pid) { // per minute, for the UI and the bots
     const d = B[b.t];
     if (b.t === 'hall') { const v = S.vil[b.v]; if (v.cap) { out.gold += 4 + S.P[pid].vil * 0.12; out.food += 8; } else if (!v.pend) { const f = tributeOf(S, v); for (const k in VTYPES[v.type].inc) out[k] += VTYPES[v.type].inc[k] * f; } continue; }
     if (!d.prod) continue;
-    for (const k in d.prod) { let r = d.prod[k] * lvMul(b) * staff * (b.t === 'farm' ? millOf(S, b) : 1); if (b.t === 'lumber') r *= b.tf === undefined ? 1 : b.tf; out[k] += r; }
+    for (const k in d.prod) { let r = d.prod[k] * lvMul(b) * staff * (b.t === 'farm' ? millOf(S, b) * (snowing(S) ? SNOW_FARM : 1) : 1); if (b.t === 'lumber') r *= b.tf === undefined ? 1 : b.tf; out[k] += r; }
   }
   out.food -= upkeepOf(S, pid);
   return out;
@@ -1153,6 +1161,115 @@ function orderGroup(S, us, k, x, y) {
   });
 }
 
+/* ================= surprise events =================
+   Every few minutes something turns up that both sides hear about at once: a bandit camp guarding treasure, a merchant
+   caravan crossing the country, or a harsh winter with grain wagons stuck in the snow. The prize always lies about as far
+   from one capital as from the other. Beat whoever guards it, then stand soldiers beside it for a few seconds.
+   S.ev = { n: how many so far, bag: kinds still to come, next: when, live: [prizes on the map], snow: [from, until] or null }.
+   Times are played ticks, so a pause doesn't use them up. */
+const EV_R = 110, EV_HOLD = 8, EV_NAME = { camp: 'Bandit camp', caravan: 'Merchant caravan', grain: 'Stranded grain wagons' };
+const EV_LOOT = { camp: { wood: 100, iron: 40, gold: 60 }, caravan: { food: 80, iron: 50, gold: 90 }, grain: { food: 220 } };
+const EV_MIX = { camp: ['spear', 'spear', 'archer', 'sword'], caravan: ['spear', 'archer', 'sword', 'horse'] };
+const SNOW_FARM = 0.5, SNOW_MARCH = 0.85;
+const snowing = S => !!(S.ev && S.ev.snow && playedT(S) >= S.ev.snow[0] && playedT(S) < S.ev.snow[1]);
+const evGuards = (S, e) => S.u.filter(u => u.ev === e.id && u.hp > 0);
+// the first comes after 4 minutes and then about every 6; a shorter war gets them sooner and closer together
+const evFirst = S => clamp(S.limit / 20, 2 * MIN, 4 * MIN), evGap = S => clamp(S.limit / 13, 3 * MIN, 6 * MIN);
+// how long men from (x, y) take to walk home, in cells of open ground; -1 if there is no way
+function walkHome(S, home, x, y) {
+  const water = mapOf(S).water, [hx, hy] = drySpot(S, home.x, home.y), g = cellOf(hx, hy), next = flowTo(S, g); let c = cellOf(x, y), n = 0;
+  if (next[c] < 0) return -1;
+  for (let k = 0; c !== g && k < GW * GH; k++) { const m = next[c]; n += (m % GW !== c % GW && Math.floor(m / GW) !== Math.floor(c / GW) ? 1.4142 : 1) * (water[c] === 2 ? 1.8 : 1); c = m; }
+  return n;
+}
+// spots no closer to one capital than the other, on dry ground, clear of villages, anyone's land and other prizes
+function fairSpots(S, r, want, enough = 1) {
+  const M = mapOf(S), homes = PIDS.map(p => S.vil.find(v => v.cap === p)), land = PIDS.map(p => landOf(S, p));
+  let best = [];
+  for (const slack of [0.06, 0.12, 0.2]) {
+    const out = [];
+    for (let k = 0; k < 500 && out.length < want; k++) {
+      const x = Math.round(140 + r() * (W - 280)), y = Math.round(140 + r() * (H - 280)); if (M.wet(x, y, 40) || S.ev.live.some(e => d2(e.x, e.y, x, y) < 400 * 400)) continue;
+      if (S.vil.some(v => d2(v.x, v.y, x, y) < 300 * 300) || land.some(l => l.some(([a, b, c]) => d2(a, b, x, y) < (c + 60) * (c + 60)))) continue;
+      const a = walkHome(S, homes[0], x, y), b = walkHome(S, homes[1], x, y); if (a < 0 || b < 0 || Math.abs(a - b) > slack * (a + b)) continue;
+      out.push([x, y]);
+    }
+    if (out.length > best.length) best = out; if (best.length >= enough) break;
+  }
+  return best;
+}
+function addPrize(S, k, x, y, mins, r) {
+  const now = playedT(S), min = now / MIN * (S.pace || 1), m = 1 + Math.min(2, min / 15), loot = {}; for (const q in EV_LOOT[k]) loot[q] = Math.round(EV_LOOT[k][q] * m / 5) * 5;
+  const e = { id: ++S.ev.n, k, x, y, until: now + Math.round(mins * MIN), by: '', p: 0, clash: 0, loot }; S.ev.live.push(e);
+  const mix = EV_MIX[k]; if (!mix) return e;
+  const n = Math.min(12, (k === 'camp' ? 5 : 4) + Math.floor(min / 5)), M = mapOf(S), hm = 1 + Math.min(0.3, min / 60);
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 6.283 + 0.4, dx = Math.round(Math.cos(a) * 52), dy = Math.round(Math.sin(a) * 40), dry = !M.wet(x + dx, y + dy, 0);
+    const u = addU(S, mix[Math.floor(r() * mix.length)], 'n', dry ? x + dx : x, dry ? y + dy : y);
+    u.ev = e.id; u.dx = dx; u.dy = dy; u.ord = { k: 'post', x: u.x, y: u.y }; u.hm = u.dm = hm; u.hp = uMax(S, u);
+  }
+  return e;
+}
+function startEvent(S) { // false if this map has nowhere fair to put it
+  const E = S.ev, r = makeRng(S.seed ^ Math.imul(E.n + 1, 0x2545f491)), now = playedT(S);
+  if (!E.bag.length) { // each kind once before any comes round again, and never a winter first of all
+    E.bag = ['camp', 'caravan', 'winter']; for (let i = 2; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [E.bag[i], E.bag[j]] = [E.bag[j], E.bag[i]]; }
+    if (!E.n && E.bag[0] === 'winter') E.bag.push(E.bag.shift());
+  }
+  const k = E.bag.shift(), spots = fairSpots(S, r, k === 'caravan' ? 12 : 1, k === 'caravan' ? 5 : 1);
+  if (k === 'winter') {
+    const from = now + 45 * TPS, len = Math.round(clamp(S.limit / 25, 2 * MIN, 3 * MIN)); E.snow = [from, from + len];
+    logA(S, 'all', 'A hard frost is coming. In 45 seconds winter sets in: farms will give half as much and everyone will march slower. Fill your stores!', 'warn'); note(S, 'winter', '', len);
+    if (spots.length) { addPrize(S, 'grain', spots[0][0], spots[0][1], 0.75 + len / MIN, r); logA(S, 'all', 'Wagons full of grain are stuck in the snow with nobody guarding them. First to hold them eats.', 'warn'); }
+    return true;
+  }
+  if (!spots.length) return false;
+  if (k === 'camp') { addPrize(S, 'camp', spots[0][0], spots[0][1], 6, r); logA(S, 'all', 'Bandits have made camp between the two realms, with a chest of stolen treasure. Drive them out and it is yours.', 'warn'); return true; }
+  // a caravan: a road of a fair length that favours neither side along the way
+  const homes = PIDS.map(p => S.vil.find(v => v.cap === p)); let a = spots[0], path = null, bs = 1e9;
+  for (const p of spots) for (const q of spots) {
+    if (p === q || d2(p[0], p[1], q[0], q[1]) < 500 * 500) continue;
+    const w = findPath(S, p[0], p[1], q[0], q[1]); let worst = 0, len = 0, px = p[0], py = p[1];
+    for (const [x, y] of w) { len += dist(px, py, x, y); for (const f of [0.5, 1]) { const m = walkHome(S, homes[0], px + (x - px) * f, py + (y - py) * f), n = walkHome(S, homes[1], px + (x - px) * f, py + (y - py) * f); worst = Math.max(worst, m < 0 || n < 0 ? 1 : Math.abs(m - n) / (m + n)); } px = x; py = y; }
+    const sc = worst + Math.abs(len - 1300) / 5000; if (sc < bs) { bs = sc; a = p; path = w; }
+  }
+  const e = addPrize(S, 'caravan', a[0], a[1], 7, r); if (path) { e.path = path; e.i = 0; e.go = now + 30 * TPS; }
+  logA(S, 'all', 'A merchant caravan loaded with goods is about to cross the country. Beat its guards and the goods are yours.', 'warn'); return true;
+}
+function endPrize(S, e, by) {
+  S.ev.live = S.ev.live.filter(o => o !== e);
+  for (const u of evGuards(S, e)) { u.hp = 0; u.home = 1; }
+  if (!by) { logA(S, 'all', { camp: 'The bandits have packed up and slipped away with their treasure.', caravan: 'The merchant caravan has left the country safely.', grain: 'The thaw has freed the grain wagons and they are gone.' }[e.k], ''); return; }
+  const P = S.P[by]; refund(P, e.loot); P.stats.loot += Object.values(e.loot).reduce((a, c) => a + c, 0); note(S, 'prize', by, e.k, Math.round(e.x), Math.round(e.y));
+  logA(S, 'all', `${P.name} has seized the ${{ camp: "bandits' treasure", caravan: 'merchant caravan', grain: 'grain wagons' }[e.k]}: ${costText(e.loot)}.`, by);
+}
+function eventsStep(S) { // once a second
+  const now = playedT(S), E = S.ev || (S.ev = { n: 0, bag: [], next: Math.max(evFirst(S), now + MIN), live: [], snow: null }); // (older saves have none yet)
+  if (now >= E.next) { const r = makeRng(S.seed ^ Math.imul(E.n + 7, 0x9e3779b1)); E.next = startEvent(S) ? Math.round(now + evGap(S) * (0.85 + r() * 0.3)) : now + MIN; }
+  if (E.snow) { if (now >= E.snow[0] && !E.snow[2]) { E.snow[2] = 1; logA(S, 'all', 'Winter has set in. Farms give half as much and everyone marches slower.', 'warn'); } if (now >= E.snow[1]) { E.snow = null; logA(S, 'all', 'The snow is melting. Farms and roads are back to normal.', 'good'); } }
+  for (const e of E.live.slice()) {
+    const guards = evGuards(S, e).length; let by = '', mixed = false;
+    unitsNear(S, e.x, e.y, EV_R, u => { if (u.hp <= 0 || u.o === 'n' || u.t === 'scout' || d2(u.x, u.y, e.x, e.y) > EV_R * EV_R) return; if (by && by !== u.o) mixed = true; by = u.o; });
+    e.clash = mixed ? 1 : 0; // while both sides have men beside it, neither gets any closer to having it
+    if (by && !guards && !mixed) { if (e.by !== by) { e.by = by; e.p = 0; } e.p = Math.min(1, e.p + 1 / EV_HOLD); if (e.p >= 1) { endPrize(S, e, by); continue; } }
+    else if (!by && e.p > 0) e.p = Math.max(0, e.p - 1 / EV_HOLD);
+    if (now >= e.until && !by) endPrize(S, e, '');
+  }
+}
+// a caravan rolls on while it has guards and none of the players' soldiers are close
+function caravanStep(S) {
+  for (const e of S.ev.live.slice()) {
+    if (!e.path || playedT(S) < e.go) continue;
+    const guards = evGuards(S, e); let stop = !guards.length;
+    if (!stop) unitsNear(S, e.x, e.y, 200, u => { if (u.o !== 'n' && u.hp > 0 && u.t !== 'scout' && d2(u.x, u.y, e.x, e.y) < 200 * 200) { stop = true; return false; } });
+    e.mv = stop ? 0 : 1; if (stop) continue;
+    if (e.i >= e.path.length) { endPrize(S, e, ''); continue; }
+    const [tx, ty] = e.path[e.i], dd = dist(e.x, e.y, tx, ty), s = 13 * DT * (snowing(S) ? SNOW_MARCH : 1);
+    if (dd <= s) { e.x = tx; e.y = ty; e.i++; } else { e.f = tx < e.x ? -1 : 1; e.x += (tx - e.x) / dd * s; e.y += (ty - e.y) / dd * s; }
+    for (const u of guards) { const x = clamp(e.x + u.dx, 10, W - 10), y = clamp(e.y + u.dy, 10, H - 10), dry = mapOf(S).water[cellOf(x, y)] !== 1; u.ord.x = dry ? x : e.x; u.ord.y = dry ? y : e.y; }
+  }
+}
+
 /* ================= simulation step ================= */
 function step(S) {
   const C = cache(S);
@@ -1161,6 +1278,9 @@ function step(S) {
   const M = C.M, t = S.tick;
   buildGrid(S);
   recOf(S); if (playedT(S) % REC_EVERY === 0) sampleWar(S);
+  // --- surprise events
+  if (t % TPS === 1) eventsStep(S);
+  if (S.ev) caravanStep(S);
   // --- economy, once a second, staggered per player
   for (const pid of PIDS) {
     const P = S.P[pid];
@@ -1290,7 +1410,7 @@ function economy(S, pid) {
       if (S.trees[b.tree] <= 0) S.trees[b.tree] = -(200 + Math.floor(rnd(S) * 200));
       continue;
     }
-    for (const k in d.prod) P.res[k] += d.prod[k] * lvMul(b) * staff * (b.t === 'farm' ? millOf(S, b) : 1) / 60;
+    for (const k in d.prod) P.res[k] += d.prod[k] * lvMul(b) * staff * (b.t === 'farm' ? millOf(S, b) * (snowing(S) ? SNOW_FARM : 1) : 1) / 60;
   }
   // trees regrow (a slice each second keeps it cheap)
   if (pid === 'p1') { const n = M.trees.length, from = (S.tick / TPS * 97) % n | 0; for (let k = 0; k < 120; k++) { const i = (from + k) % n, w = S.trees[i]; if (w <= -9999) continue; if (w <= 0) { S.trees[i] = w + 1; if (S.trees[i] > 0) S.trees[i] = M.trees[i].cap * 0.15; } else if (w < M.trees[i].cap) S.trees[i] = Math.min(M.trees[i].cap, w + M.trees[i].cap / 300 * (n / 120)); } }
@@ -1486,6 +1606,7 @@ function hash(S) {
   let h = 0x811c9dc5 | 0;
   const mix = v => { h ^= v | 0; h = Math.imul(h, 16777619); };
   mix(S.tick); mix(S.nextId); mix(S.rng);
+  if (S.ev) { mix(S.ev.n); mix(S.ev.next); for (const e of S.ev.live) { mix(Math.round(e.x * 8)); mix(Math.round(e.y * 8)); mix(Math.round(e.p * 64)); } }
   for (const v of S.vil) { if (v.wall) { mix(v.wall.lv); mix(Math.round(v.wall.hp)); } if (v.owall) mix(Math.round(v.owall.hp)); }
   for (const u of S.u) { mix(u.id); mix(Math.round(u.x * 8)); mix(Math.round(u.y * 8)); mix(Math.round(u.hp * 8)); }
   for (const b of S.b) { mix(b.id); mix(Math.round(b.hp * 8)); mix(b.q.length); }
@@ -1498,7 +1619,7 @@ function deserialize(s) { const S = JSON.parse(s); cache(S); const C = S._c; C.b
   for (const pid of PIDS) { const P = S.P[pid]; if (P.res_k) { const b = smithsOf(S, pid)[0]; if (b) { b.rk = P.res_k; b.rt = P.res_t; } } delete P.res_k; delete P.res_t; }
   return S; }
 
-return { REC_EVERY, playedT, recOf, battlesOf, smithsOf, smithOn, lvMul, keepBox, inKeep, OWALL, garSpot, garCount, tributeOf, GAR_MAX, sheltered, siegeAt, guardBlock, GUARD_MAX, ogreBlock, OGRE_MAX, capBlock, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
+return { EV_NAME, EV_R, EV_HOLD, SNOW_FARM, SNOW_MARCH, snowing, evGuards, fairSpots, walkHome, REC_EVERY, playedT, recOf, battlesOf, smithsOf, smithOn, lvMul, keepBox, inKeep, OWALL, garSpot, garCount, tributeOf, GAR_MAX, sheltered, siegeAt, guardBlock, GUARD_MAX, ogreBlock, OGRE_MAX, capBlock, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
   genMap, newState, step, apply, hash, serialize, deserialize, cache, mapOf, other, fmtT, costText, dist, d2, clamp, cellOf,
   placeError, canPay, upgCost, moveCost, MOVE_FROM, rankBlock, housingOf, soldiersOf, workersOf, staffOf, incomeOf, upkeepOf, inTerr, terrOf, uMax, sightOf, uRange, power, vetOf, targetable, isB, radOf, findPath, rnd, makeRng };
 })();
@@ -1660,6 +1781,24 @@ function think(S, pid, issue) {
   }
   // levies: spare food buys spearmen at the villages that still lack a full garrison
   if (res.food > 260 && res.wood > 60) for (const v of S.vil) if (v.owner === pid && !v.cap && !v.pend && R.garCount(S, v) < 3) { const h = S.b.find(b => b.id === v.hall); if (h && h.bt >= 1 && !h.q.length) { issue({ k: 'train', id: h.id, u: 'spear', n: 1 }); break; } }
+  // surprise events: march on a prize when strong enough to win it, then stand by it until it is taken. Each gets one
+  // try of about 100 seconds, and none while an attack is under way, so that prizes never hold up the war itself.
+  const at = S.vil[mem.tgt], busy = at && at.owner !== pid && army.some(u => R.d2(u.x, u.y, at.x, at.y) < 380 * 380);
+  if (S.ev && !busy && S.tick >= (mem.coolT || 0)) {
+    let best = null, bd = 1e12;
+    for (const e of S.ev.live) {
+      if (mem.ev && e.id <= mem.ev[0] && (e.id < mem.ev[0] || S.tick > mem.ev[1])) continue;
+      const def = R.evGuards(S, e).reduce((a, u) => a + R.power(S, u), 0), rival = powNear(e.x, e.y, 350, foe), d = R.d2(e.x, e.y, cap.x, cap.y);
+      if (army.length >= 4 && myPow > Math.max(def * st.attackAt, rival * 1.1) + 1 && d < bd) { bd = d; best = e; }
+    }
+    if (best) {
+      const e = best; if (!mem.ev || mem.ev[0] !== e.id) mem.ev = [e.id, S.tick + 100 * TPS];
+      const guarded = R.evGuards(S, e).length > 0, there = u => R.d2(u.x, u.y, e.x, e.y) < 80 * 80;
+      const ids = army.filter(u => u.t !== 'ram' && !u.tg && !(u.ord && u.ord.k === 'amove' && R.d2(u.ord.x, u.ord.y, e.x, e.y) < 110 * 110) && (guarded || !there(u))).map(u => u.id);
+      if (ids.length) issue({ k: 'amove', ids, x: e.x, y: e.y });
+      mem.tgt = -1; return;
+    }
+  }
   if (mins < st.earliest || S.tick < (mem.coolT || 0)) return;
   // retreat: an army that is losing a fight comes home and waits to grow
   if (army.length) {
@@ -2683,7 +2822,7 @@ function draw(dt) {
   }
   for (const v of S.vil) if ((v.wall || v.owall) && (v.owner === ME || expAt(v.x, v.y))) { if (v.owall) drawWall(v, v.owall, true); if (v.wall) drawKeep(v); }
   updateTrees(); paintTrees(ctx, cam.x - 60, cam.y - 20, cam.x + vw / cam.z + 60, cam.y + vh / cam.z + 120);
-  drawDecals();
+  drawSnowGround(dt); drawDecals();
   // gather drawables in view
   const x0 = cam.x - 80, y0 = cam.y - 80, x1 = cam.x + vw / cam.z + 80, y1 = cam.y + vh / cam.z + 120;
   const list = [];
@@ -2692,10 +2831,12 @@ function draw(dt) {
   for (const b of S.b) { if (b.x < x0 || b.x > x1 || b.y < y0 || b.y > y1) continue; if (b.o === ME || visAt(b.x, b.y)) { list.push({ y: b.y + B[b.t].h / 2, b }); seen.add(b.id); } }
   for (const m of memB.values()) if (!seen.has(m.id) && expAt(m.x, m.y) && m.x > x0 && m.x < x1 && m.y > y0 && m.y < y1) list.push({ y: m.y + B[m.t].h / 2, b: m, ghost: true });
   for (const u of S.u) { if (u.x < x0 || u.x > x1 || u.y < y0 || u.y > y1) continue; if (u.o === ME || visAt(u.x, u.y) || lordOut(u)) { const q = rampartOf(u); list.push(q ? { y: q.base, u, q } : { y: u.y, u }); } }
+  for (const e of evLive()) if (e.x > x0 && e.x < x1 && e.y > y0 && e.y < y1 && visAt(e.x, e.y)) list.push({ y: e.y, ev: e });
   list.sort((a, b) => a.y - b.y);
   emit = true; selSet = new Set(sel);
   for (const it of list) {
     if (it.deco) { drawDeco(it.deco); continue; }
+    if (it.ev) { drawPrize(it.ev); continue; }
     if (it.u) { if (it.q) drawOnRampart(it.u, it.q); else drawUnit(it.u); continue; }
     const b = it.b;
     if (it.ghost) ctx.globalAlpha = 0.6;
@@ -2709,12 +2850,97 @@ function draw(dt) {
   if (marker && marker.t > 0) { marker.t -= dt; ctx.strokeStyle = marker.c; ctx.lineWidth = 2; const k = 1 - marker.t / 0.8; ctx.beginPath(); ctx.ellipse(marker.x, marker.y, 6 + k * 14, (6 + k * 14) * 0.45, 0, 0, 7); ctx.stroke(); }
   // fog on top
   ctx.imageSmoothingEnabled = true; ctx.drawImage(fogCv, 0, 0, W, H);
-  drawFlags();
+  drawPrizeMarks(); drawFlags();
   if (placing) drawGhost();
   else if (selB) { const sb = S.b.find(o => o.id === selB); if (sb && sb.t === 'mill' && sb.o === ME) millReach(sb.x, sb.y, false); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawSnowfall(dt);
   if (ptr.mode === 'box' && ptr.moved) { const x = Math.min(ptr.sx, ptr.cx), y = Math.min(ptr.sy, ptr.cy), w = Math.abs(ptr.cx - ptr.sx), h = Math.abs(ptr.cy - ptr.sy); ctx.fillStyle = 'rgba(255,224,138,0.12)'; ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 1.5; ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); }
 }
+/* ================= surprise events: how they look ================= */
+let snowK = 0, flakes = null; // snowK: how white the ground is, 0 to 1
+const noMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const evLive = () => S.ev && !S.over ? S.ev.live : [];
+function wagon(x, y, f, load) { // an ox-cart with a canvas hood, or open and heaped with sacks
+  g.save(); g.translate(x, y); g.scale(f, 1);
+  if (!flat) ell(4, 0, 19, 5, 'rgba(18,12,4,0.32)');
+  g.strokeStyle = '#4c3018'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(13, -7); g.lineTo(24, -6); g.stroke();
+  wallFace(-16, -13, 30, 8, 'wood'); g.fillStyle = '#4c3018'; g.fillRect(-17, -14, 32, 1.6);
+  if (load === 'sacks') { for (const [a, b, r] of [[-11, -16, 4.6], [-3, -16.5, 5], [6, -16, 4.6], [-7, -21, 4.4], [2, -21.5, 4.6]]) { ell(a, b, r, r * 0.86, '#7d6238'); ell(a - 0.6, b - 0.7, r * 0.86, r * 0.7, '#cdb077'); g.fillStyle = '#7d6238'; g.fillRect(a - 0.9, b - r - 0.6, 1.8, 2); } for (const a of [-12, -4, 5]) ell(a, -20 - (a === -4 ? 5 : 0), 4, 1.5, 'rgba(244,248,255,0.92)'); }
+  else { const gr = g.createLinearGradient(-14, 0, 13, 0); gr.addColorStop(0, '#f4ead0'); gr.addColorStop(0.6, '#dccba2'); gr.addColorStop(1, '#a8946a'); g.fillStyle = gr; g.beginPath(); g.moveTo(-16, -13); g.quadraticCurveTo(-18, -30, -9, -31); g.lineTo(7, -31); g.quadraticCurveTo(16, -30, 14, -13); g.closePath(); g.fill(); g.strokeStyle = 'rgba(80,56,28,0.55)'; g.lineWidth = 0.9; for (const a of [-9, -1, 7]) { g.beginPath(); g.moveTo(a, -13); g.quadraticCurveTo(a - 1.5, -28, a, -31); g.stroke(); } g.fillStyle = load; g.fillRect(-15.6, -18, 29.6, 2.6); g.fillStyle = '#2b1c10'; g.beginPath(); g.ellipse(13, -20, 2.2, 7, 0.1, 0, 7); g.fill(); }
+  for (const a of [-9, 8]) { ell(a, -4, 5.6, 5.6, '#2e2218'); ell(a, -4, 4.2, 4.2, '#8a6a40'); g.strokeStyle = '#2e2218'; g.lineWidth = 1; g.beginPath(); for (let k = 0; k < 3; k++) { const q = k * 1.047 + 0.3; g.moveTo(a - Math.cos(q) * 4.6, -4 - Math.sin(q) * 4.6); g.lineTo(a + Math.cos(q) * 4.6, -4 + Math.sin(q) * 4.6); } g.stroke(); ell(a, -4, 1.3, 1.3, '#2e2218'); }
+  g.restore();
+}
+function tent(x, y, w, h, c) {
+  g.fillStyle = shade(c, 0.62); g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + w * 0.62, y - 3); g.lineTo(x + w * 0.3, y + 1); g.closePath(); g.fill();
+  const gr = g.createLinearGradient(x - w / 2, 0, x + w * 0.3, 0); gr.addColorStop(0, shade(c, 1.2)); gr.addColorStop(1, shade(c, 0.85)); g.fillStyle = gr; g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + w * 0.3, y + 1); g.lineTo(x - w / 2, y); g.closePath(); g.fill();
+  g.fillStyle = '#1f140a'; g.beginPath(); g.moveTo(x - 1, y - h * 0.72); g.lineTo(x + w * 0.1, y + 1); g.lineTo(x - w * 0.2, y + 0.4); g.closePath(); g.fill();
+  g.strokeStyle = '#3f2a16'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x - 1.6, y - h - 4); g.lineTo(x + 1, y - h + 2); g.moveTo(x + 1.6, y - h - 4); g.lineTo(x - 1, y - h + 2); g.stroke();
+}
+function chest(x, y) {
+  g.fillStyle = '#5a3818'; g.fillRect(x - 8, y - 8, 16, 8); g.fillStyle = '#7a4f24'; g.fillRect(x - 8, y - 8, 16, 2.4);
+  g.fillStyle = '#4a2c12'; g.beginPath(); g.moveTo(x - 8, y - 9); g.lineTo(x - 9, y - 15); g.quadraticCurveTo(x, y - 19, x + 9, y - 15); g.lineTo(x + 8, y - 9); g.closePath(); g.fill();
+  for (const [a, b] of [[-5, -9.4], [-1.6, -10.4], [2, -9.8], [5.2, -9.2], [0.4, -8.8]]) { ell(x + a, y + b, 2.3, 1.7, '#b07a16'); ell(x + a - 0.3, y + b - 0.4, 1.8, 1.2, '#ffd95e'); }
+  g.fillStyle = '#d9b04a'; for (const a of [-7, 5]) g.fillRect(x + a, y - 8, 2, 8); g.fillRect(x - 1.5, y - 7, 3, 3.4);
+}
+function drawPrize(e) {
+  const sc = cam.z * dpr;
+  if (e.k === 'camp') {
+    stamp('evcamp', e.x, e.y, [-62, -52, 78, 20], sc, () => { tent(-32, -12, 34, 27, '#8a6b46'); tent(30, -14, 36, 30, '#75503a'); g.fillStyle = 'rgba(70,48,24,0.4)'; g.beginPath(); g.ellipse(0, 3, 30, 9, 0, 0, 7); g.fill(); }, [2, 0.5]);
+    stamp('evchest', e.x + 2, e.y + 7, [-14, -24, 22, 6], sc, () => chest(0, 0), [0, 0.5]);
+    for (const a of [-20, -14]) ell(e.x + a, e.y + 9, 3.6, 1.6, '#4a3018'); if (emit && rand() < frameDt * 14) puff(e.x - 17 + (rand() - 0.5) * 5, e.y + 6, 'fire'); if (emit && rand() < frameDt * 1.2) puff(e.x - 17, e.y - 2, 'smoke');
+  } else if (e.k === 'grain') { for (const [a, b, f] of [[-26, -6, 1], [22, 6, -1]]) { stamp('evgrain' + f, e.x + a, e.y + b, [-30, -34, 40, 12], sc, () => wagon(0, 0, f, 'sacks'), [0, 0.5]); ell(e.x + a, e.y + b + 1, 20, 4.5, 'rgba(240,246,255,0.9)'); } }
+  else { const f = e.f || 1, go = !!e.mv; [['#8a2f2a', -30, -4], ['#2f6b5e', 22, 5]].forEach(([c, a, b], i) => {
+    const x = e.x + a * f, y = e.y + b, bob = go ? Math.sin(animT * 7 + i * 2) * 0.6 : 0;
+    stamp('evwagon' + i + f, x, y + bob, [-34, -38, 44, 10], sc, () => wagon(0, 0, f, c), [0, 0.5]);
+    g.save(); g.translate(x + 27 * f, y + 1); steed(0, 0, f, animT * 7 + i, go, i ? ['#4a3526', '#7a5a40', '#a88a68'] : ['#6e4a2a', '#a87c50', '#cfa878'], 0.8); g.restore(); }); }
+}
+// everybody has heard where the prize is, so its marker shows through the fog
+function drawPrizeMarks() {
+  for (const e of evLive()) {
+    const z = 1 / Math.min(1, cam.z * 1.15), x = e.x, y = e.y - 50, col = e.by && e.p > 0 ? (e.by === ME ? '#8fd16a' : '#f0705a') : '#f0cb4e';
+    ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = 0.6 + 0.2 * Math.sin(animT * 3); ctx.lineWidth = 2 * z; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.ellipse(e.x, e.y, RP.EV_R, RP.EV_R * 0.9, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    ctx.translate(x, y); ctx.scale(z, z); evIcon(ctx, 0, -14 + Math.sin(animT * 2.5) * 1.5, 11, e.k, col);
+    if (e.p > 0) { g = ctx; bar(0, 4, 64, e.p, col); }
+    if (e.clash || e.p > 0) { const t = e.clash ? 'contested' : e.by === ME ? 'taking it' : 'being taken!'; ctx.font = '600 12px "Alegreya Sans", sans-serif'; const w = ctx.measureText(t).width + 12; ctx.fillStyle = 'rgba(26,17,9,0.85)'; ctx.fillRect(-w / 2, 11, w, 16); ctx.fillStyle = e.clash ? '#ffe08a' : col; ctx.textAlign = 'center'; ctx.fillText(t, 0, 23); ctx.textAlign = 'start'; }
+    ctx.restore();
+  }
+}
+function evIcon(t, x, y, r, k, col) { // a gold pin: a tent, a cart wheel or a sheaf of grain
+  t.save(); t.translate(x, y); t.scale(r / 11, r / 11); t.fillStyle = 'rgba(26,17,9,0.94)'; t.strokeStyle = col; t.lineWidth = 2; t.beginPath(); t.moveTo(-5, 9.8); t.lineTo(0, 18); t.lineTo(5, 9.8); t.arc(0, 0, 11, 1.1, 2.04, true); t.closePath(); t.fill(); t.stroke();
+  t.strokeStyle = t.fillStyle = col; t.lineWidth = 1.6; t.beginPath();
+  if (k === 'camp') { t.moveTo(0, -6.5); t.lineTo(7, 5); t.lineTo(2.2, 5); t.lineTo(0, 0.5); t.lineTo(-2.2, 5); t.lineTo(-7, 5); t.closePath(); t.fill(); }
+  else if (k === 'caravan') { t.arc(0, 0, 6, 0, 7); for (let i = 0; i < 3; i++) { const a = i * 1.047; t.moveTo(-Math.cos(a) * 6, -Math.sin(a) * 6); t.lineTo(Math.cos(a) * 6, Math.sin(a) * 6); } t.stroke(); }
+  else { t.moveTo(0, 7); t.lineTo(0, -6); for (const a of [-4, 0, 4]) { t.moveTo(0, a + 2); t.lineTo(-4, a - 2); t.moveTo(0, a + 2); t.lineTo(4, a - 2); } t.stroke(); }
+  t.restore();
+}
+function drawSnowGround(dt) { // white fades in over a few seconds, and melts away again
+  const on = RP.snowing(S) && !S.over; snowK = clamp(snowK + (on ? dt : -dt) / 6, 0, 1); if (!snowK) return;
+  const a = [cam.x, cam.y, vw / cam.z, vh / cam.z]; ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = `rgba(128,128,128,${(0.72 * snowK).toFixed(3)})`; ctx.fillRect(...a);
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(234,241,252,${(0.52 * snowK).toFixed(3)})`; ctx.fillRect(...a);
+}
+function drawSnowfall(dt) { // in screen space, over everything
+  if (!snowK || noMotion.matches) return;
+  if (!flakes) flakes = Array.from({ length: 170 }, () => [rand(), rand(), 0.6 + rand() * 1.8, rand() * 6.28]);
+  ctx.fillStyle = `rgba(250,252,255,${(0.85 * snowK).toFixed(3)})`; ctx.beginPath();
+  for (const f of flakes) { f[1] += dt * (0.05 + f[2] * 0.035); if (f[1] > 1) { f[1] -= 1; f[0] = rand(); } const x = ((f[0] * vw + Math.sin(animT * 0.8 + f[3]) * 14) % vw + vw) % vw, y = f[1] * vh; ctx.moveTo(x + f[2], y); ctx.arc(x, y, f[2], 0, 7); }
+  ctx.fill();
+}
+const clockLeft = t => RP.fmtT(Math.max(0, t));
+function renderEvents() {
+  const now = RP.playedT(S), w = S.ev && !S.over && S.ev.snow; let h = '';
+  if (w) h += `<button type="button" disabled title="Farms give half as much food and everyone marches slower"><b>${now < w[0] ? 'Winter is coming' : 'Harsh winter'}</b><span class="num">${now < w[0] ? `in ${clockLeft(w[0] - now)}` : `farms halved, slow march · ${clockLeft(w[1] - now)}`}</span></button>`;
+  for (const e of evLive()) {
+    const left = e.k === 'caravan' && e.path ? (now < e.go ? `sets off in ${clockLeft(e.go - now)}` : e.mv ? 'on the road' : 'halted') : `${clockLeft(e.until - now)} left`;
+    const st = e.clash ? '<span class="foe">contested</span>' : e.p > 0 ? (e.by === ME ? '<span class="mine">you are taking it</span>' : `<span class="foe">${esc(S.P[e.by].name)} is taking it</span>`) : `<span class="num">${left}</span>`;
+    h += `<button type="button" data-ev="${e.id}" title="Click to look there"><b>${RP.EV_NAME[e.k]}</b>${costHTML(e.loot)}${st}</button>`;
+  }
+  setHTML('events', h);
+}
+$('events').addEventListener('click', ev => { const b = ev.target.closest('[data-ev]'), e = b && S && evLive().find(e => e.id === +b.dataset.ev); if (e) centerOn(e.x, e.y); });
+const prizeAt = (x, y) => evLive().find(e => RP.d2(e.x, e.y, x, y) < 45 * 45);
+function prizeHint(e) { const n = visAt(e.x, e.y) ? RP.evGuards(S, e).length : -1; return `${RP.EV_NAME[e.k]}: ${RP.costText(e.loot)}. ${n > 0 ? `Beat its ${n} guard${n > 1 ? 's' : ''}, then keep` : n < 0 && e.k !== 'grain' ? 'Beat its guards, then keep' : 'Keep'} soldiers beside it for ${RP.EV_HOLD} seconds.`; }
+
 // assembly points: only your own are ever drawn
 const canFlag = b => !!b && b.o === ME && !!B[b.t].trains;
 const flagB = id => { const b = id ? S.b.find(o => o.id === id) : null; return canFlag(b) ? b : null; };
@@ -2831,6 +3057,7 @@ function drawMini() {
   for (const b of S.b) if (b.t !== 'hall' && (b.o === ME || visAt(b.x, b.y))) { mctx.fillStyle = colOf(b.o); mctx.fillRect(b.x * sx - 2, b.y * sy - 2, 4, 4); }
   for (const u of S.u) if (u.o === ME || visAt(u.x, u.y) || lordOut(u)) { mctx.fillStyle = u.o === ME ? '#bcd6ff' : colOf(u.o); const z = u.t === 'lord' ? 3.5 : 1.5; mctx.fillRect(u.x * sx - z, u.y * sy - z, z * 2, z * 2); if (u.t === 'lord') { mctx.strokeStyle = '#f0cb4e'; mctx.lineWidth = 1.5; mctx.strokeRect(u.x * sx - z, u.y * sy - z, z * 2, z * 2); } }
   mctx.imageSmoothingEnabled = true; mctx.drawImage(fogCv, 0, 0, mw, mh);
+  for (const e of evLive()) evIcon(mctx, e.x * sx, e.y * sy - 16, 10, e.k, e.by && e.p > 0 ? (e.by === ME ? '#8fd16a' : '#f0705a') : '#f0cb4e');
   mctx.strokeStyle = '#ffe08a'; mctx.lineWidth = 2; mctx.strokeRect(cam.x * sx, cam.y * sy, vw / cam.z * sx, vh / cam.z * sy);
 }
 
@@ -2963,6 +3190,7 @@ function command(x, y, e) {
 const FLAG_HINT = 'Click where new troops should gather. Right-click or Esc to cancel.';
 function hoverHint(x, y) {
   if (flagging) { setHint(FLAG_HINT); return; }
+  const prize = !pickAt(x, y) && prizeAt(x, y); if (prize && !(sel.length && allScouts(sel))) { setHint(prizeHint(prize)); return; }
   if (sel.length) { const scouts = allScouts(sel); setHint(scouts ? 'Click a spot to send the scouts there. They look around, ride home and report.' : (() => { const e = pickAt(x, y); if (shelterHall(e)) return `${LORD_SAFE}. Click to attack the castle.`; return e && e.o === ME && RP.isB(e) && e.t === 'hall' && !S.vil[e.v].cap ? `Click to garrison ${S.vil[e.v].name} with the ${sel.length} selected.` : `${sel.length} selected. Click an enemy to attack, ground to go there, or one of your village halls to garrison it.`; })()); return; }
   const e = pickAt(x, y);
   if (e && RP.isB(e) && e.t === 'hall') { const v = S.vil[e.v]; setHint(`${v.name}: ${v.cap ? 'capital of ' + ownerName(v.owner) : VTYPES[v.type].name.toLowerCase() + ', ' + (v.owner === 'n' ? 'free' : 'held by ' + ownerName(v.owner))}.`); return; }
@@ -3284,7 +3512,7 @@ function startLocal(style, loaded) {
 function begin(s) {
   S = s; M = RP.mapOf(S); RP.cache(S).fx = [];
   sel = []; selB = 0; placing = null; flagging = 0; memB = new Map(); vis = new Uint8Array(FW * FH); exp = new Uint8Array(FW * FH); decoCache.clear(); lastHp = new Map();
-  seenN = -1; seenC = -1; unread = 0; lastPanels = {}; endShown = false;
+  seenN = -1; seenC = -1; unread = 0; lastPanels = {}; endShown = false; snowK = RP.snowing(S) ? 1 : 0;
   buildTerrain(); computeFog(); renderLog(); renderChat();
   goHome(); modal(''); panelsDirty = true;
   document.body.classList.toggle('online', MODE === 'online');
@@ -3379,10 +3607,12 @@ function endReason() {
 function warMoments() { // [{ t, s, k, x, y }], in order
   const nm = p => p === ME ? 'You' : S.P[p].name, his = p => p === ME ? 'Your' : S.P[p].name + "'s", from = p => p === 'n' ? '' : ` from ${p === ME ? 'you' : S.P[p].name}`, out = [];
   const at = v => ({ x: S.vil[v].x, y: S.vil[v].y });
-  for (const [t, k, who, a, b] of RP.recOf(S).e) {
+  for (const [t, k, who, a, b, c] of RP.recOf(S).e) {
     if (k === 'take') out.push({ t, k, who, s: `${nm(who)} took ${S.vil[a].name}${from(b)}.`, ...at(a) });
     else if (k === 'burn') out.push({ t, k, who, s: `${nm(who)} pillaged ${S.vil[a].name}${b === 'n' ? '' : `, held by ${b === ME ? 'you' : S.P[b].name}`}.`, ...at(a) });
     else if (k === 'rank') out.push({ t, k, who, s: `${his(who)} capital became a ${RANKS[a].name.toLowerCase()}.` });
+    else if (k === 'prize') out.push({ t, k, who, s: `${nm(who)} seized the ${{ camp: "bandits' treasure", caravan: 'merchant caravan', grain: 'stranded grain wagons' }[a]}.`, x: b, y: c });
+    else if (k === 'winter') out.push({ t, k, who: '', s: 'A harsh winter was on its way.' });
     else if (k === 'dom') out.push({ t, k, who, s: `${nm(who)} held ${a} of the ${S.vil.length} villages.` });
   }
   const mine = ME === 'p1' ? 6 : 7, his2 = 13 - mine;
@@ -3496,7 +3726,7 @@ function endScreen() {
     <div class="tally"><span></span><b><span class="who" style="background:${colOf(ME)}"></span>You</b><b><span class="who" style="background:${colOf(FOE)}"></span>${esc(Q.name)}</b>
     <span>Villages captured</span><b>${P.stats.captured}</b><b>${Q.stats.captured}</b><span>Villages pillaged</span><b>${P.stats.pillaged}</b><b>${Q.stats.pillaged}</b>
     <span>Enemies slain</span><b>${P.stats.kills}</b><b>${Q.stats.kills}</b><span>Soldiers lost</span><b>${P.stats.lost}</b><b>${Q.stats.lost}</b><span>Rank reached</span><b>${RANKS[P.rank].name}</b><b>${RANKS[Q.rank].name}</b></div>
-    ${story ? `<h4>The story of the war</h4><ol class="moments" id="stList">${ms.map((m, i) => `<li><button type="button" data-m="${i}"><em class="num">${RP.fmtT(m.t)}</em>${m.who ? `<i style="background:${colOf(m.who)}"></i>` : '<i class="sw">⚔</i>'}<span>${esc(m.s)}</span></button></li>`).join('')}</ol>` : ''}</div>${story}`, story ? 'end wide' : 'end');
+    ${story ? `<h4>The story of the war</h4><ol class="moments" id="stList">${ms.map((m, i) => `<li><button type="button" data-m="${i}"><em class="num">${RP.fmtT(m.t)}</em>${m.who ? `<i style="background:${colOf(m.who)}"></i>` : `<i class="sw">${m.k === 'winter' ? '❄' : '⚔'}</i>`}<span>${esc(m.s)}</span></button></li>`).join('')}</ol>` : ''}</div>${story}`, story ? 'end wide' : 'end');
   $('eLook').onclick = () => { modal(''); computeFog(); toast('Press Menu to go back to the result.', ''); };
   $('eMenu').onclick = () => { if (MODE === 'local') LS.del('rp-online-local'); else { LS.del('rp-online-session'); Net.leave(); } showMenu(); };
   $('eAgain').onclick = () => { if (MODE === 'local') { LS.del('rp-online-local'); startLocal(S.P.p2.ai); } else { Net.rm = Net.gid; Net.publish(true); renderAgain(); } };
@@ -3710,7 +3940,7 @@ async function ensureRoomApi() {
 (async () => { try { await ensureRoomApi(); } catch (e) { roomOk = false; } })();
 const RELAY = () => !!(roomApi && roomApi.relay);
 // Both pages must run exactly the same rules. Raise this number whenever anything inside RP changes.
-const RULES = 7, sameRules = P => !P || P.v === RULES;
+const RULES = 9, sameRules = P => !P || P.v === RULES;
 const Net = {
   room: null, role: null, code: null, gid: null, me: null, st: 'idle', F: 0, Fp: 0, seq: 0, out: [], pend: [], peer: null, peerLabel: null, peerSeenAt: 0,
   lobby: null, via: '', uid: Math.random().toString(36).slice(2, 10), err: '', openedAt: 0, lobbyPubAt: 0,
@@ -3976,7 +4206,7 @@ function frame(now) {
       drainFx();
       draw(dt); miniAcc += dt; if (miniAcc > 0.1) { miniAcc = 0; drawMini(); }
       panelT += dt;
-      if (panelT > 0.25 || panelsDirty) { panelT = 0; panelsDirty = false; renderTop(); renderTray(); renderInfo(); renderRealm(); renderLog(); renderChat(); checkAlarm(); checkEnd(); }
+      if (panelT > 0.25 || panelsDirty) { panelT = 0; panelsDirty = false; renderTop(); renderTray(); renderInfo(); renderRealm(); renderLog(); renderChat(); checkAlarm(); renderEvents(); checkEnd(); }
       if (jumpInfo) { jumpInfo = false; const el = $('info'), sd = el.closest('.side'); if (sd && sd.scrollHeight > sd.clientHeight) { const r = el.getBoundingClientRect(), sr = sd.getBoundingClientRect(); if (r.top < sr.top || r.top > sr.top + 40) sd.scrollTo({ top: sd.scrollTop + r.top - sr.top - 6, behavior: 'smooth' }); } else el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     } else draw(dt);
     renderNet();
