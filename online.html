@@ -3200,24 +3200,29 @@ let roomApi = null, roomOk = null;
    one of them being down does not stop a game. */
 const Relay = (() => {
   const qs = new URLSearchParams(location.search);
-  const URLS = qs.get('relay') ? qs.get('relay').split(',') : ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+  // the first two use the normal web port (443), which home, work and phone networks almost never block;
+  // the last two use ports 8884 and 8084, which some networks do block
+  const URLS = qs.get('relay') ? qs.get('relay').split(',') : ['wss://mqtt.eclipseprojects.io/mqtt', 'wss://public:public@public.cloud.shiftr.io', 'wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
   const enc = new TextEncoder(), dec = new TextDecoder();
   const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
   const pkt = (type, body) => { const len = []; let n = body.length; do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; len.push(d); } while (n); const out = new Uint8Array(1 + len.length + body.length); out[0] = type; out.set(len, 1); out.set(body, 1 + len.length); return out; };
   // one connection to one broker, reconnecting until closed
   function conn(url, base, me, onMsg, onState) {
     let ws = null, ok = false, dead = false, buf = new Uint8Array(0), ping = 0, wait = 1000, last = null;
+    // a user name and password can ride in the address (wss://user:pass@host); browsers won't take them there, so they go in CONNECT
+    const um = url.match(/^(wss?:\/\/)(?:([^:@\/]*):([^@\/]*)@)?(.*)$/), wsUrl = um ? um[1] + um[4] : url, user = um && um[2], pass = um && um[3];
     const willTopic = base + '/' + me;
     const send = p => { if (ws && ws.readyState === 1) try { ws.send(p); } catch (e) {} };
     const pub = (payload, retain) => { const body = [...str(willTopic), ...payload]; send(pkt(0x30 | (retain ? 1 : 0), body)); };
     function open() {
       if (dead) return;
-      try { ws = new WebSocket(url, ['mqtt']); } catch (e) { return retry(); }
+      try { ws = new WebSocket(wsUrl, ['mqtt']); } catch (e) { return retry(); }
       ws.binaryType = 'arraybuffer';
       ws.onopen = () => {
         const id = 'rp' + me + Math.random().toString(36).slice(2, 8);
         // MQTT 3.1.1 CONNECT: clean session, will = empty retained message that wipes our presence
-        const body = [...str('MQTT'), 4, 0x02 | 0x04 | 0x20, 0, 30, ...str(id), ...str(willTopic), 0, 0];
+        const body = [...str('MQTT'), 4, 0x02 | 0x04 | 0x20 | (user ? 0xC0 : 0), 0, 30, ...str(id), ...str(willTopic), 0, 0];
+        if (user) body.push(...str(decodeURIComponent(user)), ...str(decodeURIComponent(pass || '')));
         send(pkt(0x10, body));
       };
       ws.onmessage = ev => {
@@ -3285,6 +3290,7 @@ const Relay = (() => {
         return Promise.resolve();
       },
       connected() { return conns.some(c => c.ok); },
+      servers() { return [conns.filter(c => c.ok).length, conns.length]; },
       leave() { gone = true; clearInterval(timer); cbs = []; for (const c of conns) c.close(); }
     };
   }
@@ -3489,7 +3495,8 @@ function lobbyTick() {
   if (d) {
     const errs = { not_granted: 'This account is not let into the live link: the host should invite it again from the Share menu.', revoked: 'Access to this page changed: reload it.', not_permitted: 'Game rooms are switched off here, so the main link is used.' };
     const n = Net.others(), on = Net.connected();
-    const t = RELAY() ? `Live link: ${on ? 'connected' : 'connecting…'}. Others with this code right now: ${n}.` : `Live link: ${on ? 'connected' : 'not connected yet'}. Other copies of this page open right now: ${n}.${Net.via === 'main' ? ' (using the backup route)' : ''}${Net.err && errs[Net.err] ? ' ' + errs[Net.err] : Net.err ? ' Problem code: ' + Net.err + '.' : ''}`;
+    const sv = Net.room && Net.room.servers ? Net.room.servers() : [0, 0], slow = performance.now() - Net.openedAt > 15000;
+    const t = RELAY() ? `Live link: ${on ? `connected (${sv[0]} of ${sv[1]} game servers)` : slow ? `can't reach any of the ${sv[1]} game servers from this device. Try another network (for example your phone's hotspot) or another browser, and turn off ad or tracker blockers for this page` : 'connecting…'}. Others with this code right now: ${n}.` : `Live link: ${on ? 'connected' : 'not connected yet'}. Other copies of this page open right now: ${n}.${Net.via === 'main' ? ' (using the backup route)' : ''}${Net.err && errs[Net.err] ? ' ' + errs[Net.err] : Net.err ? ' Problem code: ' + Net.err + '.' : ''}`;
     if (d.textContent !== t) d.textContent = t;
   }
 }
