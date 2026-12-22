@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raiding Party: connection check</title>
+<style>
+body{margin:0;background:#2b2418;color:#f3e6c8;font:16px/1.5 Georgia,serif}
+main{max-width:760px;margin:0 auto;padding:24px}
+h1{margin:0 0 .3em}
+table{border-collapse:collapse;width:100%;margin:16px 0;background:#3a3122}
+td,th{border:1px solid #8a6d3b;padding:8px;text-align:left;vertical-align:top;font-size:.95em}
+.ok{color:#9fdc8a}.bad{color:#ff9c8a}.wait{color:#e8d38a}
+pre{white-space:pre-wrap;background:#1d1810;padding:12px;border-radius:6px;font-size:.8em}
+button{font:inherit;padding:8px 16px;background:#8a6d3b;color:#fff;border:0;border-radius:6px;cursor:pointer}
+</style></head><body><main>
+<h1>Connection check</h1>
+<p>This tests, from this device and this network, each game server the online game uses. It takes about 15 seconds. Take a screenshot when it says <b>Done</b>.</p>
+<p id="page" class="wait">Checking which copy of the game this browser gets…</p>
+<table><thead><tr><th>Server</th><th>Result</th><th>Details</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="sum" class="wait">Running…</p>
+<button id="again" type="button">Run again</button>
+<pre id="log"></pre>
+<script>
+const SERVERS = ['wss://mqtt.eclipseprojects.io/mqtt', 'wss://public:public@public.cloud.shiftr.io', 'wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+const enc = new TextEncoder(), dec = new TextDecoder();
+const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+const pkt = (type, body) => { const len = []; let n = body.length; do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; len.push(d); } while (n); const out = new Uint8Array(1 + len.length + body.length); out[0] = type; out.set(len, 1); out.set(body, 1 + len.length); return out; };
+const logEl = document.getElementById('log'); const log = s => { logEl.textContent += s + '\n'; };
+const RC = { 1: 'refused: protocol version', 2: 'refused: client id', 3: 'refused: server unavailable', 4: 'refused: bad user name or password', 5: 'refused: not authorised' };
+// one server: open the socket, log in exactly like the game does, subscribe, send a 3 KB retained message to ourselves and time the echo
+function test(url, row) {
+  return new Promise(done => {
+    const t0 = performance.now(), ms = () => Math.round(performance.now() - t0) + ' ms';
+    const um = url.match(/^(wss?:\/\/)(?:([^:@\/]*):([^@\/]*)@)?(.*)$/), wsUrl = um[1] + um[4], user = um[2], pass = um[3];
+    const host = um[4].split('/')[0], me = Math.random().toString(36).slice(2, 10), topic = 'raidingparty/v1/check-' + me + '/' + me;
+    const steps = []; let ws, buf = new Uint8Array(0), finished = false, sentAt = 0;
+    const set = (cls, res) => { row.cells[1].className = cls; row.cells[1].textContent = res; row.cells[2].textContent = steps.join(' → '); };
+    const end = (ok, res) => { if (finished) return; finished = true; set(ok ? 'ok' : 'bad', res); log(host + ': ' + res + ' | ' + steps.join(' → ')); try { if (ws.readyState === 1) { ws.send(pkt(0x31, [...str(topic)])); ws.send(new Uint8Array([0xE0, 0])); } ws.close(); } catch (e) {} done(ok); };
+    row.cells[0].textContent = host; set('wait', 'testing…');
+    setTimeout(() => end(false, steps.length ? 'stopped part way (no reply in 12 s)' : 'no answer in 12 s'), 12000);
+    try { ws = new WebSocket(wsUrl, ['mqtt']); } catch (e) { steps.push('could not start: ' + e.message); return end(false, 'could not start'); }
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => { steps.push('socket open ' + ms() + (ws.protocol ? '' : ' (no mqtt protocol!)')); set('wait', 'logging in…');
+      const id = 'rpchk' + me; const body = [...str('MQTT'), 4, 0x02 | 0x04 | 0x20 | (user ? 0xC0 : 0), 0, 30, ...str(id), ...str(topic), 0, 0];
+      if (user) body.push(...str(user), ...str(pass || '')); ws.send(pkt(0x10, body)); };
+    ws.onerror = () => steps.push('socket error ' + ms());
+    ws.onclose = e => { steps.push('closed code ' + e.code + (e.reason ? ' "' + e.reason + '"' : '') + ' ' + ms()); end(false, ws._opened ? 'server hung up' : 'could not connect (blocked or server down)'); };
+    ws.onmessage = ev => {
+      const d = new Uint8Array(ev.data), nb = new Uint8Array(buf.length + d.length); nb.set(buf); nb.set(d, buf.length); buf = nb;
+      for (;;) {
+        if (buf.length < 2) break; let len = 0, mul = 1, i = 1, b;
+        do { if (i >= buf.length) return; b = buf[i++]; len += (b & 127) * mul; mul *= 128; } while (b & 128);
+        if (buf.length < i + len) break; const type = buf[0], p = buf.subarray(i, i + len); buf = buf.slice(i + len);
+        if (type >> 4 === 2) { ws._opened = true; if (p[1]) { steps.push('login ' + (RC[p[1]] || 'refused ' + p[1])); return end(false, 'login refused'); }
+          steps.push('logged in ' + ms()); ws.send(pkt(0x82, [0, 1, ...str(topic.replace(/[^/]+$/, '+')), 0])); }
+        else if (type >> 4 === 9) { steps.push('listening ' + ms()); sentAt = performance.now(); ws.send(pkt(0x31, [...str(topic), ...enc.encode(JSON.stringify({ s: 1, t: Date.now(), p: 'x'.repeat(3000) }))])); }
+        else if (type >> 4 === 3) { steps.push('message came back in ' + Math.round(performance.now() - sentAt) + ' ms'); end(true, 'works'); }
+      }
+    };
+  });
+}
+async function run() {
+  logEl.textContent = 'Browser: ' + navigator.userAgent + '\nTime: ' + new Date().toString() + '\n';
+  const rows = document.getElementById('rows'); rows.innerHTML = ''; const sum = document.getElementById('sum'); sum.className = 'wait'; sum.textContent = 'Running…';
+  const res = await Promise.all(SERVERS.map(u => { const tr = rows.insertRow(); tr.insertCell(); tr.insertCell(); tr.insertCell(); return test(u, tr); }));
+  const n = res.filter(Boolean).length;
+  sum.className = n ? 'ok' : 'bad';
+  sum.textContent = `Done. ${n} of ${SERVERS.length} servers work from here. ` + (n ? 'Online play can link from this device, as long as your rival can reach at least one of the same servers.' : 'Online play cannot link from this device on this network.');
+}
+document.getElementById('again').onclick = run;
+fetch('online.html?nocache=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
+  const el = document.getElementById('page'), fresh = t.includes('eclipseprojects');
+  el.className = fresh ? 'ok' : 'bad'; el.textContent = fresh ? 'The game page on this site is the latest version (4 servers).' : 'The game page on this site is an older version: wait a few minutes and reload.';
+}).catch(() => { document.getElementById('page').textContent = 'Could not check the game page.'; });
+run();
+</script></main></body></html>
