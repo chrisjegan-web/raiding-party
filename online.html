@@ -358,7 +358,7 @@ body.watching .stage { box-shadow: inset 0 0 0 3px rgba(240, 140, 116, 0.55); }
         <li>A captured village needs a <b>garrison</b>: select soldiers and click its hall (up to 10). Without one it pays only half its tribute. Garrisoned soldiers fight 30% harder near the hall, and the hall can raise spearmen as levies who stay to guard it. The bigger your army, the more each soldier costs to keep.</li>
         <li>From Stronghold rank an <b>Ogre den</b> keeps up to 3 <b>ogres</b>. Each is slow but has ten times a spearman's health, crushes foot soldiers and archers, and batters buildings twice as hard as other troops. Horsemen and knights are their bane: they do two and a half times their damage to an ogre, so a few riders bring one down fast.</li>
         <li>When enemies reach your capital, villagers take up arms as militia, and the hall shoots harder at higher ranks.</li>
-        <li>Each realm has a <b>Lord</b> (three times a swordsman's strength). While he is home he shelters in his hall until it is beaten below half. You can click him and lead him out to fight, but outside your own land he flies his banner and your rival can see him through the fog. Kill your rival's lord and you win at once. At Castle rank, with Weapons and Armour fully researched, your capital can train up to 8 <b>King's guard</b> (twice a swordsman) who ride wherever he goes.</li>
+        <li>Each realm has a <b>Lord</b> (three times a swordsman's strength). While he is home he shelters in his hall, and you can see him on the ramparts when it is attacked. Once the hall is beaten below half he comes out to fight with up to 8 <b>household guards</b> (each a little stronger than a spearman). When the attack is seen off they all go back, and he is safe again once the hall mends above half. Fallen household guards are replaced one every 30 seconds of peace. You can click him and lead him out to fight, but outside your own land he flies his banner and your rival can see him through the fog. Kill your rival's lord and you win at once. At Castle rank, with Weapons and Armour fully researched, your capital can train up to 8 <b>King's guard</b> (twice a swordsman) who ride wherever he goes. Each one takes the place of a household guard.</li>
         <li>You can also win by burning your rival's capital (rams help a lot), or by holding every village but one for 3 minutes. If neither happens by 80 minutes, the stronger realm wins.</li><li>Online, both of you play at once. The Pause button pauses for both of you.</li>
         <li>Right-drag, <kbd>WASD</kbd>, the arrow keys or the minimap move the view. The mouse wheel zooms.</li>
       </ul></details></div>
@@ -437,6 +437,7 @@ const U = {
   knight: { name: 'Knight', plural: 'Knights', hp: 210, dmg: 15, range: 18, speed: 72, cd: 1.1, sight: 200, strong: 'archer', fam: 'horse', from: 'sword', tech: 'knight', up: { food: 20, iron: 10, gold: 20 }, cost: { food: 50, iron: 25, gold: 30 }, pop: 1, time: 14, r: 9, rank: 3, upk: 2, mounted: true },
   lord: { name: 'Lord', plural: 'Lords', hp: 270, dmg: 30, range: 18, speed: 44, cd: 1.1, sight: 220, cost: {}, pop: 0, time: 0, r: 9, rank: 99, upk: 0 },
   guard: { name: "King's guard", plural: "King's guard", hp: 180, dmg: 20, range: 16, speed: 44, cd: 1.1, sight: 170, cost: { food: 80, iron: 40, gold: 40 }, pop: 1, time: 20, r: 8, rank: 3, upk: 2, fixed: true },
+  hguard: { name: 'Household guard', plural: 'Household guard', hp: 70, dmg: 7, range: 16, speed: 46, cd: 1, sight: 150, cost: {}, pop: 0, time: 0, r: 7, rank: 99, upk: 0, fixed: true },
   militia: { name: 'Militia', plural: 'Militia', hp: 45, dmg: 5, range: 16, speed: 46, cd: 1.1, sight: 150, cost: {}, pop: 1, time: 0, r: 7, rank: 99, upk: 0, fixed: true },
   // ogre: a slow tank with a lot of health; hits buildings twice as hard as other foot soldiers; horsemen and knights do 2.5x damage to it
   ogre: { name: 'Ogre', plural: 'Ogres', hp: 600, dmg: 22, range: 20, speed: 28, cd: 1.6, sight: 150, weak: 'horse', smash: true, cost: { food: 90, iron: 30, gold: 40 }, pop: 3, time: 24, r: 12, rank: 2, upk: 3 },
@@ -837,6 +838,8 @@ const emitFx = (S, o) => { const C = S._c; if (C && C.fx) C.fx.push(o); };
 function alive(S, id) { const e = cache(S).byId.get(id); return e && e.hp > 0 ? e : null; }
 // the lord shelters in his hall, out of reach, until the hall is beaten below half; then he comes out to fight
 function sheltered(S, u) { if (u.t !== 'lord') return false; const v = S.vil[u.gv], h = v && cache(S).byId.get(v.hall); return !!(h && h.hp > h.mx * 0.5 && d2(u.x, u.y, v.x, v.y + 34) < 90 * 90); }
+// enemy soldiers close enough to a capital to count as an attack on it
+function siegeAt(S, v) { let t = false; if (!cache(S).grid) return false; unitsNear(S, v.x, v.y, 340, u => { if (u.o !== v.owner && u.o !== 'n' && u.hp > 0 && u.t !== 'scout' && d2(u.x, u.y, v.x, v.y) < 340 * 340) { t = true; return false; } }); return t; }
 const lordOf = (S, pid) => S.u.find(u => u.o === pid && u.t === 'lord' && u.hp > 0);
 function targetable(S, e) {
   if (!e || e.hp <= 0) return false;
@@ -1104,6 +1107,27 @@ function step(S) {
     if (threat) { P.calm = 0; if (mil.length < Math.min(8, Math.floor(P.vil / 3)) && Math.floor(t / TPS) % 4 === 0) { P.vil--; const a = rnd(S) * 6.283; const m = addU(S, 'militia', pid, cap.x + Math.cos(a) * 30, cap.y + 40); m.gv = cap.id; m.ax = cap.x + Math.cos(a) * 70; m.ay = cap.y + 30 + Math.sin(a) * 45; m.ord = { k: 'guard' }; if (!mil.length) logA(S, pid, 'Your villagers take up arms to defend the capital!', 'warn'); } }
     else if (mil.length && ++P.calm >= 20) { for (const m of mil) { m.hp = 0; m.home = 1; } P.vil += mil.length; }
   }
+  // --- the household guard: when an attack drives the lord out of his hall they come out with him, and go back in once it is seen off.
+  // A trained King's guard takes the place of one of them. L.gd = men ready inside; the fallen are replaced one every 30 s of peace.
+  if (t % TPS === 9) for (const pid of PIDS) {
+    const L = lordOf(S, pid), v = L && S.vil[L.gv]; if (!v || v.owner !== pid || v.pend) continue;
+    if (L.gd === undefined) L.gd = GUARD_MAX;
+    const men = S.u.filter(u => u.o === pid && u.t === 'hguard' && u.hp > 0), post = (u, i) => { const a = i * 0.785 + 0.4; u.ax = v.x + Math.cos(a) * 46; u.ay = v.y + 50 + Math.sin(a) * 26; u.in = 0; };
+    if (siegeAt(S, v)) {
+      L.qt = 0; men.forEach((u, i) => { if (u.in) post(u, i); });
+      if (!L.sal && d2(L.x, L.y, v.x, v.y) < 200 * 200 && !sheltered(S, L)) { // once per attack: nobody else comes out to replace the fallen
+        L.sal = 1;
+        const n = Math.min(L.gd, GUARD_MAX - men.length - S.u.filter(u => u.o === pid && u.t === 'guard').length);
+        for (let i = 0; i < n; i++) { const u = addU(S, 'hguard', pid, v.x + (i % 4 - 1.5) * 12, v.y + 36 + (i >> 2) * 10); u.gv = v.id; u.ord = { k: 'guard' }; post(u, men.length + i); }
+        if (n > 0) { L.gd -= n; logA(S, 'all', `${S.P[pid].name} comes out to fight with ${n} of the household guard!`, 'warn'); }
+      }
+    } else {
+      L.qt = (L.qt || 0) + 1; if (L.qt === 8) L.sal = 0;
+      if (men.length && L.qt === 8) { for (const u of men) { u.in = 1; u.tg = 0; u.ax = v.x; u.ay = v.y + 34; } logA(S, 'all', `The attack is seen off. ${S.P[pid].name}'s household guard go back inside.`, ''); }
+      for (const u of men) if (u.in && d2(u.x, u.y, v.x, v.y + 34) < 30 * 30) { u.hp = 0; u.home = 1; L.gd++; }
+      if (L.qt % 30 === 0 && L.gd + men.length < GUARD_MAX) L.gd++;
+    }
+  }
   // --- walls go up, and mend when no enemy is near
   if (t % TPS === 6) for (const v of S.vil) for (const w of [v.wall, v.owall]) { if (!w) continue; const D = w === v.owall ? OWALL : WALL[w.lv];
     if (w.bt < 1) { w.bt = Math.min(1, w.bt + 1 / D.bt); w.hp = Math.max(w.hp, w.mx * w.bt); if (w.bt >= 1) logA(S, v.owner, `The ${D.name.toLowerCase()} ${w === v.owall ? 'round' : 'of'} ${v.name} is finished.`, 'good'); }
@@ -1190,7 +1214,7 @@ function economy(S, pid) {
     P.res.food = 0; P.starve++;
     if (P.starve % 6 === 0) {
       if (P.vil > 6) { P.vil--; logA(S, pid, 'Hungry villagers are leaving your land. Build farms or train fewer soldiers.', 'bad'); }
-      else { const u = S.u.find(u => u.o === pid && u.t !== 'ram'); if (u) { u.hp = 0; logA(S, pid, `A starving ${U[u.t].name.toLowerCase()} deserted.`, 'bad'); } }
+      else { const u = S.u.find(u => u.o === pid && U[u.t].upk && u.t !== 'ram'); if (u) { u.hp = 0; logA(S, pid, `A starving ${U[u.t].name.toLowerCase()} deserted.`, 'bad'); } }
     }
   } else P.starve = 0;
   // growth: one new villager every 3 seconds while there is room and food
@@ -1297,7 +1321,7 @@ function unitStep(S, u, M) {
     return;
   }
   if (u.t === 'lord' && !o) { const v = S.vil[u.gv]; if (v && d2(u.x, u.y, v.x, v.y) < 120 * 120) { u.ord = { k: 'guard' }; u.ax = v.x; u.ay = v.y + 34; return; } }
-  if (k === 'guard' && u.t === 'guard') { // the King's guard ride with their lord when he leaves home
+  if (k === 'guard' && (u.t === 'guard' || (u.t === 'hguard' && !u.in))) { // the King's guard ride with their lord when he leaves home
     const v = S.vil[u.gv], L = lordOf(S, u.o);
     if (L && d2(L.x, L.y, v.x, v.y) > 200 * 200) {
       if (scan || !e) { const c = nearestEnemyUnit(S, u, L.x, L.y, 220); if (c) { u.tg = c.id; e = c; } else if (!e) u.tg = 0; }
@@ -1381,7 +1405,7 @@ function deserialize(s) { const S = JSON.parse(s); cache(S); const C = S._c; C.b
   for (const pid of PIDS) { const P = S.P[pid]; if (P.res_k) { const b = smithsOf(S, pid)[0]; if (b) { b.rk = P.res_k; b.rt = P.res_t; } } delete P.res_k; delete P.res_t; }
   return S; }
 
-return { smithsOf, smithOn, lvMul, keepBox, inKeep, OWALL, garSpot, garCount, tributeOf, GAR_MAX, sheltered, guardBlock, GUARD_MAX, ogreBlock, OGRE_MAX, capBlock, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
+return { smithsOf, smithOn, lvMul, keepBox, inKeep, OWALL, garSpot, garCount, tributeOf, GAR_MAX, sheltered, siegeAt, guardBlock, GUARD_MAX, ogreBlock, OGRE_MAX, capBlock, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
   genMap, newState, step, apply, hash, serialize, deserialize, cache, mapOf, other, fmtT, costText, dist, d2, clamp, cellOf,
   placeError, canPay, upgCost, moveCost, MOVE_FROM, rankBlock, housingOf, soldiersOf, workersOf, staffOf, incomeOf, upkeepOf, inTerr, terrOf, uMax, sightOf, uRange, power, vetOf, targetable, isB, radOf, findPath, rnd, makeRng };
 })();
@@ -2433,6 +2457,23 @@ function drawDeco(v) {
 }
 const UZ = 1.25;
 // a lord riding outside his own land flies his banner: both sides can see him through the fog
+// While his capital is attacked a sheltering lord stands on the ramparts: where he is drawn (x, feet) and how much of him the parapet hides
+const RAMPART = [{ x: -8, y: 5, cut: -4 }, { x: -13, y: 8, cut: -1 }, { x: 5, y: 12, cut: 4 }, { x: -9, y: 5, cut: -3 }];
+function rampartOf(u) {
+  if (u.t !== 'lord' || !RP.sheltered(S, u)) return null;
+  const v = S.vil[u.gv]; if (!RP.siegeAt(S, v)) return null;
+  const st = S.P[u.o].rank, q = RAMPART[st]; return { x: v.x + q.x, y: v.y + q.y, cut: v.y + q.cut, base: v.y + B.hall.h / 2 + 0.5, st };
+}
+function drawOnRampart(u, q) {
+  ctx.save(); ctx.beginPath(); ctx.rect(q.x - 60, q.cut - 90, 120, 90); ctx.clip();
+  drawUnit({ id: u.id, t: u.t, o: u.o, gv: u.gv, hp: u.hp, xp: u.xp, f: u.f, x: q.x, y: q.y - 5, wk: 0, lg: 0 }); ctx.restore();
+  if (q.st < 2) stamp('lookout', q.x, q.cut, [-22, -8, 22, 18], cam.z * dpr, () => { // a timber lookout on the roof of a hall that has no battlements yet
+    g.fillStyle = '#4c3018'; g.fillRect(-14, 5, 3, 10); g.fillRect(11, 5, 3, 10);
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#8c6038' : '#7a5230'; g.fillRect(-16 + i * 4, i % 2 ? -3 : -1, 3.7, i % 2 ? 11 : 9); g.fillStyle = 'rgba(255,220,160,0.25)'; g.fillRect(-16 + i * 4, i % 2 ? -3 : -1, 0.9, i % 2 ? 11 : 9); }
+    g.fillStyle = '#5a3a1e'; g.fillRect(-17, 4.5, 34, 2);
+  });
+  else stamp('merlons', q.x, q.cut, [-22, -8, 22, 8], cam.z * dpr, () => { for (let i = 0; i < 6; i++) { g.fillStyle = '#b8b1a1'; g.fillRect(-15 + i * 5, -4, 3, 5); g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(-15 + i * 5, -4, 3, 0.8); } });
+}
 const lordOut = u => u.t === 'lord' && !RP.inTerr(S, u.o, u.x, u.y);
 // a small round badge with the troop's weapon, so archers, swordsmen and the rest can be told apart at a glance
 function glyph(t, x, y, s, col) {
@@ -2446,7 +2487,7 @@ function glyph(t, x, y, s, col) {
   else if (t === 'ogre') { g.moveTo(x - 3.5 * s, y + 4 * s); g.lineTo(x + 1 * s, y - 1 * s); g.stroke(); g.beginPath(); g.ellipse(x + 2 * s, y - 2 * s, 2.8 * s, 2.4 * s, -0.8, 0, 7); g.fill(); }
   else if (t === 'ram') { g.rect(x - 4 * s, y - 2 * s, 8 * s, 4 * s); g.fill(); }
   else if (t === 'lord') { g.moveTo(x - 4.5 * s, y + 3 * s); g.lineTo(x - 4.5 * s, y - 3 * s); g.lineTo(x - 2 * s, y - 0.5 * s); g.lineTo(x, y - 4 * s); g.lineTo(x + 2 * s, y - 0.5 * s); g.lineTo(x + 4.5 * s, y - 3 * s); g.lineTo(x + 4.5 * s, y + 3 * s); g.closePath(); g.fill(); }
-  else if (t === 'guard') { g.moveTo(x - 4 * s, y - 4 * s); g.lineTo(x + 4 * s, y - 4 * s); g.lineTo(x + 4 * s, y); g.quadraticCurveTo(x + 3 * s, y + 3.5 * s, x, y + 4.8 * s); g.quadraticCurveTo(x - 3 * s, y + 3.5 * s, x - 4 * s, y); g.closePath(); g.fill(); }
+  else if (t === 'guard' || t === 'hguard') { g.moveTo(x - 4 * s, y - 4 * s); g.lineTo(x + 4 * s, y - 4 * s); g.lineTo(x + 4 * s, y); g.quadraticCurveTo(x + 3 * s, y + 3.5 * s, x, y + 4.8 * s); g.quadraticCurveTo(x - 3 * s, y + 3.5 * s, x - 4 * s, y); g.closePath(); g.fill(); }
   g.lineCap = 'butt';
 }
 function typeBadge(x, y, t, col) {
@@ -2494,9 +2535,9 @@ function paintUnit(u, c, mine, fake, badge, q) {
   else if (u.t === 'ram') drawRam(fake, x, y, c);
   else if (u.t === 'ogre') drawOgre(fake, x, y, c);
   else { g.shadowBlur = 0; ell(x + 1.5, y, 5.5, 2, 'rgba(15,10,4,0.32)'); g.shadowBlur = blur;
-    if (u.t === 'lord' || u.t === 'guard') { fake.type = 'sword'; if (u.t === 'lord') { g.scale(1.3, 1.3); lordCloak(fake.f); } drawSoldier(fake, x, y, c);
+    if (u.t === 'lord' || u.t === 'guard' || u.t === 'hguard') { fake.type = 'sword'; if (u.t === 'lord') { g.scale(1.3, 1.3); lordCloak(fake.f); } drawSoldier(fake, x, y, c);
       g.shadowBlur = 0; if (u.t === 'lord') { g.fillStyle = '#f0cb4e'; g.strokeStyle = '#6a4a10'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x - 4, y - 21); g.lineTo(x - 4, y - 25); g.lineTo(x - 2, y - 23); g.lineTo(x, y - 26.5); g.lineTo(x + 2, y - 23); g.lineTo(x + 4, y - 25); g.lineTo(x + 4, y - 21); g.closePath(); g.fill(); g.stroke();  }
-      else { g.fillStyle = '#f0cb4e'; g.fillRect(x - 4, y - 17, 8, 1.6); } }
+      else { g.fillStyle = u.t === 'guard' ? '#f0cb4e' : '#b3323f'; g.fillRect(x - 4, y - 17, 8, 1.6); } }
     else { if (u.t === 'militia') fake.type = 'spear'; drawSoldier(fake, x, y, c); } }
   g.restore();
   if (badge) typeBadge(x + (d.mounted ? 12 : u.t === 'ogre' ? 15 : 9) * UZ, y - (d.mounted ? 14 : 8) * UZ, u.t, c);
@@ -2557,12 +2598,12 @@ function draw(dt) {
   const seen = new Set();
   for (const b of S.b) { if (b.x < x0 || b.x > x1 || b.y < y0 || b.y > y1) continue; if (b.o === ME || visAt(b.x, b.y)) { list.push({ y: b.y + B[b.t].h / 2, b }); seen.add(b.id); } }
   for (const m of memB.values()) if (!seen.has(m.id) && expAt(m.x, m.y) && m.x > x0 && m.x < x1 && m.y > y0 && m.y < y1) list.push({ y: m.y + B[m.t].h / 2, b: m, ghost: true });
-  for (const u of S.u) { if (u.x < x0 || u.x > x1 || u.y < y0 || u.y > y1) continue; if (u.o === ME || visAt(u.x, u.y) || lordOut(u)) list.push({ y: u.y, u }); }
+  for (const u of S.u) { if (u.x < x0 || u.x > x1 || u.y < y0 || u.y > y1) continue; if (u.o === ME || visAt(u.x, u.y) || lordOut(u)) { const q = rampartOf(u); list.push(q ? { y: q.base, u, q } : { y: u.y, u }); } }
   list.sort((a, b) => a.y - b.y);
   emit = true; selSet = new Set(sel);
   for (const it of list) {
     if (it.deco) { drawDeco(it.deco); continue; }
-    if (it.u) { drawUnit(it.u); continue; }
+    if (it.u) { if (it.q) drawOnRampart(it.u, it.q); else drawUnit(it.u); continue; }
     const b = it.b;
     if (it.ghost) ctx.globalAlpha = 0.6;
     if (b.bt < 1) drawConstruction(b); else drawBuilding(b, b.t === 'hall' ? hallStyleOf(b) : 0);
@@ -2695,7 +2736,7 @@ let hintText = '';
 function setHint(t) { if (t !== hintText) { hintText = t; $('hintText').textContent = t; $('hint').hidden = !t; } const p = !!placing; if ($('placeDone').hidden === p) $('placeDone').hidden = !p; }
 function pickAt(x, y) {
   let best = null, bd = 1e9;
-  for (const u of S.u) { if (u.o !== ME && !visAt(u.x, u.y) && !lordOut(u)) continue; const lord = u.t === 'lord', r = U[u.t].r + (lord ? 18 : 9), dd = RP.d2(u.x, u.y - (lord ? 14 : 8), x, y) * (lord ? 0.5 : 1); if (dd < r * r && dd < bd) { bd = dd; best = u; } }
+  for (const u of S.u) { if (u.o !== ME && !visAt(u.x, u.y) && !lordOut(u)) continue; const lord = u.t === 'lord', at = rampartOf(u) || u, r = U[u.t].r + (lord ? 18 : 9), dd = RP.d2(at.x, at.y - (lord ? 14 : 8), x, y) * (lord ? 0.5 : 1); if (dd < r * r && dd < bd) { bd = dd; best = u; } }
   if (best) return best;
   for (const b of S.b) { if (b.o !== ME && !visAt(b.x, b.y) && !memB.has(b.id)) continue; const d = B[b.t]; if (Math.abs(b.x - x) < d.w / 2 + 4 && Math.abs(b.y - y) < d.h / 2 + 6) return b; }
   return null;
@@ -2757,7 +2798,7 @@ function click(x, y, shift) {
   const e = pickAt(x, y);
   // with troops selected, a click on one of your own guards or militia means "go there", so a lord in a crowd can always be called away
   if (e && e.o === ME && !RP.isB(e) && U[e.t].fixed && sel.length) { command(x, y, null); return; }
-  if (e && e.o === ME && !RP.isB(e) && e.t === 'guard') { const L = S.u.find(u => u.o === ME && u.t === 'lord'); if (L) { sel = [L.id]; selB = 0; panelsDirty = true; toast("Your lord is selected: his King's guard go wherever he goes.", ''); return; } }
+  if (e && e.o === ME && !RP.isB(e) && (e.t === 'guard' || e.t === 'hguard')) { const L = S.u.find(u => u.o === ME && u.t === 'lord'); if (L) { sel = [L.id]; selB = 0; panelsDirty = true; toast(e.t === 'guard' ? "Your lord is selected: his King's guard go wherever he goes." : 'Your lord is selected: the household guard stay by him until the attack is seen off.', ''); return; } }
   if (e && e.o === ME && !RP.isB(e) && U[e.t].fixed) { toast(e.t === 'militia' ? 'Militia are villagers defending the capital. They go home when the fighting stops.' : "The King's guard go wherever your lord goes. Select the lord to move them.", ''); return; }
   if (e && e.o === ME && !RP.isB(e)) {
     const now = performance.now();
@@ -2931,7 +2972,7 @@ function renderInfo() {
     if (mine && !v.cap && !v.pend) { const n = RP.garCount(S, v), f = RP.tributeOf(S, v);
       h += `<h4>Garrison ${n}/${RP.GAR_MAX}</h4><p>${n ? `Tribute is paid in full. Soldiers here fight 30% harder near the hall.` : `<b>Unrest:</b> with no garrison the village pays only half its tribute (${costHTML(Object.fromEntries(Object.entries(VTYPES[v.type].inc).map(([k, x]) => [k, Math.round(x * f)])))} a minute).`} Select soldiers and click this hall to station them here. If your rival's troops stand in the village with no defenders left, they take it in 25 seconds without burning it.</p><p>Levies: the village raises spearmen who stay to guard it.</p>${trainButtons(b, P, ['spear'])}`; }
     if (mine && v.cap) { const L = S.u.find(u => u.o === ME && u.t === 'lord'), ng = S.u.filter(u => u.o === ME && u.t === 'guard').length;
-      h += `<h4>Your lord</h4><p>${L ? `Health ${Math.round(L.hp)}/${Math.round(RP.uMax(S, L))}. ${RP.sheltered(S, L) ? 'Safe in the hall while it stands above half.' : RP.inTerr(S, ME, L.x, L.y) ? 'Out in your land, where he can be attacked.' : 'Riding abroad under his banner: your rival can see him through the fog!'}` : ''} He is three times a swordsman. Click him to send him out; Retreat brings him home to shelter. If he falls, you lose. King's guard ${ng}/${RP.GUARD_MAX}: twice a swordsman, they ride wherever he goes.</p>${trainButtons(b, P)}`; }
+      h += `<h4>Your lord</h4><p>${L ? `Health ${Math.round(L.hp)}/${Math.round(RP.uMax(S, L))}. ${RP.sheltered(S, L) ? `Safe in the hall while it stands above half. If an attack drives him out, ${Math.max(0, Math.min(L.gd === undefined ? RP.GUARD_MAX : L.gd, RP.GUARD_MAX - ng))} household guards come out with him.` : RP.inTerr(S, ME, L.x, L.y) ? 'Out in your land, where he can be attacked.' : 'Riding abroad under his banner: your rival can see him through the fog!'}` : ''} He is three times a swordsman. Click him to send him out; Retreat brings him home to shelter. If he falls, you lose. King's guard ${ng}/${RP.GUARD_MAX}: twice a swordsman, they ride wherever he goes, and each takes the place of a household guard.</p>${trainButtons(b, P)}`; }
     if (v.wall) h += `<p>${RP.WALL[v.wall.lv].name} round the hall: ${v.wall.hp <= 0 ? 'broken' : v.wall.bt < 1 ? `going up, ${Math.round(v.wall.bt * 100)}%` : `${Math.round(v.wall.hp)}/${v.wall.mx}`}. While it stands, attackers must break it before they can hurt the hall or the soldiers inside it. The garrison still sallies out to fight enemies nearby. Rams hit walls twice as hard.</p>`;
     if (v.owall) h += `<p>Town wall: ${v.owall.hp <= 0 ? 'broken' : v.owall.bt < 1 ? `going up, ${Math.round(v.owall.bt * 100)}%` : `${Math.round(v.owall.hp)}/${v.owall.mx}`}. It shields every building within ${RP.wallR(v)} paces, and must fall before the inner wall can be reached.</p>`;
     if (mine && !v.pend) {
@@ -3263,7 +3304,7 @@ async function ensureRoomApi() {
 (async () => { try { await ensureRoomApi(); } catch (e) { roomOk = false; } })();
 const RELAY = () => !!(roomApi && roomApi.relay);
 // Both pages must run exactly the same rules. Raise this number whenever anything inside RP changes.
-const RULES = 4, sameRules = P => !P || P.v === RULES;
+const RULES = 5, sameRules = P => !P || P.v === RULES;
 const Net = {
   room: null, role: null, code: null, gid: null, me: null, st: 'idle', F: 0, Fp: 0, seq: 0, out: [], pend: [], peer: null, peerLabel: null, peerSeenAt: 0,
   lobby: null, via: '', uid: Math.random().toString(36).slice(2, 10), err: '', openedAt: 0, lobbyPubAt: 0,
