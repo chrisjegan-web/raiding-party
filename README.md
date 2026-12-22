@@ -34,6 +34,12 @@ Inside Claude, `online.html` uses the Claude artifact's multiplayer room. Anywhe
 
 Both players must use the same kind of copy: a Claude copy can't join a GitHub copy. Messages go through a public broker, so anyone who guessed the game code could read them; there's nothing private in them. To test against your own broker, add `?relay=ws://localhost:8881` to the address.
 
+### Rivalry record
+
+Each finished online war is saved in both players' browsers (local storage, no account). The score, fastest victory and biggest battle show on the menu, in the lobby and at the end of a war. When two players link up, their pages swap any wars the other is missing, so clearing one browser doesn't lose the record as long as that player uses the same name. A yield in the first 3 minutes isn't counted, and practice games never are.
+
+If you change anything inside `RP` in `online.html`, raise the `RULES` number, so two different copies of the game refuse to play each other instead of drifting apart.
+
 ## Working on the code together
 
 - Make changes on a new branch and open a **pull request**, so the other person can look before it goes into `main`.

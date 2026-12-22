@@ -303,6 +303,34 @@ body.watching .stage { box-shadow: inset 0 0 0 3px rgba(240, 140, 116, 0.55); }
 .need.bad { border-color: #c2583f; background: rgba(110,32,18,0.7); }
 .need.ok { color: #b9d79a; border-color: #5d7a3a; background: transparent; cursor: default; }
 
+/* the end of a war: result and rivalry on the left, the story of the war on the right */
+.modal.wide { width: min(1120px, 100%); max-height: 94vh; display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .modal.wide { grid-template-columns: minmax(0, 1fr); } }
+.modal.end .foot { justify-content: flex-start; margin-top: 8px; }
+.modal .again { min-height: 20px; color: var(--rubric); }
+.rivalry { border: 1px solid #9c7f45; background: rgba(255, 255, 255, 0.35); border-radius: 4px; padding: 8px 12px; margin: 10px 0; }
+.rivalry .score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; font-family: var(--display); font-size: 18px; }
+.rivalry .score b { font-weight: 400; overflow-wrap: anywhere; } .rivalry .score span:first-child { text-align: right; }
+.rivalry .score strong { font-family: var(--body); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; font-size: 34px; line-height: 1.1; color: var(--rubric); }
+.rivalry .score i { font-style: normal; padding: 0 6px; }
+.rivalry .lead { text-align: center; margin: 0 0 6px; }
+.rivalry dl { margin: 0; font-size: 14px; } .rivalry dt { color: var(--ink-dim); font-family: var(--fell); font-style: italic; } .rivalry dd { margin: 0 0 3px; }
+.rivalry mark { background: var(--rubric); color: #fff1d6; border-radius: 3px; padding: 0 5px; font-size: 12px; white-space: nowrap; }
+.rivalry summary { cursor: pointer; font-size: 13.5px; color: var(--ink-dim); }
+.modal .rivalry ol { max-height: 150px; overflow-y: auto; list-style: none; padding: 0; font-size: 13.5px; }
+.modal .moments { list-style: none; padding: 0; max-height: 210px; overflow-y: auto; gap: 0; border-block: 1px solid rgba(106, 86, 56, 0.4); }
+.moments button { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 40px 14px 1fr; gap: 4px; padding: 3px 4px; cursor: pointer; font-size: 13.5px; line-height: 1.3; }
+.moments button:hover, .moments li.on { background: rgba(138, 35, 24, 0.1); } .moments button:focus-visible { outline: 2px solid var(--rubric); outline-offset: -2px; }
+.moments em { font-style: normal; color: var(--ink-dim); } .moments i { width: 9px; height: 9px; border-radius: 50%; margin-top: 4px; } .moments i.sw { font-style: normal; margin-top: -1px; }
+.story { min-width: 0; }
+#stMap { display: block; width: 100%; max-width: max(280px, calc((94vh - 300px) * 1.6)); margin: 0 auto; aspect-ratio: 1.6; border: 1px solid #6b4f25; border-radius: 4px; }
+.modal .story .cap { text-align: center; font-family: var(--fell); font-size: 16px; line-height: 21px; min-height: 21px; color: var(--ink); }
+.stBar { display: flex; align-items: center; gap: 10px; font-size: 14px; } .stBar input { flex: 1; min-width: 0; accent-color: var(--rubric); } .stBar .pbtn { min-width: 92px; } .stBar .num { min-width: 96px; text-align: right; }
+.stKey { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 8px 0 2px; font-size: 14px; } .stKey i { display: inline-block; width: 14px; height: 3px; margin-right: 5px; vertical-align: 4px; }
+#stChart { position: relative; } #stChart svg { display: block; max-width: 100%; touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; }
+#stChart text { font: 12px var(--body); fill: var(--ink-dim); } #stChart path { fill: none; stroke-width: 2; stroke-linejoin: round; }
+#stChart .grid { stroke: rgba(106, 86, 56, 0.22); } #stChart .axis { stroke: rgba(106, 86, 56, 0.6); } #stChart .now { stroke: var(--ink); stroke-width: 1.5; } #stChart .hov { stroke: var(--ink-dim); stroke-dasharray: 3 3; } #stChart circle { stroke: #f3e6c4; stroke-width: 2; }
+.stTip { position: absolute; top: -20px; padding: 1px 8px; font-size: 13px; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-food" viewBox="0 0 24 24"><path fill="currentColor" d="M12 22c-.6 0-1-.4-1-1v-7.2C8.6 13.5 6.5 11.6 6 9c2.4.2 4.3 1.6 5 3.6V9.8C8.8 9.4 7.2 7.6 7 5.4c2 .2 3.6 1.5 4 3.3V6.4C9.7 5.6 9 4.3 9 2.8c1.3.4 2.3 1.4 2.8 2.6h.4c.5-1.2 1.5-2.2 2.8-2.6 0 1.5-.7 2.8-2 3.6v2.3c.4-1.8 2-3.1 4-3.3-.2 2.2-1.8 4-4 4.4v2.8c.7-2 2.6-3.4 5-3.6-.5 2.6-2.6 4.5-5 4.8V21c0 .6-.4 1-1 1z"/></symbol>
@@ -654,6 +682,35 @@ function spawnGuard(S, v) {
   u.hm = m; u.dm = m; u.hp = uMax(S, u);
   return u;
 }
+/* ================= the record of the war: what the story at the end is told from =================
+   Kept inside the state so it survives a reload or a resync, but it steers nothing and isn't hashed.
+   Times are "played" ticks, so pauses don't count. All of it is small: about 20 KB for a long war. */
+const REC_EVERY = 10 * TPS;
+const playedT = S => S.tick - (S.pausedT || 0);
+function recOf(S) { // s0: number of the first sample (above 0 only for games saved before this existed)
+  return S.rec || (S.rec = { s0: Math.ceil(playedT(S) / REC_EVERY), own: S.vil.map(v => v.owner), rank: [S.P.p1.rank, S.P.p2.rank], a: [], e: [], f: [] });
+}
+const note = (S, ...e) => recOf(S).e.push([playedT(S), ...e]); // [when, what, who, ...]
+const isFighter = u => u.hp > 0 && u.o !== 'n' && U[u.t].upk > 0 && u.t !== 'scout';
+function sampleWar(S) { // every 10 seconds: men under arms on each side, and where their biggest groups stand
+  const R = recOf(S), t = playedT(S), men = [0, 0], gs = [[], []];
+  for (const u of S.u) {
+    if (!isFighter(u)) continue;
+    const i = u.o === 'p1' ? 0 : 1; men[i]++;
+    let g = gs[i].find(g => d2(g[0] / g[2], g[1] / g[2], u.x, u.y) < 260 * 260); if (!g) gs[i].push(g = [0, 0, 0]);
+    g[0] += u.x; g[1] += u.y; g[2]++;
+  }
+  R.a.push([...men, ...gs.map(l => l.filter(g => g[2] >= 3).sort((a, b) => b[2] - a[2]).slice(0, 4).flatMap(g => [Math.round(g[0] / g[2]), Math.round(g[1] / g[2]), g[2]]))]);
+  // a battle is over once nobody has fallen there for half a minute; scuffles are forgotten
+  R.f = R.f.filter(f => { if (t - f.t1 <= 30 * TPS) return true; if (f.n[0] + f.n[1] >= 4) R.e.push(fightEvent(f)); return false; });
+}
+const fightEvent = f => [f.t0, 'fight', '', f.t1, Math.round(f.x), Math.round(f.y), f.n[0], f.n[1]];
+function fallen(S, u) { // a man of one player killed by the other: part of the battle going on nearby, or the start of one
+  const R = recOf(S), t = playedT(S); let f = R.f.find(f => t - f.t1 <= 30 * TPS && d2(f.x, f.y, u.x, u.y) < 450 * 450);
+  if (!f) R.f.push(f = { t0: t, t1: t, x: u.x, y: u.y, n: [0, 0] });
+  f.n[u.o === 'p1' ? 0 : 1]++; f.t1 = t; f.x += (u.x - f.x) * 0.1; f.y += (u.y - f.y) * 0.1;
+}
+const battlesOf = S => { const R = recOf(S); return R.e.filter(e => e[1] === 'fight').concat(R.f.filter(f => f.n[0] + f.n[1] >= 4).map(fightEvent)); };
 function logA(S, to, s, k = '') { S.logN = (S.logN || 0) + 1; S.log.push({ t: S.tick, to, s, k }); if (S.log.length > 240) S.log.splice(0, S.log.length - 240); }
 
 /* ================= strength ================= */
@@ -913,6 +970,7 @@ function hit(S, src, tgt, dmg, fx) {
       if (src && src.xp !== undefined) src.xp++;
       if (src && src.o !== 'n' && S.P[src.o]) S.P[src.o].stats.kills++;
       if (tgt.o !== 'n') S.P[tgt.o].stats.lost++;
+      if (src && src.o !== tgt.o && src.o !== 'n' && tgt.o !== 'n') fallen(S, tgt);
     } else if (tgt.o !== 'n' && src && src.x !== undefined && !tgt.tg && (!tgt.ord || tgt.ord.k === 'guard' || tgt.ord.k === 'hold')) {
       // fight back when struck while idle
       if (dist(src.x, src.y, tgt.x, tgt.y) < 260 && !isB(src)) tgt.tg = src.id;
@@ -959,14 +1017,14 @@ function resolveVillage(S, v, choice) {
     for (const u of S.u) if (u.gv === v.id && u.o === 'n') u.hp = 0;
     let flipped = 0;
     for (const b of S.b) if (b.v === v.id && b.t !== 'hall' && b.o !== by) { b.o = by; b.q = []; b.qt = 0; b.rally = null; flipped++; }
-    P.stats.captured++;
+    P.stats.captured++; note(S, 'take', by, v.id, prev);
     const take = {}; for (const k of RES) { take[k] = v.stock[k] * 0.5; P.res[k] += take[k]; v.stock[k] = 0; }
     logA(S, 'all', `${P.name} has captured ${v.name}${prev !== 'n' ? ` from ${S.P[prev].name}` : ''}.${flipped ? ` ${flipped} of its buildings change hands.` : ''}`, by === 'p1' ? 'p1' : 'p2');
   } else {
     const loot = {}; for (const k of RES) loot[k] = v.stock[k];
     if (prev !== 'n') { const Q = S.P[prev]; let gl = 0; for (const b of S.b) if (b.t === 'granary' && b.o === prev && b.bt >= 1 && b.hp > 0 && b.v !== v.id) gl += b.lv; const keep = Math.max(0, 1 - gl / 3); for (const k of RES) { const t = Math.min(Q.res[k] * 0.15, 150) * keep; Q.res[k] -= t; loot[k] += t; } }
     for (const b of S.b) if (b.v === v.id && b.t !== 'hall' && b.o !== 'n') { if (b.nat) { b.o = 'n'; b.q = []; b.up = 0; b.hp = Math.max(1, b.hp * 0.5); continue; } refund(loot, {}); for (const k in B[b.t].cost) loot[k] = (loot[k] || 0) + B[b.t].cost[k] * 0.4; b.hp = 0; }
-    refund(P, loot); P.stats.pillaged++; P.stats.loot += Object.values(loot).reduce((a, c) => a + c, 0);
+    refund(P, loot); P.stats.pillaged++; note(S, 'burn', by, v.id, prev); P.stats.loot += Object.values(loot).reduce((a, c) => a + c, 0);
     v.owner = 'n'; hall.o = 'n'; hall.mx = bMax(S, hall); hall.hp = hall.mx * 0.3; v.stock = { food: 0, wood: 0, stone: 0, iron: 0, gold: 0 }; v.immune = S.tick + 3 * MIN; v.regen = 0;
     logA(S, 'all', `${P.name} has pillaged ${v.name}${prev !== 'n' ? `, held by ${S.P[prev].name}` : ''}, and carried off ${costText(loot)}. It will not be raided again for 3 minutes.`, by === 'p1' ? 'p1' : 'p2');
   }
@@ -1102,6 +1160,7 @@ function step(S) {
   if (S.over || S.paused) { S.tick++; C.byIdTick = S.tick; if (S.paused) S.pausedT = (S.pausedT || 0) + 1; return; }
   const M = C.M, t = S.tick;
   buildGrid(S);
+  recOf(S); if (playedT(S) % REC_EVERY === 0) sampleWar(S);
   // --- economy, once a second, staggered per player
   for (const pid of PIDS) {
     const P = S.P[pid];
@@ -1251,7 +1310,7 @@ function economy(S, pid) {
   // rank up
   if (P.rankUp) {
     P.rankUp += 1 / RANKS[P.rank + 1].time;
-    if (P.rankUp >= 1) { P.rankUp = 0; P.rank++; refreshMax(S, pid); logA(S, pid, `Your capital is now a ${RANKS[P.rank].name.toLowerCase()}! New buildings and troops are ready.`, 'good'); logA(S, other(pid), `Scouts say ${P.name}'s capital has grown into a ${RANKS[P.rank].name.toLowerCase()}.`, 'warn'); }
+    if (P.rankUp >= 1) { P.rankUp = 0; P.rank++; note(S, 'rank', pid, P.rank); refreshMax(S, pid); logA(S, pid, `Your capital is now a ${RANKS[P.rank].name.toLowerCase()}! New buildings and troops are ready.`, 'good'); logA(S, other(pid), `Scouts say ${P.name}'s capital has grown into a ${RANKS[P.rank].name.toLowerCase()}.`, 'warn'); }
   }
   // research
   for (const b of smithsOf(S, pid)) {
@@ -1265,7 +1324,7 @@ function checkWin(S) {
   const need = S.vil.length - 1;
   for (const pid of PIDS) {
     const held = S.vil.filter(v => v.owner === pid).length;
-    if (held >= need) { S.dom[pid] += 1; if (S.dom[pid] === 1) logA(S, 'all', `${S.P[pid].name} holds ${held} of ${S.vil.length} villages. Hold them for 3 minutes to win the country!`, 'warn'); if (S.dom[pid] >= 180) { S.over = { winner: pid, reason: 'domination', t: S.tick }; logA(S, 'all', `${S.P[pid].name} rules the country.`, 'good'); } }
+    if (held >= need) { S.dom[pid] += 1; if (S.dom[pid] === 1) note(S, 'dom', pid, held); if (S.dom[pid] === 1) logA(S, 'all', `${S.P[pid].name} holds ${held} of ${S.vil.length} villages. Hold them for 3 minutes to win the country!`, 'warn'); if (S.dom[pid] >= 180) { S.over = { winner: pid, reason: 'domination', t: S.tick }; logA(S, 'all', `${S.P[pid].name} rules the country.`, 'good'); } }
     else S.dom[pid] = 0;
   }
   if (S.tick >= S.limit && !S.over) {
@@ -1439,7 +1498,7 @@ function deserialize(s) { const S = JSON.parse(s); cache(S); const C = S._c; C.b
   for (const pid of PIDS) { const P = S.P[pid]; if (P.res_k) { const b = smithsOf(S, pid)[0]; if (b) { b.rk = P.res_k; b.rt = P.res_t; } } delete P.res_k; delete P.res_t; }
   return S; }
 
-return { smithsOf, smithOn, lvMul, keepBox, inKeep, OWALL, garSpot, garCount, tributeOf, GAR_MAX, sheltered, siegeAt, guardBlock, GUARD_MAX, ogreBlock, OGRE_MAX, capBlock, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
+return { REC_EVERY, playedT, recOf, battlesOf, smithsOf, smithOn, lvMul, keepBox, inKeep, OWALL, garSpot, garCount, tributeOf, GAR_MAX, sheltered, siegeAt, guardBlock, GUARD_MAX, ogreBlock, OGRE_MAX, capBlock, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
   genMap, newState, step, apply, hash, serialize, deserialize, cache, mapOf, other, fmtT, costText, dist, d2, clamp, cellOf,
   placeError, canPay, upgCost, moveCost, MOVE_FROM, rankBlock, housingOf, soldiersOf, workersOf, staffOf, incomeOf, upkeepOf, inTerr, terrOf, uMax, sightOf, uRange, power, vetOf, targetable, isB, radOf, findPath, rnd, makeRng };
 })();
@@ -2936,7 +2995,7 @@ $('placeDone').onclick = stopPlacing;
 $('armyBtn').onclick = selectArmy; $('scoutBtn').onclick = selectScouts; $('homeBtn').onclick = goHome;
 $('fsBtn').onclick = () => { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen && document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => toast('Full screen is not allowed here. Open the page in its own tab.', '')); };
 $('pauseBtn').onclick = () => { if (S && !S.over) issue({ k: 'pause', on: !S.paused }); };
-$('menuBtn').onclick = () => showMenu();
+$('menuBtn').onclick = () => S && S.over ? endScreen() : showMenu();
 
 /* ================= panels ================= */
 let panelsDirty = true, lastPanels = {};
@@ -3178,7 +3237,7 @@ function checkAlarm() {
 }
 
 /* ================= modals: menu, lobby, game over ================= */
-function modal(html) { $('modal').innerHTML = html ? `<div class="overlay"><div class="modal parch">${html}</div></div>` : ''; }
+function modal(html, cls = '') { $('modal').innerHTML = html ? `<div class="overlay"><div class="modal parch ${cls}">${html}</div></div>` : ''; }
 let myName = (LS.get('rp-online-name') || '').slice(0, 24);
 function showMenu() {
   const sess = LS.get('rp-online-session'), local = LS.get('rp-online-local');
@@ -3192,6 +3251,7 @@ function showMenu() {
       <button class="choice" id="mAI" type="button"><b>Practise against the computer</b><span>Same map rules, a computer lord on the other side.</span></button>
       ${local && !canLeave ? `<button class="choice" id="mCont" type="button"><b>Continue practice game</b><span>Pick up where you left off (${RP.fmtT(local.tick || 0)} in).</span></button>` : ''}
     </div>
+    ${canLeave ? '' : Rivals.rivals().slice(0, 3).map(f => Rivals.html(f)).join('')}
     ${canLeave ? `<div class="foot"><button class="btn" id="mResign" type="button">Yield this game</button><button class="btn primary" id="mBack" type="button">Back to the game</button></div>` : ''}
     <p class="dim">${RELAY() ? 'Online games run over the internet: both of you open this same web address, then one hosts and the other joins with the code.' : `${roomOk === false ? 'Online play needs this page opened in Claude while signed in. ' : ''}Online games run through this page's live link: both of you need it open, and your rival needs to be invited to it.`}</p>`);
   const nm = () => { myName = ($('nm').value || '').trim().slice(0, 24) || 'Lord'; LS.set('rp-online-name', myName); return myName; };
@@ -3230,18 +3290,226 @@ function begin(s) {
   document.body.classList.toggle('online', MODE === 'online');
   $('pauseBtn').hidden = false;
 }
-let endShown = false;
+/* ================= rivalry record: every online war you have fought, kept in this browser =================
+   Each war is stored the same way on both sides: { g: game id, d: date, n: [blue's name, red's name], i: [their browser ids],
+   w: winner (0 blue, 1 red), r: how, t: length in played ticks, b: [men fallen, where] for its biggest battle }.
+   When two players link up, their pages compare lists and swap whatever the other is missing (see Net.publish). */
+const MYID = (() => { let id = LS.get('rp-online-id'); if (typeof id !== 'string' || !/^[a-z0-9]{6,16}$/.test(id)) { id = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); LS.set('rp-online-id', id); } return id; })();
+const REASONS = ['lord', 'capital', 'domination', 'resign', 'time'];
+const Rivals = {
+  all: null,
+  list() {
+    if (!this.all) { const l = LS.get('rp-online-wars'); this.all = (Array.isArray(l) ? l : []).map(w => this.clean(w)).filter(Boolean); }
+    return this.all;
+  },
+  save() { this.all.sort((a, b) => a.d - b.d); if (this.all.length > 400) this.all = this.all.slice(-400); LS.set('rp-online-wars', this.all); },
+  clean(w) { // anything read from storage or sent by the other page is checked before use
+    if (!w || typeof w !== 'object' || !/^[a-z0-9]{1,12}$/.test(w.g) || !Array.isArray(w.n) || !Array.isArray(w.i) || !(w.w === 0 || w.w === 1) || !REASONS.includes(w.r) || !(w.t >= 0) || !(w.d > 0)) return null;
+    const b = Array.isArray(w.b) && w.b[0] > 0 ? [Math.round(w.b[0]), String(w.b[1]).slice(0, 30)] : null;
+    return { g: w.g, d: Math.round(+w.d), n: [0, 1].map(k => String(w.n[k] || 'Lord').slice(0, 24)), i: [0, 1].map(k => String(w.i[k] || '').slice(0, 16)), w: w.w, r: w.r, t: Math.round(+w.t), b };
+  },
+  // which side I was on in a war against this rival, or -1 if it was somebody else's. A cleared browser or a new device gets
+  // a new id, so a matching name counts too.
+  side(w, foe) {
+    const is = (k, id, n) => (id && w.i[k] === id) || w.n[k].trim().toLowerCase() === String(n || '').trim().toLowerCase();
+    return is(0, MYID, myName) && is(1, foe.id, foe.n) ? 0 : is(1, MYID, myName) && is(0, foe.id, foe.n) ? 1 : -1;
+  },
+  against(foe) { return this.list().filter(w => this.side(w, foe) >= 0); },
+  digest(foe) { let h = 7; for (const c of this.against(foe).map(w => w.g).sort().join()) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return h; },
+  // the wars to send this time round, a few at a time so they fit in one message
+  page(foe) {
+    const ws = this.against(foe), pages = [[]]; let len = 0;
+    for (const w of ws) { const l = JSON.stringify(w).length + 1; if (len + l > 800 && len) { pages.push([]); len = 0; } pages[pages.length - 1].push(w); len += l; }
+    return pages[Math.floor(performance.now() / 1500) % pages.length];
+  },
+  merge(foe, ws) {
+    if (!Array.isArray(ws)) return false;
+    const have = new Set(this.list().map(w => w.g)); let n = 0;
+    for (const x of ws.slice(0, 20)) { const w = this.clean(x); if (!w || have.has(w.g) || this.side(w, foe) < 0) continue; have.add(w.g); this.all.push(w); n++; }
+    if (n) this.save();
+    return n > 0;
+  },
+  record() { // once a war is over; both pages work this out from the same game, so they agree
+    const who = S.who || { g: Net.gid, i: ME === 'p1' ? [MYID, Net.peer && Net.peer.id] : [Net.peer && Net.peer.id, MYID] }, t = RP.playedT({ tick: S.over.t, pausedT: S.pausedT });
+    if (!who.g || who.i[0] === who.i[1] || this.list().some(w => w.g === who.g)) return; // two tabs of one browser aren't rivals
+    if (S.over.reason === 'resign' && t < 3 * MIN) return; // called off before it began
+    const b = biggestBattle();
+    const w = this.clean({ g: who.g, d: Date.now(), n: [S.P.p1.name, S.P.p2.name], i: who.i, w: S.over.winner === 'p1' ? 0 : 1, r: S.over.reason, t, b: b && [b[6] + b[7], placeName(b[4], b[5])[1]] });
+    if (w) { this.all.push(w); this.save(); }
+  },
+  stats(foe) {
+    const ws = this.against(foe).map(w => { const me = this.side(w, foe); return { ...w, me, won: w.w === me }; });
+    const st = { ws, me: ws.filter(w => w.won).length, foe: ws.filter(w => !w.won).length, fast: null, big: null, run: 0 };
+    for (const w of ws) { // a yield or running out of time isn't a conquest, so it can't be the fastest victory
+      if (w.r !== 'resign' && w.r !== 'time' && (!st.fast || w.t < st.fast.t)) st.fast = w;
+      if (w.b && (!st.big || w.b[0] > st.big.b[0])) st.big = w;
+    }
+    for (let k = ws.length - 1; k >= 0 && ws[k].won === ws[ws.length - 1].won; k--) st.run++;
+    return st;
+  },
+  rivals() { // everyone you have fought, most recent first
+    const out = [];
+    for (const w of this.list().slice().reverse()) {
+      const k = w.i[0] === MYID ? 0 : w.i[1] === MYID ? 1 : w.n[0].trim().toLowerCase() === myName.trim().toLowerCase() ? 0 : 1;
+      if (!out.some(f => this.side(w, f) >= 0)) out.push({ id: w.i[1 - k], n: w.n[1 - k] });
+    }
+    return out;
+  },
+  html(foe, gid) { // gid: the war just finished, to point out any record it set
+    const st = this.stats(foe); if (!st.ws.length) return '';
+    const day = d => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }), name = esc(foe.n), neu = w => gid && w.g === gid && st.ws.length > 1 ? ' <mark>New record</mark>' : '';
+    const last = st.ws[st.ws.length - 1], how = w => ({ lord: 'the lord fell', capital: 'the capital burned', domination: 'held the whole country', resign: 'the other side yielded', time: 'time ran out' })[w.r];
+    return `<div class="rivalry"><div class="score"><span><b>You</b></span><strong class="num">${st.me}<i>–</i>${st.foe}</strong><span><b>${name}</b></span></div>
+      <p class="lead">${st.run > 1 ? `${last.won ? 'You have' : name + ' has'} won the last ${st.run} wars.` : st.me === st.foe ? 'All square.' : st.me > st.foe ? 'You lead the rivalry.' : `${name} leads the rivalry.`}</p>
+      <dl>${st.fast ? `<dt>Fastest victory</dt><dd>${RP.fmtT(st.fast.t)} by ${st.fast.won ? 'you' : name}, ${day(st.fast.d)}${neu(st.fast)}</dd>` : ''}
+      ${st.big ? `<dt>Biggest battle</dt><dd>${st.big.b[0]} men fell at ${esc(st.big.b[1])}, ${day(st.big.d)}${neu(st.big)}</dd>` : ''}</dl>
+      <details><summary>All ${st.ws.length === 1 ? 'wars' : st.ws.length + ' wars'}</summary><ol>${st.ws.slice().reverse().slice(0, 50).map(w => `<li>${day(w.d)}: ${w.won ? 'you' : name} won in ${RP.fmtT(w.t)}, ${how(w)}</li>`).join('')}</ol></details></div>`;
+  }
+};
+const foeNow = () => ({ id: S.who ? S.who.i[ME === 'p1' ? 1 : 0] : Net.peer && Net.peer.id, n: S.P[FOE].name });
+
+/* ================= the story of the war: the map changing hands, and both armies over time ================= */
+const biggestBattle = () => RP.battlesOf(S).reduce((a, b) => !a || b[6] + b[7] > a[6] + a[7] ? b : a, null);
+function placeName(x, y) { let best = S.vil[0], bd = 1e12; for (const v of S.vil) { const d = RP.d2(v.x, v.y, x, y); if (d < bd) { bd = d; best = v; } } return [bd < 300 * 300 ? 'at' : 'near', best.name]; }
+const warLength = () => RP.playedT({ tick: S.over.t, pausedT: S.pausedT });
+function endReason() {
+  const win = S.over.winner === ME, Q = S.P[FOE];
+  return { lord: win ? `${Q.name} fell in battle.` : 'Your lord fell in battle.', capital: win ? `You burned ${Q.name}'s capital.` : `${Q.name} burned your capital.`, domination: win ? 'You hold the whole country.' : `${Q.name} holds the whole country.`, resign: win ? `${Q.name} yielded.` : 'You yielded.', time: 'Time ran out; the stronger realm wins.' }[S.over.reason];
+}
+function warMoments() { // [{ t, s, k, x, y }], in order
+  const nm = p => p === ME ? 'You' : S.P[p].name, his = p => p === ME ? 'Your' : S.P[p].name + "'s", from = p => p === 'n' ? '' : ` from ${p === ME ? 'you' : S.P[p].name}`, out = [];
+  const at = v => ({ x: S.vil[v].x, y: S.vil[v].y });
+  for (const [t, k, who, a, b] of RP.recOf(S).e) {
+    if (k === 'take') out.push({ t, k, who, s: `${nm(who)} took ${S.vil[a].name}${from(b)}.`, ...at(a) });
+    else if (k === 'burn') out.push({ t, k, who, s: `${nm(who)} pillaged ${S.vil[a].name}${b === 'n' ? '' : `, held by ${b === ME ? 'you' : S.P[b].name}`}.`, ...at(a) });
+    else if (k === 'rank') out.push({ t, k, who, s: `${his(who)} capital became a ${RANKS[a].name.toLowerCase()}.` });
+    else if (k === 'dom') out.push({ t, k, who, s: `${nm(who)} held ${a} of the ${S.vil.length} villages.` });
+  }
+  const mine = ME === 'p1' ? 6 : 7, his2 = 13 - mine;
+  for (const f of RP.battlesOf(S)) if (f[6] + f[7] >= 6) { const [w, p] = placeName(f[4], f[5]), long = Math.round((f[3] - f[0]) / MIN); out.push({ t: f[0], t1: f[3], k: 'fight', who: '', s: `${long > 1 ? long + '-minute battle' : 'Battle'} ${w} ${p}: you lost ${f[mine]}, ${S.P[FOE].name} lost ${f[his2]}.`, x: f[4], y: f[5], n: f[6] + f[7] }); }
+  out.sort((a, b) => a.t - b.t);
+  out.push({ t: warLength(), k: 'end', who: S.over.winner, s: endReason() });
+  return out;
+}
+function turningPoint() { // when did the winner's army pull ahead for good?
+  const R = RP.recOf(S), w = S.over.winner === 'p1' ? 0 : 1, l = 1 - w, W1 = S.over.winner === ME ? 'You' : S.P[S.over.winner].name, n = R.a.length; if (n < 6) return '';
+  let k = n; while (k > 0 && R.a[k - 1][w] > R.a[k - 1][l]) k--;
+  if (k === n) return R.a[n - 1][w] === R.a[n - 1][l] ? 'The two armies were the same size at the end.' : `${W1} won with the smaller army.`;
+  if (k === 0) return `${W1} had the bigger army from start to finish.`;
+  const t = (R.s0 + k) * RP.REC_EVERY, f = RP.battlesOf(S).filter(f => f[0] <= t && f[3] >= t - 2 * MIN && f[6] + f[7] >= 6).sort((a, b) => b[6] + b[7] - a[6] - a[7])[0];
+  return `${f ? `The battle ${placeName(f[4], f[5]).join(' ')} was the turning point. ` : ''}From ${RP.fmtT(t)} on, ${W1 === 'You' ? 'you' : W1} always had the bigger army.`;
+}
+function storyHTML() {
+  if (RP.recOf(S).a.length < 2) return '';
+  return `<div class="story"><canvas id="stMap" role="img" aria-label="Replay of the map changing hands"></canvas><p id="stCap" class="cap"></p>
+    <div class="stBar"><button class="pbtn" id="stPlay" type="button">Pause</button><input id="stSeek" type="range" min="0" max="${warLength()}" step="10" aria-label="Time in the war"><span class="num" id="stT"></span></div>
+    <div class="stKey"><b>Men under arms</b><span><i style="background:${colOf(ME)}"></i>You <b class="num" id="stMe"></b></span><span><i style="background:${colOf(FOE)}"></i>${esc(S.P[FOE].name)} <b class="num" id="stFoe"></b></span><span>⚔ battle</span></div>
+    <div id="stChart"></div></div>`;
+}
+let storyRun = 0;
+function startStory() {
+  const cvs = $('stMap'); if (!cvs) return;
+  const run = ++storyRun, G = S, R = RP.recOf(S), end = Math.max(1, warLength()), EV = RP.REC_EVERY, ms = warMoments(), c = cvs.getContext('2d'), scale = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(280, cvs.clientWidth), h = w * H / W, k = w / W, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cvs.width = Math.round(w * scale); cvs.height = Math.round(h * scale);
+  const base = document.createElement('canvas'), land = document.createElement('canvas'); base.width = land.width = cvs.width; base.height = land.height = cvs.height;
+  { const b = base.getContext('2d'); b.imageSmoothingQuality = 'high'; b.drawImage(terrain, 0, 0, base.width, base.height); b.globalAlpha = 0.8; b.drawImage(forestCv, 0, 0, base.width, base.height); b.globalAlpha = 1; b.fillStyle = 'rgba(40,28,10,0.22)'; b.fillRect(0, 0, base.width, base.height); }
+  let T = still ? end : 0, playing = !still, last = performance.now();
+  const speed = end / Math.min(40, Math.max(12, end / MIN * 0.8)); // the whole war in 12 to 40 seconds
+
+  // ---- the graph of both armies ----
+  const box = $('stChart'), cw = Math.max(280, box.clientWidth), ch = 132, L = 30, Rt = 10, top = 16, bot = 20, mi = ME === 'p1' ? 0 : 1, fi = 1 - mi;
+  const peak = Math.max(4, ...R.a.map(a => Math.max(a[0], a[1]))), stepY = [2, 5, 10, 20, 25, 50, 100].find(s => peak / s <= 3) || 200, maxY = Math.ceil(peak / stepY) * stepY;
+  const X = t => L + t / end * (cw - L - Rt), Y = n => top + (1 - n / maxY) * (ch - top - bot), mins = end / MIN, stepX = [1, 2, 5, 10, 20].find(s => mins / s <= 9) || 30;
+  const line = i => R.a.map((a, j) => `${j ? 'L' : 'M'}${X(Math.min(end, (R.s0 + j) * EV)).toFixed(1)} ${Y(a[i]).toFixed(1)}`).join('');
+  let svg = '';
+  for (let n = 0; n <= maxY; n += stepY) svg += `<line class="${n ? 'grid' : 'axis'}" x1="${L}" x2="${cw - Rt}" y1="${Y(n)}" y2="${Y(n)}"/><text x="${L - 6}" y="${Y(n) + 4}" text-anchor="end">${n}</text>`;
+  for (let m = 0; m <= mins; m += stepX) svg += `<text x="${X(m * MIN)}" y="${ch - 5}" text-anchor="${m ? 'middle' : 'start'}">${m ? m : '0 min'}</text>`;
+  for (const m of ms) if (m.k === 'fight') svg += `<text class="sw" x="${X(m.t)}" y="11" text-anchor="middle">⚔</text>`;
+  box.innerHTML = `<svg width="${cw}" height="${ch}" viewBox="0 0 ${cw} ${ch}" role="img" aria-label="Men under arms on each side through the war">${svg}<path d="${line(fi)}" stroke="${colOf(FOE)}"/><path d="${line(mi)}" stroke="${colOf(ME)}"/><line id="stHov" class="hov" y1="${top}" y2="${ch - bot}" visibility="hidden"/><line id="stNow" class="now" y1="${top}" y2="${ch - bot}"/><circle id="stD1" r="4" fill="${colOf(ME)}"/><circle id="stD2" r="4" fill="${colOf(FOE)}"/></svg><div class="stTip parch num" id="stTip" hidden></div>`;
+  const men = t => R.a[clamp(Math.round(t / EV) - R.s0, 0, R.a.length - 1)];
+
+  // ---- the map at one moment ----
+  const ownersAt = t => { const o = R.own.slice(), rk = R.rank.slice(); for (const [et, what, who, a] of R.e) { if (et > t) continue; if (what === 'take') o[a] = who; else if (what === 'burn') o[a] = 'n'; else if (what === 'rank') rk[who === 'p1' ? 0 : 1] = a; } return [o, rk]; };
+  const groupsAt = (t, i) => { // glide each group to where the nearest one stood ten seconds later
+    const f = clamp(t / EV - R.s0, 0, R.a.length - 1), j = Math.floor(f), q = f - j, read = a => { const g = a ? a[2 + i] : [], out = []; for (let n = 0; n < g.length; n += 3) out.push([g[n], g[n + 1], g[n + 2]]); return out; };
+    const nx = read(R.a[j + 1]);
+    return read(R.a[j]).map(g => { let b = null, bd = 900 * 900; for (const o of nx) { const d = RP.d2(o[0], o[1], g[0], g[1]); if (d < bd) { bd = d; b = o; } } return b ? [g[0] + (b[0] - g[0]) * q, g[1] + (b[1] - g[1]) * q, Math.round(g[2] + (b[2] - g[2]) * q)] : g; });
+  };
+  function paint() {
+    const [own, rk] = ownersAt(T), sc = cvs.width / W, done = T >= end;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(base, 0, 0);
+    for (const p of RP.PIDS) { // land: a wash with a firm edge, both sides' circles joined up
+      const l = land.getContext('2d'), rings = d => { l.beginPath(); for (const v of G.vil) if (own[v.id] === p) { const r = (v.cap ? RANKS[rk[p === 'p1' ? 0 : 1]].terr : 210) + d; l.moveTo(v.x + r, v.y); l.arc(v.x, v.y, r, 0, 7); } l.fill(); };
+      l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = 'source-over'; l.clearRect(0, 0, land.width, land.height); l.setTransform(sc, 0, 0, sc, 0, 0);
+      l.fillStyle = colOf(p); rings(0); l.globalCompositeOperation = 'destination-out'; l.fillStyle = 'rgba(0,0,0,0.6)'; rings(-9);
+      c.globalAlpha = 0.85; c.drawImage(land, 0, 0); c.globalAlpha = 1;
+    }
+    c.setTransform(scale, 0, 0, scale, 0, 0); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    const label = (s, x, y, size) => { c.font = `${size}px "Alegreya Sans", sans-serif`; x = clamp(x, c.measureText(s).width / 2 + 3, w - c.measureText(s).width / 2 - 3); c.lineWidth = 3; c.strokeStyle = 'rgba(24,15,6,0.85)'; c.strokeText(s, x, y); c.fillStyle = '#fff4da'; c.fillText(s, x, y); };
+    for (const m of ms) if (m.x !== undefined && m.k !== 'fight') { const a = (T - m.t) / (speed * 1.6); if (a >= 0 && a < 1) { c.globalAlpha = 1 - a; c.strokeStyle = m.k === 'burn' ? '#ffb347' : '#fff4da'; c.lineWidth = 3; c.beginPath(); c.arc(m.x * k, m.y * k, 8 + a * 30, 0, 7); c.stroke(); c.globalAlpha = 1; } }
+    for (const v of G.vil) {
+      const x = v.x * k, y = v.y * k, r = v.cap ? 8 : 5.5; c.fillStyle = colOf(own[v.id]); c.strokeStyle = '#f4e4bc'; c.lineWidth = 1.5; c.beginPath(); if (v.cap) c.rect(x - r, y - r, r * 2, r * 2); else c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+      if (done && v.cap && v.cap !== G.over.winner && G.over.reason !== 'time') { c.strokeStyle = '#fff4da'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x - 5, y - 5); c.lineTo(x + 5, y + 5); c.moveTo(x + 5, y - 5); c.lineTo(x - 5, y + 5); c.stroke(); }
+      label(v.name, x, y + r + 9, w < 480 ? 10 : 12);
+    }
+    RP.PIDS.forEach((p, i) => { for (const [gx, gy, n] of groupsAt(T, i)) { const r = 6 + Math.sqrt(n) * 1.5, x = gx * k, y = clamp(gy * k - 14, r + 2, h - r - 2); c.fillStyle = colOf(p); c.strokeStyle = '#1a110a'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.font = '700 11px "Alegreya Sans", sans-serif'; c.fillText(n, x, y + 0.5); } });
+    for (const m of ms) if (m.k === 'fight' && T >= m.t && T <= Math.max(m.t1, m.t + speed * 0.8)) label('⚔', m.x * k, m.y * k - 34, 20 + (playing ? Math.sin(performance.now() / 110) * 2 : 0));
+    const now = men(T), x = X(T);
+    $('stNow').setAttribute('x1', x); $('stNow').setAttribute('x2', x);
+    for (const [id, i] of [['stD1', mi], ['stD2', fi]]) { $(id).setAttribute('cx', x); $(id).setAttribute('cy', Y(now[i])); }
+    $('stMe').textContent = now[mi]; $('stFoe').textContent = now[fi]; $('stT').textContent = `${RP.fmtT(T)} of ${RP.fmtT(end)}`;
+    if (document.activeElement !== $('stSeek') || playing) $('stSeek').value = T; $('stSeek').setAttribute('aria-valuetext', `${RP.fmtT(T)}: you ${now[mi]} men, ${G.P[FOE].name} ${now[fi]}`);
+    const cur = ms.filter(m => m.t <= T).pop(), cap = cur ? `${RP.fmtT(cur.t)}  ${cur.s}` : 'The war begins.'; if ($('stCap').textContent !== cap) $('stCap').textContent = cap;
+    const at = cur ? ms.indexOf(cur) : -1; if (at !== marked) { marked = at; const ol = $('stList'); if (ol) { [...ol.children].forEach((li, j) => li.classList.toggle('on', j === at)); const li = ol.children[at]; if (li) ol.scrollTop = li.offsetTop - ol.offsetTop - ol.clientHeight / 2; } }
+    $('stPlay').textContent = playing ? 'Pause' : done ? 'Play again' : 'Play';
+  }
+  let marked = -2;
+  const seek = t => { playing = false; T = clamp(t, 0, end); paint(); };
+  function loop(now) {
+    if (run !== storyRun || !cvs.isConnected || S !== G) return;
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (playing) { T += dt * speed; if (T >= end) { T = end; playing = false; } paint(); }
+    requestAnimationFrame(loop);
+  }
+  $('stPlay').onclick = () => { if (!playing && T >= end) T = 0; playing = !playing; paint(); };
+  $('stSeek').oninput = e => seek(+e.target.value >= end - 10 ? end : +e.target.value);
+  const ol = $('stList'); if (ol) ol.onclick = e => { const b = e.target.closest('button'); if (b) seek(ms[+b.dataset.m].t); };
+  const sv = box.firstChild, tip = $('stTip'), hov = $('stHov'), tAt = e => { const r = sv.getBoundingClientRect(); return clamp(((e.clientX - r.left) / r.width * cw - L) / (cw - L - Rt), 0, 1) * end; };
+  sv.onpointerdown = e => { sv.setPointerCapture(e.pointerId); seek(tAt(e)); };
+  sv.onpointermove = e => { const t = tAt(e), n = men(t), x = X(t); if (e.buttons) seek(t); hov.setAttribute('x1', x); hov.setAttribute('x2', x); hov.setAttribute('visibility', 'visible'); tip.hidden = false; tip.textContent = `${RP.fmtT(t)}: you ${n[mi]}, ${G.P[FOE].name} ${n[fi]}`; tip.style.left = clamp(x - tip.offsetWidth / 2, 0, cw - tip.offsetWidth) + 'px'; };
+  sv.onpointerleave = () => { tip.hidden = true; hov.setAttribute('visibility', 'hidden'); };
+  paint(); requestAnimationFrame(loop);
+}
+
+let endShown = false, askedAgain = '';
 function checkEnd() {
-  if (!S.over || endShown) return; endShown = true;
-  const win = S.over.winner === ME, P = S.P[ME], Q = S.P[FOE];
-  const why = { lord: win ? `${Q.name} fell in battle.` : 'Your lord fell in battle.', capital: win ? `You burned ${Q.name}'s capital.` : `${Q.name} burned your capital.`, domination: win ? 'You hold the whole country.' : `${Q.name} holds the whole country.`, resign: win ? `${Q.name} yielded.` : 'You yielded.', time: 'Time ran out; the stronger realm wins.' }[S.over.reason];
-  modal(`<h2>${win ? 'Victory!' : 'Defeat'}</h2><p>${esc(why)} The war lasted ${RP.fmtT(S.over.t)}.</p>
+  if (!S.over) return;
+  if (!endShown) { endShown = true; if (MODE === 'online') Rivals.record(); endScreen(); }
+  else renderAgain();
+}
+function endScreen() {
+  const win = S.over.winner === ME, P = S.P[ME], Q = S.P[FOE], story = storyHTML(), ms = story ? warMoments() : [];
+  modal(`<div class="endL"><h2>${win ? 'Victory!' : 'Defeat'}</h2><p>${esc(endReason())} The war lasted ${RP.fmtT(warLength())}. ${esc(turningPoint())}</p>
+    <div class="foot"><button class="btn" id="eMenu" type="button">New game</button><button class="btn" id="eLook" type="button">Look at the map</button><button class="btn primary" id="eAgain" type="button">${MODE === 'local' ? 'Play again' : 'Rematch'}</button></div><p class="again" id="eNote" aria-live="polite"></p>
+    ${MODE === 'online' ? Rivals.html(foeNow(), S.who ? S.who.g : Net.gid) : ''}
     <div class="tally"><span></span><b><span class="who" style="background:${colOf(ME)}"></span>You</b><b><span class="who" style="background:${colOf(FOE)}"></span>${esc(Q.name)}</b>
     <span>Villages captured</span><b>${P.stats.captured}</b><b>${Q.stats.captured}</b><span>Villages pillaged</span><b>${P.stats.pillaged}</b><b>${Q.stats.pillaged}</b>
     <span>Enemies slain</span><b>${P.stats.kills}</b><b>${Q.stats.kills}</b><span>Soldiers lost</span><b>${P.stats.lost}</b><b>${Q.stats.lost}</b><span>Rank reached</span><b>${RANKS[P.rank].name}</b><b>${RANKS[Q.rank].name}</b></div>
-    <div class="foot"><button class="btn" id="eLook" type="button">Look at the map</button><button class="btn primary" id="eMenu" type="button">New game</button></div>`);
-  $('eLook').onclick = () => { modal(''); computeFog(); };
-  $('eMenu').onclick = () => { if (MODE === 'local') LS.del('rp-online-local'); else LS.del('rp-online-session'); showMenu(); };
+    ${story ? `<h4>The story of the war</h4><ol class="moments" id="stList">${ms.map((m, i) => `<li><button type="button" data-m="${i}"><em class="num">${RP.fmtT(m.t)}</em>${m.who ? `<i style="background:${colOf(m.who)}"></i>` : '<i class="sw">⚔</i>'}<span>${esc(m.s)}</span></button></li>`).join('')}</ol>` : ''}</div>${story}`, story ? 'end wide' : 'end');
+  $('eLook').onclick = () => { modal(''); computeFog(); toast('Press Menu to go back to the result.', ''); };
+  $('eMenu').onclick = () => { if (MODE === 'local') LS.del('rp-online-local'); else { LS.del('rp-online-session'); Net.leave(); } showMenu(); };
+  $('eAgain').onclick = () => { if (MODE === 'local') { LS.del('rp-online-local'); startLocal(S.P.p2.ai); } else { Net.rm = Net.gid; Net.publish(true); renderAgain(); } };
+  renderAgain(); startStory();
+}
+// the Rematch button: a new war starts as soon as both players have pressed it
+function renderAgain() {
+  if (MODE !== 'online') return;
+  const P = Net.peer, here = P && P.gid === Net.gid && Date.now() - Net.peerSeenAt < 12000, asks = here && P.rm === Net.gid, name = S.P[FOE].name, b = $('eAgain');
+  if (asks && askedAgain !== Net.gid) { askedAgain = Net.gid; if (!$('modal').firstChild) { endScreen(); return; } }
+  if (!b) return;
+  const t = Net.rm ? 'Rematch asked' : asks ? 'Accept rematch' : 'Rematch', n = !here ? `${name} is not connected, so a rematch needs a new game code.` : Net.rm ? `Waiting for ${name} to accept…` : asks ? `${name} wants a rematch!` : '';
+  if (b.textContent !== t) b.textContent = t; b.disabled = !here || !!Net.rm; if ($('eNote').textContent !== n) $('eNote').textContent = n;
 }
 
 /* ================= local game loop (vs computer) ================= */
@@ -3442,11 +3710,11 @@ async function ensureRoomApi() {
 (async () => { try { await ensureRoomApi(); } catch (e) { roomOk = false; } })();
 const RELAY = () => !!(roomApi && roomApi.relay);
 // Both pages must run exactly the same rules. Raise this number whenever anything inside RP changes.
-const RULES = 6, sameRules = P => !P || P.v === RULES;
+const RULES = 7, sameRules = P => !P || P.v === RULES;
 const Net = {
   room: null, role: null, code: null, gid: null, me: null, st: 'idle', F: 0, Fp: 0, seq: 0, out: [], pend: [], peer: null, peerLabel: null, peerSeenAt: 0,
   lobby: null, via: '', uid: Math.random().toString(36).slice(2, 10), err: '', openedAt: 0, lobbyPubAt: 0,
-  hashes: new Map(), myH: null, D: 4, rtt: 250, pi: 1, piAt: 0, po: 0, budget: 0, last: 0, stallFrom: 0, pubAt: 0, pubStr: '', sync: null, sink: null, lobbyCfg: null, desyncs: 0, doneSync: new Set(),
+  hashes: new Map(), myH: null, D: 4, rtt: 250, pi: 1, piAt: 0, po: 0, budget: 0, last: 0, stallFrom: 0, pubAt: 0, pubStr: '', sync: null, sink: null, lobbyCfg: null, desyncs: 0, rm: '', doneSync: new Set(),
   async open(code) {
     await ensureRoomApi();
     if (!roomApi) throw new Error('no-room');
@@ -3457,7 +3725,7 @@ const Net = {
   },
   connected() { try { return !!(this.room && this.room.connected && this.room.connected()); } catch (e) { return false; } },
   others() { let n = 0; const seen = new Set(); for (const rm of [this.room, this.lobby]) { if (!rm) continue; try { for (const p of rm.peers()) if (!p.sameTab && p.kind !== 'agent' && !seen.has(p.peer)) { seen.add(p.peer); n++; } } catch (e) {} } return n; },
-  leave() { if (this.room && this.room !== this.lobby) { try { this.room.leave(); } catch (e) {} } if (this.lobby) { try { this.lobby.presence({ g: null }).catch(() => {}); } catch (e) {} } this.room = null; this.via = ''; this.st = 'idle'; this.peer = null; this.out = []; this.pend = []; this.sync = null; this.sink = null; },
+  leave() { if (this.room && this.room !== this.lobby) { try { this.room.leave(); } catch (e) {} } if (this.lobby) { try { this.lobby.presence({ g: null }).catch(() => {}); } catch (e) {} } this.room = null; this.via = ''; this.st = 'idle'; this.peer = null; this.out = []; this.pend = []; this.sync = null; this.sink = null; this.rm = ''; },
   myLabel() { const me = this.room && this.room.peers().find(p => p.sameTab); return me ? me.peer : null; },
   read() {
     if (!this.room) return;
@@ -3469,7 +3737,7 @@ const Net = {
         if (p.sameTab || p.kind === 'agent') continue; const gg = p.presence && p.presence.g; if (!gg || typeof gg !== 'object' || gg.r !== want) continue;
         if (gg.code && this.code && gg.code !== this.code) continue;
         if (gg.u && gg.u === this.uid) continue;
-        if (this.gid && gg.gid && gg.gid !== this.gid) continue;
+        if (this.gid && gg.gid && gg.gid !== this.gid && !(gg.cfg && gg.cfg.prev === this.gid)) continue; // prev: the host has begun our rematch
         if (!best || (gg.gid === this.gid && best.presence.g.gid !== this.gid) || p.updatedAt > best.updatedAt) best = p;
       }
       return best;
@@ -3486,7 +3754,7 @@ const Net = {
   publish(force) {
     if (!this.room) return;
     const now = performance.now();
-    const g0 = { v: RULES, r: this.role, n: myName, st: this.st, code: this.code, u: this.uid };
+    const g0 = { v: RULES, r: this.role, n: myName, st: this.st, code: this.code, u: this.uid, id: MYID };
     if (this.gid) g0.gid = this.gid;
     if (this.role === 'host' && this.lobbyCfg) g0.cfg = this.lobbyCfg;
     if (S && (this.st === 'play' || this.st === 'sync' || this.st === 'rejoin' || this.st === 'sink')) { g0.tk = S.tick; g0.F = this.F; g0.c = this.out.map(o => [o.e, o.q, o.c]); if (this.myH) g0.h = this.myH; }
@@ -3495,6 +3763,10 @@ const Net = {
     if (this.sync) g0.sy = { id: this.sync.id, T: this.sync.T, n: this.sync.chunks.length, i: this.sync.i, d: this.sync.chunks[this.sync.i] || '' };
     if (this.sink) g0.sa = { id: this.sink.id, i: this.sink.got };
     if (this.loaded) g0.ld = this.loaded;
+    if (this.rm) g0.rm = this.rm;
+    // rivalry record: say what we have, and send it while the other page's list differs
+    const P = this.peer;
+    if (P && P.id && P.id !== MYID && !this.sync && !this.sink) { const foe = { id: P.id, n: P.n }; g0.rh = Rivals.digest(foe); if (P.rh !== undefined && P.rh !== g0.rh) g0.rv = Rivals.page(foe); }
     let str = JSON.stringify(g0);
     if (str.length > 3900 && g0.sy) { g0.sy.d = ''; str = JSON.stringify(g0); }
     if (!force && str === this.pubStr && now - this.pubAt < 2000) return;
@@ -3512,9 +3784,15 @@ const Net = {
     const P = this.peer;
     // latency: we put a number in pi, the peer echoes it in po
     if (P && P.po === this.pi && this.piAt) { const r = now - this.piAt; this.rtt = this.rtt * 0.7 + r * 0.3; this.pi++; this.piAt = 0; this.D = clamp(Math.ceil((this.rtt / 2 + 90) / 100) + 1, 3, 15); }
+    if (P && P.rv && P.id && P.id !== MYID && Rivals.merge({ id: P.id, n: P.n }, P.rv)) lobbyShown = '';
     if (this.st === 'lobby') { lobbyTick(); this.publish(); return; }
     // somebody came back after a reload and needs the game
     if (!sameRules(P)) { this.publish(); return; }
+    // a rematch: the host starts it once both have asked, and the guest follows
+    if (S && S.over && this.st === 'play' && P) {
+      if (this.role === 'host' && this.rm === this.gid && P.rm === this.gid) { startOnline(this.gid); return; }
+      if (this.role === 'guest' && P.cfg && P.cfg.prev === this.gid && P.gid === P.cfg.gid && P.cfg.gp === this.uid) { startWar(P.cfg); this.publish(true); return; }
+    }
     if (P && P.gid === this.gid && (P.st === 'rejoin') && this.st === 'play' && !this.sync) this.startSync();
     if (this.st === 'rejoin' && P && P.gid === this.gid && P.st === 'rejoin' && S && ((P.tk || 0) < S.tick || ((P.tk || 0) === S.tick && this.role === 'host'))) { this.st = 'play'; this.F = S.tick + this.D; }
     if (this.sync) this.feedSync(P);
@@ -3602,12 +3880,12 @@ function lobbyView() {
   const P = Net.peer;
   if (Net.role === 'host') {
     modal(`<h2>Your game code</h2><div class="codebig">${Net.code}</div><ol><li>Send this code to your rival (a text message is fine).</li><li>They open this same page ${RELAY() ? '(the same web address you are on)' : 'in Claude'}, choose <b>Join a game online</b> and type the code.</li><li>When their name shows up below, press Start.</li></ol>
-      <p id="lobbyWho">${P && P.st === 'lobby' ? !sameRules(P) ? oldCopy(P.n) : `<b>${esc(P.n)}</b> has joined and is ready.` : 'Waiting for your rival to join…'}</p>
+      <p id="lobbyWho">${P && P.st === 'lobby' ? !sameRules(P) ? oldCopy(P.n) : `<b>${esc(P.n)}</b> has joined and is ready.` : 'Waiting for your rival to join…'}</p>${P && P.id !== MYID ? Rivals.html({ id: P.id, n: P.n }) : ''}
       <div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button><button class="btn primary" id="lStart" type="button" ${P && P.st === 'lobby' && sameRules(P) ? '' : 'disabled'}>Start the war</button></div>
       ${RELAY() ? '' : `<p class="dim">If they can't open the page, use the page's Share menu (top right) to invite them by email first.</p>`}<p class="dim" id="lobbyDiag"></p>`);
     $('lStart').onclick = () => startOnline();
   } else {
-    modal(`<h2>Joined game ${Net.code}</h2><p id="lobbyWho">${P && !sameRules(P) ? oldCopy(P.n) : P ? `Connected to <b>${esc(P.n)}</b>. Waiting for them to start…` : 'Looking for the host… If nothing happens, check the code with them.'}</p><p class="dim" id="lobbyDiag"></p><div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button></div>`);
+    modal(`<h2>Joined game ${Net.code}</h2><p id="lobbyWho">${P && !sameRules(P) ? oldCopy(P.n) : P ? `Connected to <b>${esc(P.n)}</b>. Waiting for them to start…` : 'Looking for the host… If nothing happens, check the code with them.'}</p>${P && P.id !== MYID ? Rivals.html({ id: P.id, n: P.n }) : ''}<p class="dim" id="lobbyDiag"></p><div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button></div>`);
   }
   $('lCancel').onclick = () => { Net.leave(); showMenu(); };
 }
@@ -3615,11 +3893,7 @@ let lobbyShown = '';
 function lobbyTick() {
   const P = Net.peer, key = (P ? P.n + P.st + P.v + (P.cfg ? P.cfg.gid : '') : '-') + Net.role;
   if (Net.role === 'guest' && P && sameRules(P) && P.cfg && P.cfg.gid && (!P.cfg.gp || P.cfg.gp === Net.uid || P.cfg.gp === Net.myLabel())) {
-    const c = P.cfg; Net.gid = c.gid; Net.st = 'play'; Net.F = Net.D; Net.out = []; Net.seq = 0; Net.hashes.clear(); Net.myH = null; Net.budget = 0; Net.last = 0;
-    MODE = 'online'; ME = 'p2'; FOE = 'p1';
-    LS.set('rp-online-session', { code: Net.code, role: 'guest', gid: c.gid });
-    begin(RP.newState({ seed: c.seed, mode: 'online', players: [{ name: c.n1, color: COLS.p1 }, { name: c.n2, color: COLS.p2 }] }));
-    toast(`The war has begun. You are ${S.P.p2.name}, in red.`, 'good');
+    startWar(P.cfg);
     return;
   }
   if (key !== lobbyShown && $('lobbyWho')) { lobbyShown = key; lobbyView(); }
@@ -3632,16 +3906,23 @@ function lobbyTick() {
     if (d.textContent !== t) d.textContent = t;
   }
 }
-function startOnline() {
+function startOnline(prev) { // the host starts a war; prev: the finished one, when this is a rematch
   const P = Net.peer; if (!P || !sameRules(P)) return;
   const gid = Math.random().toString(36).slice(2, 8), seed = (Math.random() * 2 ** 31) | 0;
-  Net.lobbyCfg = { gid, seed, n1: myName || 'Host', n2: (P.n || 'Rival').slice(0, 24), gp: P.u || Net.peerLabel };
-  Net.gid = gid; Net.st = 'play'; Net.F = Net.D; Net.out = []; Net.seq = 0; Net.hashes.clear(); Net.myH = null; Net.budget = 0; Net.last = 0;
-  MODE = 'online'; ME = 'p1'; FOE = 'p2';
-  LS.set('rp-online-session', { code: Net.code, role: 'host', gid, cfg: Net.lobbyCfg });
-  begin(RP.newState({ seed, mode: 'online', players: [{ name: Net.lobbyCfg.n1, color: COLS.p1 }, { name: Net.lobbyCfg.n2, color: COLS.p2 }] }));
+  Net.lobbyCfg = { gid, seed, n1: myName || 'Host', n2: (P.n || 'Rival').slice(0, 24), i1: MYID, i2: P.id, gp: P.u || Net.peerLabel };
+  if (prev) Net.lobbyCfg.prev = prev;
+  startWar(Net.lobbyCfg);
   Net.publish(true);
-  toast(`The war has begun. You are ${S.P.p1.name}, in blue.`, 'good');
+}
+function startWar(c) { // both pages, from the host's settings
+  const host = Net.role === 'host';
+  Object.assign(Net, { gid: c.gid, st: 'play', F: Net.D, Fp: 0, out: [], pend: [], seq: 0, myH: null, budget: 0, last: 0, stallFrom: 0, sync: null, sink: null, loaded: 0, rm: '' }); Net.hashes.clear();
+  MODE = 'online'; ME = host ? 'p1' : 'p2'; FOE = RP.other(ME);
+  LS.set('rp-online-session', host ? { code: Net.code, role: 'host', gid: c.gid, cfg: c } : { code: Net.code, role: 'guest', gid: c.gid });
+  const s = RP.newState({ seed: c.seed, mode: 'online', players: [{ name: c.n1, color: COLS.p1 }, { name: c.n2, color: COLS.p2 }] });
+  s.who = { g: c.gid, i: [c.i1 || '', c.i2 || ''] }; // for the rivalry record
+  begin(s);
+  toast(`The war has begun. You are ${S.P[ME].name}, in ${host ? 'blue' : 'red'}.`, 'good');
 }
 function joinPrompt() {
   modal(`<h2>Join a game</h2><div class="field"><label for="cd">Game code</label><input id="cd" class="codein" maxlength="4" autocomplete="off" autocapitalize="characters"></div><div class="foot"><button class="btn" id="jB" type="button">Back</button><button class="btn primary" id="jGo" type="button">Join</button></div>`);
@@ -3707,7 +3988,7 @@ setInterval(() => { if (document.hidden) { try { const now = performance.now(); 
 resize(); makeThumbs();
 requestAnimationFrame(frame);
 showMenu();
-window.__rp = { badge: t => badgeSVG(t), roadPaths: () => roadPaths(), waterLoops: () => waterLoops(), get S() { return S; }, selectB(id) { selB = id; sel = []; panelsDirty = true; }, Net, issue, get ME() { return ME; }, startLocal, centerOn, command, toWorld, pickAt, get vh() { return vh; } };
+window.__rp = { badge: t => badgeSVG(t), roadPaths: () => roadPaths(), waterLoops: () => waterLoops(), get S() { return S; }, selectB(id) { selB = id; sel = []; panelsDirty = true; }, Net, issue, get ME() { return ME; }, Rivals, begin, startLocal, centerOn, command, toWorld, pickAt, get vh() { return vh; } };
 })();
 
 </script>
