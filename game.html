@@ -242,6 +242,20 @@ header.bar{display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-templ
 .overlay{background:rgba(8,14,10,.83);backdrop-filter:blur(3px)}.modal{padding:27px 28px;width:min(580px,100%);background:radial-gradient(ellipse at 50% -5%,#354031,#1b241d 63%);border:1px solid #ac9263;border-radius:7px;box-shadow:0 0 0 4px #111b1477,0 0 0 5px #7d6c4c,0 20px 60px #000b}.modal h2{font:600 30px/1.12 var(--fell);color:#f3deb0;margin:0 0 10px}.choice,.modal .choice{background:linear-gradient(105deg,#303e2e,#253229);border:1px solid #596c54;border-left:3px solid #917d52;padding:13px 15px;color:#e6ead9}.choice:hover:not(:disabled),.modal .choice:hover:not(:disabled){border-color:#d0b77b;background:#3c4c36}.choice b,.modal .choice b{color:#f3dfb3;font:600 17px var(--body)}.choice span,.modal .choice span{color:#c1ccbb;font-size:12px;line-height:1.4}.modal .codebig{color:#f1d18e}
 @media(min-width:1000px) and (min-height:560px){html,body{height:100%;overflow:hidden}.wrap{height:calc(100vh - 20px);grid-template-columns:minmax(0,1fr) clamp(300px,25.8vw,390px);grid-template-rows:auto minmax(0,1fr);gap:9px}header.bar{grid-column:1/-1}.stage{height:auto;min-height:0}.hud-side{min-height:0;padding:0;overflow:hidden}.hud-scroll{height:0}}@media(min-width:1320px) and (min-height:560px){.hud-side .tray{grid-template-columns:repeat(3,minmax(0,1fr))}.tool img{height:60px}.tool .td{font-size:10.5px}.tool{padding:6px 7px 8px}}@media(min-width:1560px) and (min-height:560px){.wrap{grid-template-columns:minmax(0,1fr) 390px}}@media(max-width:999px){body{padding:8px}header.bar{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand rank" "stores stores" "actions actions";gap:8px}header.bar:has(.needs){grid-template-areas:"brand rank" "stores stores" "actions actions" "needs needs"}.actions{justify-content:flex-start}.stores{grid-template-columns:repeat(4,minmax(0,1fr))}.store{border-bottom:1px solid #3b4338}.hud-side .tray{grid-template-columns:repeat(4,minmax(0,1fr))}.hud-scroll{max-height:520px}}@media(max-width:600px){body{padding:5px}header.bar{padding:8px}.brand h1{font-size:19px}.brand svg{width:28px;height:34px}.brand .season{font-size:10px}.rank{min-width:94px;font-size:14px}.rank:before{font-size:8px}.store{grid-template-columns:20px minmax(0,1fr);column-gap:4px;padding:6px 4px}.store .ic{width:20px;height:20px;padding:1px}.store:before{font-size:9px}.store b{font-size:16px}.store i{font-size:9px}.actions .btn{padding:6px 8px;font-size:11px}.stage{height:53vh;min-height:350px}.hud-side .tray{grid-template-columns:repeat(2,minmax(0,1fr))}.hud-scroll{padding:11px}.hud-tabs{min-height:43px}.hud-map-label{width:128px;bottom:104px}.hud-map-guide{max-width:calc(100% - 170px);font-size:10px}.hud-map-guide .guide-extra{display:none}.hint{max-width:calc(100% - 169px);bottom:56px;font-size:11px}#mini{width:128px;height:84px}.modal{padding:21px}.modal h2{font-size:26px}.toasts{right:14px;width:min(264px,calc(100% - 28px));top:55px}}
 
+/* the end of a solo war: the result on the left, the story of the war on the right */
+.modal.wide{width:min(1120px,100%);max-height:94vh;display:grid;grid-template-columns:320px minmax(0,1fr);gap:22px;align-items:start}@media(max-width:860px){.modal.wide{grid-template-columns:minmax(0,1fr)}}
+.modal.wide .foot{justify-content:flex-start}.modal h4{font:600 13px var(--body);color:#dbccaa;margin:14px 0 5px}
+.modal .moments{list-style:none;margin:0;padding:0;max-height:260px;overflow-y:auto;border-block:1px solid #4a5445;scrollbar-color:#827555 #212a22;scrollbar-width:thin}
+.moments button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:40px 14px 1fr;gap:4px;padding:4px;cursor:pointer;font-size:12.5px;line-height:1.35;color:#e0e3d7}
+.moments button:hover,.moments li.on{background:#d9b57626}.moments button:focus-visible{outline:2px solid var(--gilt-2);outline-offset:-2px}
+.moments em{font-style:normal;color:#a9b9a4}.moments i{width:9px;height:9px;border-radius:50%;margin-top:4px;box-shadow:0 0 0 1px #f4ebd566}.moments i.sw{font-style:normal;margin-top:-1px;box-shadow:none}
+.story{min-width:0}#stMap{display:block;width:100%;max-width:max(280px,calc((94vh - 330px)*1.53));margin:0 auto;aspect-ratio:2600/1700;border:1px solid #78684c;border-radius:4px}
+.modal .story .cap{text-align:center;font-size:14px;line-height:21px;min-height:21px;margin:6px 0;color:#f0dfb9}
+.stBar{display:flex;align-items:center;gap:10px}.stBar input{flex:1;min-width:0;accent-color:#d3b374}.stBar .btn{min-width:92px}.stBar .num{min-width:96px;text-align:right}
+.stKey{display:flex;flex-wrap:wrap;gap:2px 16px;margin:9px 0 2px}.stKey i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:4px}
+#stChart{position:relative}#stChart svg{display:block;max-width:100%;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}
+#stChart text{font:11px var(--body);fill:#a9b9a4}#stChart path{fill:none;stroke-width:2;stroke-linejoin:round}#stChart .grid{stroke:#ffffff14}#stChart .axis{stroke:#6b765d}#stChart .now{stroke:#f4ebd5;stroke-width:1.5}#stChart .hov{stroke:#a9b9a4}#stChart circle{stroke:#1b241d;stroke-width:2}
+.stTip{position:absolute;top:-20px;padding:1px 8px;font-size:12px;white-space:nowrap;pointer-events:none}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -432,6 +446,7 @@ function newGame(diff = 'normal') {
 
   log('You hold the village of Ashford: a hall, two farms, three cottages, a lumber camp and six spearmen.', 'warn');
   log('Grow from village to town, stronghold and castle. Outlaws roam the woods, Redmarsh raids its neighbours, and the warlord of Blackcrag wants the whole country.', '');
+  if (!W.duel) recOf();
   centerOn(S.towns.ashford.x, S.towns.ashford.y);
 }
 function addBuilding(type, owner, town, x, y, done) {
@@ -450,6 +465,40 @@ function addUnit(type, owner, home, x, y, m = 1) {
 }
 function log(text, kind = '') { S.log.unshift({ t: S.time, text, kind }); if (S.log.length > 160) S.log.length = 160; logDirty = true; }
 function setBanner(text, kind = 'bad', secs = 6) { S.banner = { text, kind, until: S.time + secs }; }
+
+/* ================= the record of the war =================
+   What the story at the end of a solo game is told from. It lives in the save, steers nothing, and stays small
+   (tens of KB for a long war). Two-realm duels don't keep one. */
+const REC_EVERY = 10, REC_OWN = ['millbrook', 'ironvale', 'redmarsh', 'blackcrag', 'bandits'];
+function recOf() { // s0: number of the first sample (above 0 only for games begun before this existed); a: samples, e: events, f: battles still going, n: men fallen [yours, theirs]
+  return S.rec || (S.rec = { s0: Math.ceil(S.time / REC_EVERY), own: Object.fromEntries(Object.values(S.towns).map(t => [t.id, t.owner])), rank: S.rank, a: [], e: [], f: [], n: [0, 0] });
+}
+function note(...e) { if (!W.duel) recOf().e.push([Math.floor(S.time * 10) / 10, ...e]); } // [when, what, ...]; rounded down, so nothing falls after the end
+const fightEvent = f => [f.t0, 'fight', f.t1, Math.round(f.x), Math.round(f.y), f.n[0], f.n[1], Object.entries(f.o).sort((a, b) => b[1] - a[1]).map(o => o[0])];
+const battlesOf = () => { const R = recOf(); return R.e.filter(e => e[1] === 'fight').concat(R.f.filter(f => f.n[0] + f.n[1] >= 4).map(fightEvent)); };
+function recordWar() { // every 10 seconds, and once more as the war ends: men under arms on each side, and where the groups of them stand
+  if (W.duel) return;
+  const R = recOf(); if (!S.over && S.time < (R.s0 + R.a.length) * REC_EVERY) return;
+  const men = [0, 0], gs = {};
+  for (const u of S.units) {
+    if (u.hp <= 0 || u.gone) continue;
+    men[u.owner === 'player' ? 0 : 1]++;
+    const l = gs[u.owner] = gs[u.owner] || []; let k = l.find(k => Math.hypot(k[0] / k[2] - u.x, k[1] / k[2] - u.y) < 230); if (!k) l.push(k = [0, 0, 0]);
+    k[0] += u.x; k[1] += u.y; k[2]++;
+  }
+  const pack = (o, min) => (gs[o] || []).filter(k => k[2] >= min).sort((a, b) => b[2] - a[2]).slice(0, 5).map(k => [Math.round(k[0] / k[2]), Math.round(k[1] / k[2]), k[2]]);
+  R.a.push([...men, pack('player', 3).flat(), REC_OWN.flatMap((o, i) => pack(o, 2).flatMap(k => [...k, i]))]);
+  // a battle is over once nobody has fallen there for half a minute; scuffles are forgotten
+  R.f = R.f.filter(f => { if (S.time - f.t1 <= 30) return true; if (f.n[0] + f.n[1] >= 4) R.e.push(fightEvent(f)); return false; });
+}
+function fallen(u, attacker) { // a soldier has been killed: part of the battle going on nearby, or the start of one
+  if (W.duel) return;
+  const R = recOf(), mine = u.owner === 'player', foe = mine ? (attacker ? attacker.owner : u.lastHit) : u.owner;
+  R.n[mine ? 0 : 1]++;
+  let f = R.f.find(f => S.time - f.t1 <= 30 && Math.hypot(f.x - u.x, f.y - u.y) < 400);
+  if (!f) R.f.push(f = { t0: S.time, t1: S.time, x: u.x, y: u.y, n: [0, 0], o: {} });
+  f.n[mine ? 0 : 1]++; f.t1 = S.time; f.x += (u.x - f.x) * 0.1; f.y += (u.y - f.y) * 0.1; if (foe) f.o[foe] = (f.o[foe] || 0) + 1;
+}
 
 /* ================= tech & strength ================= */
 const has = k => S.tech.includes(k);
@@ -831,6 +880,7 @@ function settleTowns(dt) {
 }
 function revolt(t) {
   const hall = byId.get(t.hall);
+  note('lose', t.id, 'revolt');
   t.owner = t.id; t.settle = 0; t.rebel = 0; t.pop = (t.pendPop || 0) + 4; t.pendPop = 0;
   for (const r of RES) t.stock[r] = (t.pendStock && t.pendStock[r]) || 0;
   t.pendStock = null;
@@ -922,6 +972,7 @@ function launchRaid(id, why) {
     const rams = 1 + Math.floor(N / 2);
     const n = sendParty('blackcrag', 'blackcrag', hall.x - 90, hall.y + 90, TOWN_CFG.blackcrag.mix, Math.min(16, 6 + 3 * N), home).length; th.warN++;
     sendParty('blackcrag', 'blackcrag', hall.x - 60, hall.y + 110, ['ram'], rams, home);
+    note('march', 'blackcrag', n + rams);
     log(`Alarmed by ${why}, the warlord of Blackcrag sends ${n} soldiers and ${rams} battering ram${rams > 1 ? 's' : ''} against you.`, 'bad');
     setBanner(`The warlord marches with ${n} soldiers!`);
   } else {
@@ -962,6 +1013,7 @@ function threats(dt) {
       const sh = src && byId.get(src.hall), home = byId.get(S.towns.ashford.hall);
       if (sh && home) {
         const n = sendParty(src.id, src.id, sh.x, sh.y + 70, TOWN_CFG[src.id].mix, Math.min(14, 3 + Math.round(atk * 0.25)), home).length;
+        note('march', src.id, n, t.id);
         log(`While your army is at ${t.name}, ${src.name} sends ${n} soldiers to strike at Ashford!`, 'bad');
         setBanner(`${src.name} attacks Ashford while your army is away!`);
       }
@@ -996,6 +1048,7 @@ function hit(target, amount, attacker) {
 function onDeath(e, attacker) {
   if (e.kind === 'w') { e.hp = 0; wallAt[e.c] = 0; navVersion++; for (let i = 0; i < 5; i++) puff(e.x + (rand() - 0.5) * 16, e.y - 6, 'smoke'); if (wallOwner(e) === 'player' && S.time - (S.th.breachLog || -99) > 20) { S.th.breachLog = S.time; log(`The enemy has broken through your ${e.gate ? 'gate' : 'wall'} at ${S.towns[e.town] ? S.towns[e.town].name : 'your town'}! Rebuild it with the wall tool.`, 'bad'); setBanner('Your wall has been breached!'); } return; }
   if (e.kind === 'u') {
+    fallen(e, attacker);
     decal('corpse', e.x, e.y, COLORS[e.owner] || '#777', e.type);
     if (attacker && attacker.kind === 'u' && attacker.hp > 0) { const before = vetOf(attacker), mx0 = uMax(attacker); attacker.xp = (attacker.xp || 0) + 1; const now = vetOf(attacker); if (now > before) { attacker.hp += uMax(attacker) - mx0; if (attacker.owner === 'player') fx(attacker.x, attacker.y - 30, `${VET_NAME[now]}!`, '#ffe08a'); } }
     return;
@@ -1013,7 +1066,8 @@ function onDeath(e, attacker) {
       return;
     }
     if (t.owner === 'player') {
-      if (t.id === 'ashford') { e.hp = 0; S.over = 'lose'; log('Ashford\'s hall has burned. The game is lost.', 'bad'); S.paused = true; renderModal(); return; }
+      if (t.id === 'ashford') { e.hp = 0; S.over = 'lose'; note('end', attacker ? attacker.owner : e.lastHit); log('Ashford\'s hall has burned. The game is lost.', 'bad'); S.paused = true; renderModal(); return; }
+      note('lose', t.id, 'retaken');
       t.owner = t.id; t.settle = 0;
       for (const b of S.buildings) if (b.town === t.id) { b.owner = t.id; b.repair = false; }
       refreshMax(); e.hp = e.max * 0.4;
@@ -1174,7 +1228,7 @@ function updateRank(dt) {
   S.upgrading.t += dt;
   const R = RANKS[S.upgrading.to];
   if (S.upgrading.t >= R.time) {
-    S.rank = S.upgrading.to; S.upgrading = null; refreshMax();
+    S.rank = S.upgrading.to; S.upgrading = null; refreshMax(); note('rank', S.rank);
     const h = byId.get(S.towns.ashford.hall); if (h) h.hp = h.max;
     log(`Ashford is now a ${R.name.toLowerCase()}. New buildings and troops are ready, and your walls can rise higher.`, 'good');
     setBanner(`Ashford is now a ${R.name}!`, 'good', 6);
@@ -1267,6 +1321,7 @@ function sim(dt) {
   if (S.selB && !byId.has(S.selB)) S.selB = null;
   syncVillagers(dt);
   S.underAttack = S.units.some(u => u.owner !== 'player' && (u.mode === 'raid' || u.mode === 'invade') && inTerritory(u.x, u.y, 80));
+  recordWar();
   checkWin();
 }
 function wallMend(dt) {
@@ -1274,7 +1329,7 @@ function wallMend(dt) {
   S.wallT = (S.wallT || 0) + dt; if (S.wallT < 1) return; const k = S.wallT; S.wallT = 0;
   for (const w of S.walls) if (w.hp < w.max && !S.units.some(u => u.hp > 0 && wallOwner(w) !== u.owner && Math.abs(u.x - w.x) < 160 && Math.abs(u.y - w.y) < 160)) w.hp = Math.min(w.max, w.hp + w.max * 0.03 * k);
 }
-function checkWin() { if (W.duel) { if (!S.conquered && Object.values(S.towns).every(t => t.owner === 'player')) { S.conquered = S.time; log(`Every town on your map flies your banner after ${fmtT(S.time)}. The border pass in the east is open: march an army through it to attack ${S.rivalName}. The whole country now pays for your war: 20 more soldiers are free of upkeep.`, 'good'); setBanner(`The border pass to ${S.rivalName}'s realm is open!`, 'good', 8); uiDirty = true; } return; } if (!S.over && Object.values(S.towns).every(t => t.owner === 'player')) { S.over = 'win'; log(`Every town flies your banner after ${fmtT(S.time)}.`, 'good'); renderModal(); } }
+function checkWin() { if (W.duel) { if (!S.conquered && Object.values(S.towns).every(t => t.owner === 'player')) { S.conquered = S.time; log(`Every town on your map flies your banner after ${fmtT(S.time)}. The border pass in the east is open: march an army through it to attack ${S.rivalName}. The whole country now pays for your war: 20 more soldiers are free of upkeep.`, 'good'); setBanner(`The border pass to ${S.rivalName}'s realm is open!`, 'good', 8); uiDirty = true; } return; } if (!S.over && Object.values(S.towns).every(t => t.owner === 'player')) { S.over = 'win'; recordWar(); log(`Every town flies your banner after ${fmtT(S.time)}.`, 'good'); renderModal(); } }
 
 /* ================= terrain (static, seeded) ================= */
 const terrain = document.createElement('canvas');
@@ -2897,28 +2952,149 @@ function renderModalSolo() {
     return;
   }
   if (S.over && !S.overSeen) {
-    el.innerHTML = `<div class="overlay"><div class="modal parch" role="dialog" aria-modal="true"><h2>${S.over === 'win' ? 'The country is yours' : 'Ashford has fallen'}</h2><p>${S.over === 'win' ? `You took every town in ${fmtT(S.time)}.` : `You held out for ${fmtT(S.time)} and reached the rank of ${RANKS[S.rank].name.toLowerCase()}.`}</p><div class="foot"><button class="btn" data-act="closeover">Look at the map</button><button class="btn primary" data-act="pickdiff">Play again</button></div></div></div>`;
+    const win = S.over === 'win', story = storyHTML(), R = story && recOf(), ms = story ? warMoments() : [];
+    const result = `<h2>${win ? 'The country is yours' : 'Ashford has fallen'}</h2><p>${win ? `You took every town in ${fmtT(S.time)}.` : `You held out for ${fmtT(S.time)} and reached the rank of ${RANKS[S.rank].name.toLowerCase()}.`}${story ? ` ${R.n[0]} of your soldiers fell, and ${R.n[1] || 'none'} of theirs. ${turningPoint()}` : ''}</p>`;
+    const foot = '<div class="foot"><button class="btn" data-act="closeover">Look at the map</button><button class="btn primary" data-act="pickdiff">Play again</button></div>';
+    const dot = m => m.k === 'fight' ? '<i class="sw">⚔</i>' : `<i style="background:${colorOf(m.who)}"></i>`;
+    el.innerHTML = `<div class="overlay"><div class="modal parch${story ? ' wide' : ''}" role="dialog" aria-modal="true">${story ? `<div>${result}<h4>The story of the war</h4><ol class="moments" id="stList">${ms.map((m, i) => `<li><button type="button" data-m="${i}"><em class="num">${fmtT(m.t)}</em>${dot(m)}<span>${m.s}</span></button></li>`).join('')}</ol>${R.s0 ? `<p>This game began before the story was being kept, so it starts at ${fmtT(R.s0 * REC_EVERY)}.</p>` : ''}${foot}</div>${story}` : result + foot}</div></div>`;
+    startStory(ms);
   }
+}
+
+/* ================= the story of the war: towns changing hands, armies on the move, and their size over time ================= */
+const STORY_ME = '#4f86dc', STORY_FOE = '#c98a2f'; // the graph's two lines: chosen to read on the dark panel and for colour-blind players
+const storyStart = () => recOf().s0 * REC_EVERY;
+function placeName(x, y) { const t = Object.values(S.towns).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; return `${Math.hypot(t.x - x, t.y - y) < 330 ? 'at' : 'near'} ${t.name}`; }
+const foeName = o => o === 'bandits' ? 'outlaws' : S.towns[o] ? S.towns[o].name : 'the enemy';
+function warMoments() { // [{ t, k, who, s, x, y }], in order
+  const out = [], nm = id => S.towns[id].name, at = id => ({ x: S.towns[id].x, y: S.towns[id].y });
+  let end = S.over === 'win' ? 'Every town flies your banner.' : 'Ashford\'s hall burned, and the war was lost.', by = 'player';
+  for (const [t, k, a, b, c] of recOf().e) {
+    if (k === 'take') out.push({ t, k, who: 'player', s: `You conquered ${nm(a)}.`, ...at(a) });
+    else if (k === 'lose') out.push({ t, k, who: a, s: b === 'revolt' ? `${nm(a)} rose against you and broke free.` : `${nm(a)} was retaken by its own people.`, ...at(a) });
+    else if (k === 'sack') out.push({ t, k, who: 'player', s: b === 'plunder' ? `You plundered ${nm(a)}.` : b === 'captives' ? `You marched ${c} captives away from ${nm(a)}.` : `You put ${nm(a)} to the sword.`, ...at(a) });
+    else if (k === 'rank') out.push({ t, k, who: 'player', s: `Ashford became a ${RANKS[a].name.toLowerCase()}.` });
+    else if (k === 'march') out.push({ t, k, who: a, s: c ? `${nm(a)} sent ${b} men against Ashford while your army was at ${nm(c)}.` : `The warlord of Blackcrag marched against you with ${b} men.`, ...at(a) });
+    else if (k === 'end') { by = a || 'bandits'; end = `${a === 'bandits' ? 'Outlaws' : a ? `${foeName(a)}'s soldiers` : 'The enemy'} burned Ashford's hall, and the war was lost.`; }
+  }
+  for (const [t, , t1, x, y, mine, theirs, foes] of battlesOf()) if (mine + theirs >= 6) {
+    const long = Math.round((t1 - t) / 60), place = placeName(x, y), who = foes.map(foeName).filter(n => place !== `at ${n}`).slice(0, 2).join(' and ');
+    out.push({ t, t1, k: 'fight', s: `${long > 1 ? long + '-minute battle' : 'Battle'} ${place}${who ? ` with ${who}` : ''}: you lost ${mine || 'none'}, they lost ${theirs || 'none'}.`, x, y });
+  }
+  out.sort((a, b) => a.t - b.t);
+  out.push({ t: S.time, k: 'end', who: by, s: end });
+  return out;
+}
+function turningPoint() { // when did your army outgrow all the others put together, for good?
+  const R = recOf(), n = R.a.length; if (S.over !== 'win' || n < 6) return '';
+  let k = n; while (k > 0 && R.a[k - 1][0] > R.a[k - 1][1]) k--;
+  if (k > n - 3) return 'All your enemies together had more men than you right to the end.';
+  return k ? `From ${fmtT((R.s0 + k) * REC_EVERY)} on, you had more men than all your enemies put together.` : '';
+}
+function storyHTML() {
+  if (W.duel || !S.rec || S.rec.a.length < 2) return '';
+  return `<div class="story"><canvas id="stMap" role="img" aria-label="Replay of the map: towns changing hands and armies moving"></canvas><p id="stCap" class="cap"></p>
+    <div class="stBar"><button class="btn" id="stPlay" type="button">Pause</button><input id="stSeek" type="range" min="${storyStart()}" max="${S.time}" step="any" aria-label="Time in the war"><span class="num" id="stT"></span></div>
+    <div class="stKey"><b>Soldiers</b><span><i style="background:${STORY_ME}"></i>You <b class="num" id="stMe"></b></span><span><i style="background:${STORY_FOE}"></i>All your enemies <b class="num" id="stFoe"></b></span><span>⚔ battle</span></div>
+    <div id="stChart"></div></div>`;
+}
+let storyRun = 0;
+function startStory(ms) {
+  const cvs = $('stMap'); if (!cvs) return;
+  const run = ++storyRun, G = S, R = recOf(), EV = REC_EVERY, t0 = storyStart(), end = Math.max(t0 + 1, S.time), span = end - t0, c = cvs.getContext('2d'), scale = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(280, cvs.clientWidth), h = w * WORLD.h / WORLD.w, k = w / WORLD.w, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cvs.width = Math.round(w * scale); cvs.height = Math.round(h * scale);
+  const base = document.createElement('canvas'), land = document.createElement('canvas'); base.width = land.width = cvs.width; base.height = land.height = cvs.height;
+  { updateForest(); const b = base.getContext('2d'); b.imageSmoothingQuality = 'high'; b.drawImage(terrain, 0, 0, base.width, base.height); b.globalAlpha = 0.8; b.drawImage(forest, 0, 0, base.width, base.height); b.globalAlpha = 1; b.fillStyle = 'rgba(30,24,10,0.25)'; b.fillRect(0, 0, base.width, base.height); }
+  let T = still ? end : t0, playing = !still, last = performance.now(), marked = -2;
+  const speed = span / clamp(span / 60 * 0.8, 12, 40); // the whole war in 12 to 40 seconds
+
+  // ---- the graph of the armies ----
+  const box = $('stChart'), cw = Math.max(280, box.clientWidth), ch = 132, L = 30, Rt = 10, top = 16, bot = 20;
+  const peak = Math.max(4, ...R.a.map(a => Math.max(a[0], a[1]))), stepY = [2, 5, 10, 20, 25, 50, 100].find(s => peak / s <= 3) || 200, maxY = Math.ceil(peak / stepY) * stepY;
+  const X = t => L + (t - t0) / span * (cw - L - Rt), Y = n => top + (1 - n / maxY) * (ch - top - bot), stepX = [1, 2, 5, 10, 20].find(s => span / 60 / s <= 9) || 30;
+  const line = i => R.a.map((a, j) => `${j ? 'L' : 'M'}${X(Math.min(end, (R.s0 + j) * EV)).toFixed(1)} ${Y(a[i]).toFixed(1)}`).join('');
+  let svg = '';
+  for (let n = 0; n <= maxY; n += stepY) svg += `<line class="${n ? 'grid' : 'axis'}" x1="${L}" x2="${cw - Rt}" y1="${Y(n)}" y2="${Y(n)}"/><text x="${L - 6}" y="${Y(n) + 4}" text-anchor="end">${n}</text>`;
+  for (let m = Math.ceil(t0 / 60 / stepX) * stepX, first = true; m <= end / 60; m += stepX, first = false) svg += `<text x="${X(m * 60)}" y="${ch - 5}" text-anchor="${first ? 'start' : 'middle'}">${m}${first ? ' min' : ''}</text>`;
+  for (const m of ms) if (m.k === 'fight') svg += `<text x="${X(m.t)}" y="11" text-anchor="middle">⚔</text>`;
+  box.innerHTML = `<svg width="${cw}" height="${ch}" viewBox="0 0 ${cw} ${ch}" role="img" aria-label="Your soldiers and all your enemies' soldiers through the war">${svg}<path d="${line(1)}" stroke="${STORY_FOE}"/><path d="${line(0)}" stroke="${STORY_ME}"/><line id="stHov" class="hov" y1="${top}" y2="${ch - bot}" visibility="hidden"/><line id="stNow" class="now" y1="${top}" y2="${ch - bot}"/><circle id="stD2" r="4" fill="${STORY_FOE}"/><circle id="stD1" r="4" fill="${STORY_ME}"/></svg><div class="stTip parch num" id="stTip" hidden></div>`;
+  const men = t => R.a[t >= end ? R.a.length - 1 : clamp(Math.round(t / EV) - R.s0, 0, R.a.length - 1)];
+
+  // ---- the map at one moment ----
+  const stateAt = t => { const o = { ...R.own }; let rk = R.rank; for (const [et, what, a] of R.e) { if (et > t) continue; if (what === 'take') o[a] = 'player'; else if (what === 'lose') o[a] = a; else if (what === 'rank') rk = a; } return [o, rk]; };
+  const groupsAt = t => { // glide each group to where the nearest one of the same side stood ten seconds later
+    const f = t >= end ? R.a.length - 1 : clamp(t / EV - R.s0, 0, R.a.length - 1), j = Math.floor(f), q = f - j, read = a => { const out = []; if (!a) return out; for (let n = 0; n < a[3].length; n += 4) out.push([a[3][n], a[3][n + 1], a[3][n + 2], REC_OWN[a[3][n + 3]]]); for (let n = 0; n < a[2].length; n += 3) out.push([a[2][n], a[2][n + 1], a[2][n + 2], 'player']); return out; };
+    const nx = read(R.a[j + 1]);
+    return read(R.a[j]).map(p => { let b = null, bd = 950; for (const o of nx) { if (o[3] !== p[3]) continue; const d = Math.hypot(o[0] - p[0], o[1] - p[1]); if (d < bd) { bd = d; b = o; } } return b ? [p[0] + (b[0] - p[0]) * q, p[1] + (b[1] - p[1]) * q, Math.round(p[2] + (b[2] - p[2]) * q), p[3]] : p; });
+  };
+  function paint() {
+    const [own, rk] = stateAt(T), sc = cvs.width / WORLD.w, done = T >= end, towns = Object.values(G.towns);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(base, 0, 0);
+    for (const o of new Set(Object.values(own))) { // land: a wash with a firm edge, your towns' circles joined up
+      const l = land.getContext('2d'), rings = d => { l.beginPath(); for (const t of towns) if (own[t.id] === o) { const r = (t.id === 'ashford' ? RANKS[rk].terr : 250) + d; l.moveTo(t.x + r, t.y); l.arc(t.x, t.y, r, 0, 7); } l.fill(); };
+      l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = 'source-over'; l.clearRect(0, 0, land.width, land.height); l.setTransform(sc, 0, 0, sc, 0, 0);
+      l.fillStyle = colorOf(o); rings(0); l.globalCompositeOperation = 'destination-out'; l.fillStyle = 'rgba(0,0,0,0.6)'; rings(-10);
+      c.globalAlpha = 0.85; c.drawImage(land, 0, 0); c.globalAlpha = 1;
+    }
+    c.setTransform(scale, 0, 0, scale, 0, 0); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    const label = (s, x, y, size) => { c.font = `600 ${size}px "Segoe UI", system-ui, sans-serif`; const m = c.measureText(s).width / 2 + 3; x = clamp(x, m, w - m); c.lineWidth = 3; c.strokeStyle = 'rgba(18,14,6,0.85)'; c.strokeText(s, x, y); c.fillStyle = '#fff4da'; c.fillText(s, x, y); };
+    for (const m of ms) if (m.x !== undefined && m.k !== 'fight') { const a = (T - m.t) / (speed * 1.6); if (a >= 0 && a < 1) { c.globalAlpha = 1 - a; c.strokeStyle = m.k === 'take' ? '#fff4da' : '#ffb347'; c.lineWidth = 3; c.beginPath(); c.arc(m.x * k, m.y * k, 8 + a * 30, 0, 7); c.stroke(); c.globalAlpha = 1; } }
+    for (const t of towns) {
+      const x = t.x * k, y = t.y * k, home = t.id === 'ashford', r = home ? 8 : 6; c.fillStyle = colorOf(own[t.id]); c.strokeStyle = '#f4e4bc'; c.lineWidth = 1.5; c.beginPath(); if (home) c.rect(x - r, y - r, r * 2, r * 2); else c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+      if (done && home && G.over === 'lose') { c.strokeStyle = '#fff4da'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x - 5, y - 5); c.lineTo(x + 5, y + 5); c.moveTo(x + 5, y - 5); c.lineTo(x - 5, y + 5); c.stroke(); }
+      label(t.name, x, y + r + 9, w < 480 ? 10 : 12);
+    }
+    for (const [gx, gy, n, o] of groupsAt(T)) { const r = 6 + Math.sqrt(n) * 1.5, x = clamp(gx * k, r + 2, w - r - 2), y = clamp(gy * k - 14, r + 2, h - r - 2); c.fillStyle = colorOf(o); c.strokeStyle = '#1a110a'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.font = '700 11px "Segoe UI", system-ui, sans-serif'; c.fillText(n, x, y + 0.5); }
+    for (const m of ms) if (m.k === 'fight' && T >= m.t && T <= Math.max(m.t1, m.t + speed * 0.8)) label('⚔', m.x * k, m.y * k - 34, 20 + (playing ? Math.sin(performance.now() / 110) * 2 : 0));
+    const now = men(T), x = X(T);
+    $('stNow').setAttribute('x1', x); $('stNow').setAttribute('x2', x);
+    for (const [id, i] of [['stD1', 0], ['stD2', 1]]) { $(id).setAttribute('cx', x); $(id).setAttribute('cy', Y(now[i])); }
+    $('stMe').textContent = now[0]; $('stFoe').textContent = now[1]; $('stT').textContent = `${fmtT(T)} of ${fmtT(end)}`;
+    const seekEl = $('stSeek'); if (document.activeElement !== seekEl || playing) seekEl.value = T; seekEl.setAttribute('aria-valuetext', `${fmtT(T)}: you ${now[0]} soldiers, all your enemies ${now[1]}`);
+    let at = -1; ms.forEach((m, i) => { if (m.t <= T) at = i; });
+    if (at !== marked) {
+      marked = at; $('stCap').textContent = at < 0 ? 'The war begins.' : `${fmtT(ms[at].t)}  ${ms[at].s}`;
+      const ol = $('stList'), li = ol.children[at]; [...ol.children].forEach((el, j) => el.classList.toggle('on', j === at)); ol.scrollTop = li ? li.offsetTop - ol.offsetTop - ol.clientHeight / 2 : 0;
+    }
+    $('stPlay').textContent = playing ? 'Pause' : done ? 'Play again' : 'Play';
+  }
+  const seek = t => { playing = false; T = clamp(t, t0, end); paint(); };
+  function loop(now) {
+    if (run !== storyRun || !cvs.isConnected || S !== G) return;
+    const dt = clamp((now - last) / 1000, 0, 0.1); last = now; // the first frame can be stamped before the story was set up
+    if (playing) { T += dt * speed; if (T >= end) { T = end; playing = false; } paint(); }
+    requestAnimationFrame(loop);
+  }
+  $('stPlay').onclick = () => { if (!playing && T >= end) T = t0; playing = !playing; paint(); };
+  $('stSeek').oninput = e => seek(+e.target.value >= end - 1 ? end : +e.target.value);
+  $('stList').onclick = e => { const b = e.target.closest('button'); if (b) seek(ms[+b.dataset.m].t); };
+  cvs.closest('.modal').onkeydown = e => { if (e.key === ' ') e.stopPropagation(); }; // the space bar presses these buttons instead of pausing the game
+  const sv = box.firstChild, tip = $('stTip'), hov = $('stHov'), tAt = e => { const r = sv.getBoundingClientRect(); return t0 + clamp(((e.clientX - r.left) / r.width * cw - L) / (cw - L - Rt), 0, 1) * span; };
+  sv.onpointerdown = e => { sv.setPointerCapture(e.pointerId); seek(tAt(e)); };
+  sv.onpointermove = e => { const t = tAt(e), n = men(t), x = X(t); if (e.buttons) seek(t); hov.setAttribute('x1', x); hov.setAttribute('x2', x); hov.setAttribute('visibility', 'visible'); tip.hidden = false; tip.textContent = `${fmtT(t)}: you ${n[0]}, enemies ${n[1]}`; tip.style.left = clamp(x - tip.offsetWidth / 2, 0, cw - tip.offsetWidth) + 'px'; };
+  sv.onpointerleave = () => { tip.hidden = true; hov.setAttribute('visibility', 'hidden'); };
+  paint(); requestAnimationFrame(loop);
 }
 function decide(choice) {
   const t = S.towns[S.pending.town], hall = byId.get(t.hall);
   const standDown = () => { for (const u of S.units) if (u.owner === 'player') { const tg = u.target && byId.get(u.target); if (tg && tg.kind === 'b' && tg.town === t.id) { u.target = null; u.mode = 'idle'; u.gx = u.x; u.gy = u.y; } } };
   if (choice === 'plunder') {
     const got = []; for (const r of RES) { const v = Math.floor(t.stock[r]); S.res[r] += v; if (v) got.push(`${v} ${r}`); t.stock[r] = 0; }
-    hall.hp = hall.max * 0.5; t.grudge++; standDown();
+    hall.hp = hall.max * 0.5; t.grudge++; standDown(); note('sack', t.id, 'plunder');
     log(`You plundered ${t.name}: ${got.join(', ') || 'nothing'}.`, 'good');
   } else if (choice === 'captives') {
-    const n = Math.floor(t.pop / 2); t.pop -= n; S.pop += n; hall.hp = hall.max * 0.5; t.grudge++; standDown();
+    const n = Math.floor(t.pop / 2); t.pop -= n; S.pop += n; hall.hp = hall.max * 0.5; t.grudge++; standDown(); note('sack', t.id, 'captives', n);
     log(`You marched ${n} captives from ${t.name} to Ashford.`, 'good');
   } else if (choice === 'slaughter') {
-    t.pop = 2; t.burned = 300; t.grudge += 2;
+    t.pop = 2; t.burned = 300; t.grudge += 2; note('sack', t.id, 'slaughter');
     for (const b of S.buildings) if (b.town === t.id && b.type !== 'hall') { b.hp = 0; decal('ruin', b.x, b.y, '#000', b.type); }
     S.buildings = S.buildings.filter(b => b.hp > 0 || b.type === 'hall');
     hall.hp = hall.max * 0.5; standDown();
     for (const o of Object.values(S.towns)) if (o.owner !== 'player' && o.id !== t.id) { o.walls = Math.min(3, o.walls + 1); if (townSegs(o).length) setWallLevel(o); else { ringAround(o, CORE, 34, gateSideToward(o.x, o.y, S.towns.ashford.x, S.towns.ashford.y)); rebuildIndex(); } }
     log(`You put ${t.name} to the sword. Every other town has raised its walls.`, 'warn');
   } else if (choice === 'conquer') {
-    t.owner = 'player';
+    t.owner = 'player'; note('take', t.id);
     for (const b of S.buildings) if (b.town === t.id) { b.owner = 'player'; b.queue = []; b.research = null; }
     refreshMax(); hall.hp = hall.max * 0.5;
     const joined = Math.ceil(t.pop / 2), now = Math.ceil(joined / 3); S.pop += now; t.pendPop = joined - now; t.pop = 0;

@@ -38,15 +38,23 @@ Both players must use the same kind of copy: a Claude copy can't join a GitHub c
 
 Before each war, rematch and practice game, each player picks one of four lords. The choice lasts for that war, and a rival's choice stays hidden until the war begins. The strengths and weaknesses are the numbers in `LORDS`, near the top of `RP` in `online.html`; the words shown to players sit beside them, so change both together.
 
+### Maps and length
+
+Whoever sets up a war picks the map (border country, islands, mountain passes, one big river, or a surprise) and the length. A full war runs 40 to 60 minutes. A quick war takes about 20: gathering, building, training and research run 2.5 times as fast, marching and fighting don't, and it ends at 25 minutes at the latest. In the code, `MAPS`, `LAND` and `genMap` make the maps, and `QUICK` sets the pace of a quick war.
+
 ### Rivalry record
 
-Each finished online war is saved in both players' browsers (local storage, no account). The score, fastest victory and biggest battle show on the menu, in the lobby and at the end of a war. When two players link up, their pages swap any wars the other is missing, so clearing one browser doesn't lose the record as long as that player uses the same name. A yield in the first 3 minutes isn't counted, and practice games never are.
+Each finished online war is saved in both players' browsers (local storage, no account). The score, fastest victory (quick wars have their own) and biggest battle show on the menu, in the lobby and at the end of a war. When two players link up, their pages swap any wars the other is missing, so clearing one browser doesn't lose the record as long as that player uses the same name. A yield in the first 3 minutes isn't counted, and practice games never are.
 
 ### Practice games
 
 Each of the four computer lords can be played on Easy, Normal or Hard. The settings are in `LEVELS`, next to `RPAI`, and stay out of `RP` so they can't affect an online game. Your wins, losses and fastest victory against each lord, for each difficulty, are kept in your own browser, apart from the rivalry record. A yield in the first 3 minutes isn't counted.
 
 If you change anything inside `RP` in `online.html`, raise the `RULES` number, so two different copies of the game refuse to play each other instead of drifting apart.
+
+### The story of the war
+
+When a war ends, both `online.html` and the solo game in `game.html` replay it on a small map with a list of what happened and a graph of the armies. In `game.html` the record is `S.rec`, kept in the save; it doesn't affect play. The two files have separate code for this. Two-realm duels in `game.html` don't have it.
 
 ## Working on the code together
 
