@@ -321,6 +321,9 @@ body.watching .stage { box-shadow: inset 0 0 0 3px rgba(240, 140, 116, 0.55); }
 .setup .btn { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 6px; font-size: 14px; line-height: 1.15; } .setup .btn small { font-family: var(--body); font-size: 12.5px; }
 .setup canvas { width: 100%; max-width: 120px; height: auto; border: 1px solid rgba(20, 12, 4, 0.6); border-radius: 2px; image-rendering: pixelated; }
 .next summary { cursor: pointer; font-size: 13.5px; color: var(--ink-dim); }
+.rivalry table { width: 100%; color: var(--ink); border-collapse: collapse; font-size: 14px; } .rivalry th { font-weight: 400; text-align: left; color: var(--ink-dim); font-family: var(--fell); font-style: italic; } .rivalry td, .rivalry th { padding: 2px 6px; } .rivalry tr.on { background: rgba(156, 127, 69, 0.25); }
+.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 4px; }
+.choice .rec { display: block; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; } .choice .rec i { color: var(--rubric); }
 .rivalry summary { cursor: pointer; font-size: 13.5px; color: var(--ink-dim); }
 .modal .rivalry ol { max-height: 150px; overflow-y: auto; list-style: none; padding: 0; font-size: 13.5px; }
 .modal .moments { list-style: none; padding: 0; max-height: 210px; overflow-y: auto; gap: 0; border-block: 1px solid rgba(106, 86, 56, 0.4); }
@@ -1640,6 +1643,25 @@ const STYLES = {
   builder: { mix: { spear: 2, archer: 3, sword: 2, horse: 1, pike: 2, xbow: 3, knight: 2, ram: 1 }, attackAt: 1.45, rival: 1.6, armyPer: 0.8, capture: 1, tech: ['armr', 'mason', 'weap', 'fletch', 'xbows', 'pikes', 'siege', 'knight', 'banners', 'scouting'], earliest: 10 },
   expander: { mix: { spear: 3, archer: 2, sword: 2, horse: 3, pike: 2, xbow: 2, knight: 2, ram: 1 }, attackAt: 1.15, rival: 1.45, armyPer: 1, capture: 1, tech: ['weap', 'pikes', 'armr', 'xbows', 'fletch', 'knight', 'siege', 'mason', 'banners', 'scouting'], earliest: 5 }
 };
+// How hard a computer lord plays. Normal is the plain lord. The others change how often he gives orders (every: seconds), what
+// his land yields next to yours (gain), how big an army he keeps, how soon he first marches, and how sure of winning he wants to be.
+// This all happens here rather than in RP, so it can't touch an online game.
+const LEVELS = {
+  easy: { name: 'Easy', every: 8, gain: 0.75, army: 0.65, early: 1.8, sure: 1.25 },
+  normal: { name: 'Normal', every: 2, gain: 1, army: 1, early: 1, sure: 1 },
+  hard: { name: 'Hard', every: 2, gain: 1.15, army: 1.15, early: 0.9, sure: 1 }
+};
+const levelOf = P => LEVELS[P.lv] || LEVELS.normal;
+// one tick of a computer lord's reign: call it every tick, just before RP.step
+function play(S, pid, issue) {
+  const P = S.P[pid], L = levelOf(P); if (S.paused || S.over || P.out) return;
+  if (L.gain !== 1 && S.tick % TPS === 3) {
+    const inc = R.incomeOf(S, pid); inc.food += R.upkeepOf(S, pid); // the yield before the army eats
+    for (const k in inc) P.res[k] = Math.max(0, P.res[k] + inc[k] * R.paceOf(S) * (L.gain - 1) / 60);
+  }
+  const every = L.every * TPS / (S.pace ? 2 : 1); // keeps up with a quick war by giving orders twice as often
+  if (S.tick % every === 13 % every) think(S, pid, issue);
+}
 const cnt = (S, pid, t, done) => S.b.filter(b => b.o === pid && b.t === t && (!done || b.bt >= 1)).length;
 function findSpot(S, pid, t, cx, cy, rmin, rmax) {
   for (let k = 0; k < 40; k++) {
@@ -1665,7 +1687,7 @@ function lumberSpot(S, pid) {
 function powNear0(S, pid, v) { let n = 0; for (const u of S.u) if (u.o !== pid && u.o !== 'n' && R.d2(u.x, u.y, v.x, v.y) < 400 * 400) n++; return n; }
 function think(S, pid, issue) {
   const P = S.P[pid]; if (P.out || S.over) return;
-  const st = STYLES[P.ai] || STYLES.balanced;
+  const st = STYLES[P.ai] || STYLES.balanced, L = levelOf(P);
   const mem = P.aim || (P.aim = { tgt: -1, tgtT: 0, scoutT: 0, stage: 0 });
   const cap = S.vil.find(v => v.cap === pid), foe = R.other(pid), foeCap = S.vil.find(v => v.cap === foe);
   const res = P.res, inc = R.incomeOf(S, pid);
@@ -1739,7 +1761,7 @@ function think(S, pid, issue) {
   // --- research
   if (R.smithsOf(S, pid).some(b => b.bt >= 1 && !b.rk)) for (const k of st.tech) { const T = TECH[k], l = P.tech[k]; if (l < T.max && !R.smithOn(S, pid, k) && T.rank[l] <= P.rank && R.canPay(P, T.cost[l]) && (res.food > 120 || !T.cost[l].food)) { issue({ k: 'research', t: k }); break; } }
   // --- training
-  const want = Math.round((6 + mins * 1.8 + P.rank * 6) * st.armyPer);
+  const want = Math.round((6 + mins * 1.8 + P.rank * 6) * st.armyPer * L.army);
   if ((army.length < want || res.food > 500) && !(mem.saving && army.length >= want * 0.7)) {
     for (const b of S.b) {
       if (b.o !== pid || b.bt < 1 || b.up || !B[b.t].trains || b.t === 'lodge' || b.q.length >= 2) continue;
@@ -1785,7 +1807,7 @@ function think(S, pid, issue) {
   }
   // levies: spare food buys spearmen at the villages that still lack a full garrison
   if (res.food > 260 && res.wood > 60) for (const v of S.vil) if (v.owner === pid && !v.cap && !v.pend && R.garCount(S, v) < 3) { const h = S.b.find(b => b.id === v.hall); if (h && h.bt >= 1 && !h.q.length) { issue({ k: 'train', id: h.id, u: 'spear', n: 1 }); break; } }
-  if (mins < st.earliest || S.tick < (mem.coolT || 0)) return;
+  if (mins < st.earliest * L.early || S.tick < (mem.coolT || 0)) return;
   // retreat: an army that is losing a fight comes home and waits to grow
   if (army.length) {
     let cx = 0, cy = 0; for (const u of army) { cx += u.x; cy += u.y; } cx /= army.length; cy /= army.length;
@@ -1805,7 +1827,7 @@ function think(S, pid, issue) {
     for (const v of S.vil) {
       if (v.owner === pid || v.immune > S.tick || v.pend) continue;
       const def = powNear(v.x, v.y, 450, v.owner === 'n' ? 'n' : v.owner) + (v.cap ? 8 + P.rank : 0) + (v.owner === 'n' && VTYPES[v.type].shoots ? 4 : 0);
-      const need = def * (v.owner === 'n' ? st.attackAt : st.rival);
+      const need = def * (v.owner === 'n' ? st.attackAt : st.rival) * L.sure;
       if (myPow < need + 3) continue;
       const d = R.dist(v.x, v.y, cap.x, cap.y);
       const value = v.cap ? (P.ai === 'raider' ? 9 : 6) : v.owner !== 'n' ? 4 : 3 + (VTYPES[v.type].shoots ? 1 : 0);
@@ -1826,7 +1848,7 @@ function think(S, pid, issue) {
   const idle = near.filter(u => !u.tg && (!u.ord || u.ord.k === 'amove'));
   if (idle.length && (!enemyNear || idle.some(u => u.t === 'ram')) && hall && R.targetable(S, hall)) issue({ k: 'attack', ids: idle.filter(u => !enemyNear || u.t === 'ram').map(u => u.id), t: hall.id });
 }
-return { think, STYLES };
+return { think, play, STYLES, LEVELS };
 })();
 if (typeof module !== 'undefined') module.exports = RPAI;
 
@@ -3410,8 +3432,8 @@ function showMenu() {
       <button class="choice" id="mHost" type="button"><b>Host a game online</b><span>Get a 4-letter code to send your rival. They open this page and join with it.</span></button>
       <button class="choice" id="mJoin" type="button"><b>Join a game online</b><span>Type the code your rival sent you.</span></button>
       ${sess && sess.gid ? `<button class="choice" id="mRejoin" type="button"><b>Rejoin game ${esc(sess.code)}</b><span>Get back into the online game you left.</span></button>` : ''}
-      <button class="choice" id="mAI" type="button"><b>Practise against the computer</b><span>Same map rules, a computer lord on the other side.</span></button>
-      ${local && !canLeave ? `<button class="choice" id="mCont" type="button"><b>Continue practice game</b><span>Pick up where you left off (${RP.fmtT(local.tick || 0)} in).</span></button>` : ''}
+      <button class="choice" id="mAI" type="button"><b>Practise against the computer</b><span>Four computer lords, each on Easy, Normal or Hard. Your record against each one is kept.</span></button>
+      ${local && !canLeave ? `<button class="choice" id="mCont" type="button"><b>Continue practice game</b><span>Pick up where you left off${local.foe ? ` against ${esc(local.foe)}` : ''} (${RP.fmtT(local.tick || 0)} in).</span></button>` : ''}
     </div>
     ${canLeave ? '' : Rivals.rivals().slice(0, 3).map(f => Rivals.html(f)).join('')}
     ${canLeave ? `<div class="foot"><button class="btn" id="mResign" type="button">Yield this game</button><button class="btn primary" id="mBack" type="button">Back to the game</button></div>` : ''}
@@ -3421,7 +3443,7 @@ function showMenu() {
   $('mJoin').onclick = () => { nm(); joinPrompt(); };
   if ($('mRejoin')) $('mRejoin').onclick = () => { nm(); rejoin(sess); };
   $('mAI').onclick = () => { nm(); aiMenu(); };
-  if ($('mCont')) $('mCont').onclick = () => { try { startLocal(null, RP.deserialize(local.s)); } catch (e) { toast('That saved game could not be loaded.', ''); } };
+  if ($('mCont')) $('mCont').onclick = () => { try { startLocal(null, null, RP.deserialize(local.s)); } catch (e) { toast('That saved game could not be loaded.', ''); } };
   if ($('mBack')) $('mBack').onclick = () => modal('');
   if ($('mResign')) $('mResign').onclick = () => { issue({ k: 'resign' }); modal(''); };
 }
@@ -3459,23 +3481,37 @@ const Setup = {
   }
 };
 Setup.load();
+const LORDS = {
+  builder: { name: 'Lord Aldric', title: 'the Builder', about: 'Slow and careful. Builds up before attacking. Good for learning.' },
+  balanced: { name: 'Lady Merewyn', title: 'the Steward', about: 'Grows, expands and attacks when she sees a chance.' },
+  expander: { name: 'Baron Osric', title: 'the Land-grabber', about: 'Races for villages.' },
+  raider: { name: 'Red Wulfric', title: 'the Raider', about: 'Early raids, lots of riders, pillages for loot.' }
+};
+const LEVEL_ABOUT = {
+  easy: 'They gather a quarter less than you, keep smaller armies, react slowly and march late.',
+  normal: 'They gather exactly what you do and play by the same rules.',
+  hard: 'They gather 15% more than you, keep bigger armies and march sooner.'
+};
+const lvOf = k => RPAI.LEVELS[k] ? k : 'normal';
 function aiMenu() {
-  modal(`<h2>Practice game</h2><p>Pick the country, then the kind of lord you will face.</p>${Setup.html()}<div class="choices">
-    <button class="choice" data-ai="builder" type="button"><b>The Builder</b><span>Slow and careful. Builds up before it attacks. Good for learning.</span></button>
-    <button class="choice" data-ai="balanced" type="button"><b>The Steward</b><span>Grows, expands and attacks when it sees a chance.</span></button>
-    <button class="choice" data-ai="expander" type="button"><b>The Land-grabber</b><span>Races for villages.</span></button>
-    <button class="choice" data-ai="raider" type="button"><b>The Raider</b><span>Early raids, lots of riders, pillages for loot.</span></button>
-  </div><div class="foot"><button class="btn" id="mBack2" type="button">Back</button></div>`);
-  document.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => startLocal(b.dataset.ai));
-  $('mBack2').onclick = showMenu; Setup.wire();
+  let lv = lvOf(LS.get('rp-online-level'));
+  modal(`<h2>Practice game</h2><p>Pick the country and how hard it should be, then the lord you will face.</p>${Setup.html()}
+    <h4>Difficulty</h4>
+    <div class="levels" role="group" aria-label="Difficulty">${Object.entries(RPAI.LEVELS).map(([k, L]) => `<button class="btn" data-lv="${k}" type="button">${L.name}</button>`).join('')}</div>
+    <p id="lvAbout" aria-live="polite"></p>
+    <div class="choices">${Object.entries(LORDS).map(([k, L]) => `<button class="choice" data-ai="${k}" type="button"><b>${L.name}, ${L.title}</b><span>${L.about}</span>${Lords.line(k)}</button>`).join('')}</div>
+    <div class="foot"><button class="btn" id="mBack2" type="button">Back</button></div>`);
+  const show = () => { document.querySelectorAll('[data-lv]').forEach(b => { const on = b.dataset.lv === lv; b.setAttribute('aria-pressed', on); b.classList.toggle('primary', on); }); $('lvAbout').textContent = LEVEL_ABOUT[lv]; };
+  document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { lv = b.dataset.lv; LS.set('rp-online-level', lv); show(); });
+  document.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => startLocal(b.dataset.ai, lv));
+  $('mBack2').onclick = showMenu; show(); Setup.wire();
 }
-const AINAMES = { builder: 'Lord Aldric', balanced: 'Lady Merewyn', expander: 'Baron Osric', raider: 'Red Wulfric' };
-function startLocal(style, loaded) {
+function startLocal(style, lv, loaded) {
   Net.leave();
   MODE = 'local'; ME = 'p1'; FOE = 'p2';
   const set = Setup.roll();
-  const s = loaded || RP.newState({ seed: (Math.random() * 2 ** 31) | 0, map: set.m, quick: set.q, mode: 'local', players: [{ name: myName || 'You', color: COLS.p1 }, { name: AINAMES[style] || 'The computer', color: COLS.p2, ai: style }] });
-  if (!loaded) s.P.p2.ai = style;
+  const s = loaded || RP.newState({ seed: (Math.random() * 2 ** 31) | 0, map: set.m, quick: set.q, mode: 'local', players: [{ name: myName || 'You', color: COLS.p1 }, { name: LORDS[style] ? LORDS[style].name : 'The computer', color: COLS.p2, ai: style }] });
+  if (!loaded) { s.P.p2.lv = lvOf(lv); s.gid = Math.random().toString(36).slice(2, 12); } // gid: so a war is only recorded once
   begin(s);
 }
 function begin(s) {
@@ -3565,6 +3601,45 @@ const Rivals = {
   }
 };
 const foeNow = () => ({ id: S.who ? S.who.i[ME === 'p1' ? 1 : 0] : Net.peer && Net.peer.id, n: S.P[FOE].name });
+
+/* ================= your record against each computer lord, kept in this browser and apart from the rivalry record =================
+   Each practice war: { g: game id, d: date, ai: which lord, lv: difficulty, won, r: how, t: length in played ticks, q: 1 if it was a quick war }. */
+const Lords = {
+  all: null,
+  list() {
+    if (!this.all) { const l = LS.get('rp-online-practice'); this.all = (Array.isArray(l) ? l : []).filter(w => w && typeof w.g === 'string' && LORDS[w.ai] && RPAI.LEVELS[w.lv] && REASONS.includes(w.r) && w.t >= 0 && w.d > 0); }
+    return this.all;
+  },
+  gid() { return S.gid || 's' + (S.seed >>> 0).toString(36); }, // games saved before records were kept have no id
+  record() {
+    const P = S.P.p2, g = this.gid(), t = warLength();
+    if (!LORDS[P.ai] || this.list().some(w => w.g === g)) return;
+    if (S.over.reason === 'resign' && t < 3 * MIN) return; // called off before it began
+    this.all.push({ g, d: Date.now(), ai: P.ai, lv: lvOf(P.lv), won: S.over.winner === ME, r: S.over.reason, t, q: S.pace ? 1 : 0 });
+    if (this.all.length > 1000) this.all = this.all.slice(-1000);
+    LS.set('rp-online-practice', this.all);
+  },
+  stats(ai) {
+    const ws = this.list().filter(w => w.ai === ai), st = { ws, won: ws.filter(w => w.won).length, by: {} }; st.lost = ws.length - st.won;
+    for (const lv in RPAI.LEVELS) {
+      const l = ws.filter(w => w.lv === lv), won = l.filter(w => w.won);
+      // running out of time isn't a conquest, so it can't be the fastest victory
+      const best = q => won.filter(w => w.r !== 'time' && w.r !== 'resign' && !w.q === !q).reduce((a, w) => !a || w.t < a.t ? w : a, null);
+      st.by[lv] = { n: l.length, won: won.length, lost: l.length - won.length, fast: best(0), quick: best(1) };
+    }
+    return st;
+  },
+  line(ai) { // one row for each difficulty you have tried, on the button that picks this lord
+    const st = this.stats(ai); if (!st.ws.length) return '<span class="rec">Not fought yet</span>';
+    return Object.entries(st.by).filter(([, b]) => b.n).map(([k, b]) => `<span class="rec"><i>${RPAI.LEVELS[k].name}</i> won ${b.won}, lost ${b.lost}${b.fast ? `, fastest ${RP.fmtT(b.fast.t)}` : ''}${b.quick ? `, fastest quick war ${RP.fmtT(b.quick.t)}` : ''}</span>`).join('');
+  },
+  html(ai) { // for the end of a war
+    const st = this.stats(ai); if (!st.ws.length) return '';
+    const g = this.gid();
+    return `<div class="rivalry"><div class="score"><span><b>You</b></span><strong class="num">${st.won}<i>–</i>${st.lost}</strong><span><b>${LORDS[ai].name}</b></span></div>
+      <table class="lv num"><thead><tr><th></th><th>Won</th><th>Lost</th><th>Fastest victory</th><th>In a quick war</th></tr></thead><tbody>${Object.entries(st.by).map(([k, b]) => `<tr${k === lvOf(S.P.p2.lv) ? ' class="on"' : ''}><th>${RPAI.LEVELS[k].name}</th><td>${b.won}</td><td>${b.lost}</td><td>${b.fast ? RP.fmtT(b.fast.t) + (b.fast.g === g && b.won > 1 ? ' <mark>New record</mark>' : '') : '–'}</td><td>${b.quick ? RP.fmtT(b.quick.t) + (b.quick.g === g && b.won > 1 ? ' <mark>New record</mark>' : '') : '–'}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+};
 
 /* ================= the story of the war: the map changing hands, and both armies over time ================= */
 const biggestBattle = () => RP.battlesOf(S).reduce((a, b) => !a || b[6] + b[7] > a[6] + a[7] ? b : a, null);
@@ -3683,7 +3758,7 @@ function startStory() {
 let endShown = false, askedAgain = '';
 function checkEnd() {
   if (!S.over) return;
-  if (!endShown) { endShown = true; if (MODE === 'online') Rivals.record(); endScreen(); }
+  if (!endShown) { endShown = true; if (MODE === 'online') Rivals.record(); else { Lords.record(); LS.del('rp-online-local'); } endScreen(); }
   else renderAgain();
 }
 function endScreen() {
@@ -3691,14 +3766,14 @@ function endScreen() {
   modal(`<div class="endL"><h2>${win ? 'Victory!' : 'Defeat'}</h2><p>${esc(endReason())} The war lasted ${RP.fmtT(warLength())}. ${esc(turningPoint())}</p>
     <div class="foot"><button class="btn" id="eMenu" type="button">New game</button><button class="btn" id="eLook" type="button">Look at the map</button><button class="btn primary" id="eAgain" type="button">${MODE === 'local' ? 'Play again' : 'Rematch'}</button></div><p class="again" id="eNote" aria-live="polite"></p>
     ${MODE === 'local' || Net.role === 'host' ? `<details class="next"><summary>Next war: <span id="eNext">${Setup.words(Setup.m, Setup.q)}</span>. Change</summary>${Setup.html()}</details>` : ''}
-    ${MODE === 'online' ? Rivals.html(foeNow(), S.who ? S.who.g : Net.gid) : ''}
+    ${MODE === 'online' ? Rivals.html(foeNow(), S.who ? S.who.g : Net.gid) : Lords.html(Q.ai)}
     <div class="tally"><span></span><b><span class="who" style="background:${colOf(ME)}"></span>You</b><b><span class="who" style="background:${colOf(FOE)}"></span>${esc(Q.name)}</b>
     <span>Villages captured</span><b>${P.stats.captured}</b><b>${Q.stats.captured}</b><span>Villages pillaged</span><b>${P.stats.pillaged}</b><b>${Q.stats.pillaged}</b>
     <span>Enemies slain</span><b>${P.stats.kills}</b><b>${Q.stats.kills}</b><span>Soldiers lost</span><b>${P.stats.lost}</b><b>${Q.stats.lost}</b><span>Rank reached</span><b>${RANKS[P.rank].name}</b><b>${RANKS[Q.rank].name}</b></div>
     ${story ? `<h4>The story of the war</h4><ol class="moments" id="stList">${ms.map((m, i) => `<li><button type="button" data-m="${i}"><em class="num">${RP.fmtT(m.t)}</em>${m.who ? `<i style="background:${colOf(m.who)}"></i>` : '<i class="sw">⚔</i>'}<span>${esc(m.s)}</span></button></li>`).join('')}</ol>` : ''}</div>${story}`, story ? 'end wide' : 'end');
   $('eLook').onclick = () => { modal(''); computeFog(); toast('Press Menu to go back to the result.', ''); };
   $('eMenu').onclick = () => { if (MODE === 'local') LS.del('rp-online-local'); else { LS.del('rp-online-session'); Net.leave(); } showMenu(); };
-  $('eAgain').onclick = () => { if (MODE === 'local') { LS.del('rp-online-local'); startLocal(S.P.p2.ai); } else { Net.rm = Net.gid; Net.publish(true); renderAgain(); } };
+  $('eAgain').onclick = () => { if (MODE === 'local') { LS.del('rp-online-local'); startLocal(S.P.p2.ai, S.P.p2.lv); } else { Net.rm = Net.gid; Net.publish(true); renderAgain(); } };
   Setup.wire(() => { $('eNext').textContent = Setup.words(Setup.m, Setup.q); if (MODE === 'online') Net.publish(true); });
   renderAgain(); startStory();
 }
@@ -3724,11 +3799,10 @@ function localPump(dt) {
   let n = 0;
   while (localBudget >= 100 && n < 12) {
     for (const c of localQ.splice(0)) RP.apply(S, ME, c);
-    const every = S.pace ? 10 : 20; // a computer lord keeps up with a quick war by giving orders twice as often
-    if (S.P.p2.ai && S.tick % every === 13 % every && !S.paused) RPAI.think(S, 'p2', c => RP.apply(S, 'p2', c));
+    if (S.P.p2.ai) RPAI.play(S, 'p2', c => RP.apply(S, 'p2', c));
     RP.step(S); localBudget -= 100; n++;
   }
-  if (performance.now() - localSave > 30000 && !S.over) { localSave = performance.now(); LS.set('rp-online-local', { tick: S.tick, s: RP.serialize(S) }); }
+  if (performance.now() - localSave > 30000 && !S.over) { localSave = performance.now(); LS.set('rp-online-local', { tick: S.tick, foe: `${S.P.p2.name} on ${RPAI.LEVELS[lvOf(S.P.p2.lv)].name}`, s: RP.serialize(S) }); }
 }
 
 /* ================= the online link: lockstep over the page's live room =================
@@ -4193,7 +4267,7 @@ setInterval(() => { if (document.hidden) { try { const now = performance.now(); 
 resize(); makeThumbs();
 requestAnimationFrame(frame);
 showMenu();
-window.__rp = { badge: t => badgeSVG(t), roadPaths: () => roadPaths(), waterLoops: () => waterLoops(), get S() { return S; }, selectB(id) { selB = id; sel = []; panelsDirty = true; }, Net, issue, get ME() { return ME; }, Rivals, begin, terrain, forest: forestCv, Setup, startLocal, centerOn, command, toWorld, pickAt, get vh() { return vh; } };
+window.__rp = { badge: t => badgeSVG(t), roadPaths: () => roadPaths(), waterLoops: () => waterLoops(), get S() { return S; }, selectB(id) { selB = id; sel = []; panelsDirty = true; }, Net, issue, get ME() { return ME; }, Rivals, Lords, begin, terrain, forest: forestCv, Setup, startLocal, centerOn, command, toWorld, pickAt, get vh() { return vh; } };
 })();
 
 </script>

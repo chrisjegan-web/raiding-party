@@ -42,6 +42,10 @@ Whoever sets up a war picks the map (border country, islands, mountain passes, o
 
 Each finished online war is saved in both players' browsers (local storage, no account). The score, fastest victory (quick wars have their own) and biggest battle show on the menu, in the lobby and at the end of a war. When two players link up, their pages swap any wars the other is missing, so clearing one browser doesn't lose the record as long as that player uses the same name. A yield in the first 3 minutes isn't counted, and practice games never are.
 
+### Practice games
+
+Each of the four computer lords can be played on Easy, Normal or Hard. The settings are in `LEVELS`, next to `RPAI`, and stay out of `RP` so they can't affect an online game. Your wins, losses and fastest victory against each lord, for each difficulty, are kept in your own browser, apart from the rivalry record. A yield in the first 3 minutes isn't counted.
+
 If you change anything inside `RP` in `online.html`, raise the `RULES` number, so two different copies of the game refuse to play each other instead of drifting apart.
 
 ## Working on the code together
