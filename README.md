@@ -34,9 +34,13 @@ Inside Claude, `online.html` uses the Claude artifact's multiplayer room. Anywhe
 
 Both players must use the same kind of copy: a Claude copy can't join a GitHub copy. Messages go through a public broker, so anyone who guessed the game code could read them; there's nothing private in them. To test against your own broker, add `?relay=ws://localhost:8881` to the address.
 
+### Maps and length
+
+Whoever sets up a war picks the map (border country, islands, mountain passes, one big river, or a surprise) and the length. A full war runs 40 to 60 minutes. A quick war takes about 20: gathering, building, training and research run 2.5 times as fast, marching and fighting don't, and it ends at 25 minutes at the latest. In the code, `MAPS`, `LAND` and `genMap` make the maps, and `QUICK` sets the pace of a quick war.
+
 ### Rivalry record
 
-Each finished online war is saved in both players' browsers (local storage, no account). The score, fastest victory and biggest battle show on the menu, in the lobby and at the end of a war. When two players link up, their pages swap any wars the other is missing, so clearing one browser doesn't lose the record as long as that player uses the same name. A yield in the first 3 minutes isn't counted, and practice games never are.
+Each finished online war is saved in both players' browsers (local storage, no account). The score, fastest victory (quick wars have their own) and biggest battle show on the menu, in the lobby and at the end of a war. When two players link up, their pages swap any wars the other is missing, so clearing one browser doesn't lose the record as long as that player uses the same name. A yield in the first 3 minutes isn't counted, and practice games never are.
 
 ### Practice games
 
