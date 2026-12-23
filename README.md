@@ -36,7 +36,7 @@ Both players must use the same kind of copy: a Claude copy can't join a GitHub c
 
 ### Choosing a lord
 
-Before each war, rematch and practice game, each player picks one of four lords. The choice lasts for that war, and a rival's choice stays hidden until the war begins. The strengths and weaknesses are the numbers in `LORDS`, near the top of `RP` in `online.html`; the words shown to players sit beside them, so change both together.
+Before each war, rematch and practice game, each player picks one of four lords. The choice lasts for that war, and a rival's choice stays hidden until the war begins. The strengths and weaknesses are the numbers in `LORDS`, near the top of `RP` in `online.html`; the words shown to players sit beside them, so change both together. Whoever sets up the war can also turn lords off, and then both sides are exactly equal.
 
 ### Maps and length
 

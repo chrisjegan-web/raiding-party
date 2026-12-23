@@ -3806,28 +3806,29 @@ function showMenu() {
   if ($('mBack')) $('mBack').onclick = () => modal('');
   if ($('mResign')) $('mResign').onclick = () => { issue({ k: 'resign' }); modal(''); };
 }
-/* ================= setting up a war: which kind of country, and how long ================= */
+/* ================= setting up a war: which kind of country, how long, and with lords or without ================= */
 const Setup = {
-  m: 'any', q: 0, pics: {},
-  load() { const o = LS.get('rp-online-setup'); if (o && typeof o === 'object') { this.m = this.kind(o.m); this.q = o.q ? 1 : 0; } },
+  m: 'any', q: 0, l: 1, pics: {}, // l: 0 for a war where neither side has a lord's strengths and weaknesses
+  load() { const o = LS.get('rp-online-setup'); if (o && typeof o === 'object') { this.m = this.kind(o.m); this.q = o.q ? 1 : 0; this.l = o.l === 0 ? 0 : 1; } },
   kind: k => k === 'any' ? k : RP.mapKind(k),
   // the settings for a new war; a surprise map is drawn now
   roll() { const ks = Object.keys(RP.MAPS); return { m: this.m === 'any' ? ks[Math.floor(Math.random() * ks.length)] : this.m, q: this.q }; },
-  words(m, q) { return `${m === 'any' ? 'Surprise map' : RP.MAPS[RP.mapKind(m)].name}, ${q ? 'quick war (about 20 minutes)' : 'full war (40 to 60 minutes)'}`; },
+  words(m, q, l) { return `${m === 'any' ? 'Surprise map' : RP.MAPS[RP.mapKind(m)].name}, ${q ? 'quick war (about 20 minutes)' : 'full war (40 to 60 minutes)'}${l === 0 ? ', no lords' : ''}`; },
   about() { return `${this.m === 'any' ? 'Any of the four, picked when the war starts.' : RP.MAPS[this.m].desc} ${this.q ? 'Everything is built, trained and gathered two and a half times as fast, and the war ends at 25 minutes at the latest.' : ''}`; },
   html() {
     const b = (k, v, name, small, on, pic) => `<button class="btn ${on ? 'primary' : ''}" data-set="${k}" data-v="${v}" type="button" aria-pressed="${on}">${pic ? `<canvas width="80" height="50" data-pic="${v}" aria-hidden="true"></canvas>` : ''}<span>${name}</span>${small ? `<small>${small}</small>` : ''}</button>`;
     return `<div class="setup" id="setup"><h4>Map</h4><div class="maps" role="group" aria-label="Map">${['any', ...Object.keys(RP.MAPS)].map(k => b('m', k, k === 'any' ? 'Surprise me' : RP.MAPS[k].name, '', this.m === k, 1)).join('')}</div>
-      <h4>Length</h4><div class="lens" role="group" aria-label="Length">${b('q', 0, 'Full war', '40 to 60 minutes', !this.q)}${b('q', 1, 'Quick war', 'about 20 minutes', !!this.q)}</div><p id="setAbout" aria-live="polite">${this.about()}</p></div>`;
+      <h4>Length</h4><div class="lens" role="group" aria-label="Length">${b('q', 0, 'Full war', '40 to 60 minutes', !this.q)}${b('q', 1, 'Quick war', 'about 20 minutes', !!this.q)}</div><p id="setAbout" aria-live="polite">${this.about()}</p>
+      <h4>Lords</h4><div class="lens" role="group" aria-label="Lords">${b('l', 1, 'With lords', 'each picks a strength and a weakness', !!this.l)}${b('l', 0, 'No lords', 'both sides exactly equal', !this.l)}</div></div>`;
   },
   wire(changed) {
     const box = $('setup'); if (!box) return;
     box.querySelectorAll('[data-pic]').forEach(c => this.paint(c, c.dataset.pic));
     box.querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
-      if (b.dataset.set === 'm') this.m = this.kind(b.dataset.v); else this.q = +b.dataset.v;
-      LS.set('rp-online-setup', { m: this.m, q: this.q });
+      if (b.dataset.set === 'm') this.m = this.kind(b.dataset.v); else this[b.dataset.set] = +b.dataset.v;
+      LS.set('rp-online-setup', { m: this.m, q: this.q, l: this.l });
       box.querySelectorAll('[data-set]').forEach(o => { const on = o.dataset.v === String(this[o.dataset.set]); o.classList.toggle('primary', on); o.setAttribute('aria-pressed', on); });
-      $('setAbout').textContent = this.about(); if (changed) changed();
+      $('setAbout').textContent = this.about(); if (changed) changed(b);
     });
   },
   paint(c, k) { // a thumbnail: one dot for each square of an example map
@@ -3848,7 +3849,7 @@ const LORDS = {
 };
 const LEVEL_ABOUT = {
   easy: 'They gather a quarter less than you, keep smaller armies, react slowly and march late.',
-  normal: 'They gather exactly what you do and play by the same rules.',
+  normal: 'They play by exactly the same rules as you, with no help.',
   hard: 'They gather 15% more than you, keep bigger armies and march sooner.'
 };
 // the choice of lord before a war: four buttons, each saying what it gives and what it costs
@@ -3862,7 +3863,7 @@ const foeLord = k => `You face <b>${LORDS[k].name}, ${LORDS[k].title}</b>. ${RP.
 const lvOf = k => RPAI.LEVELS[k] ? k : 'normal';
 function aiMenu() {
   let lv = lvOf(LS.get('rp-online-level'));
-  modal(`<h2>Practice game</h2><p>Pick the country and how hard it should be, then the lord you will face.</p>${Setup.html()}
+  modal(`<h2>Practice game</h2><p>Pick the kind of war and how hard it should be, then the lord you will face.</p>${Setup.html()}
     <h4>Difficulty</h4>
     <div class="levels" role="group" aria-label="Difficulty">${Object.entries(RPAI.LEVELS).map(([k, L]) => `<button class="btn" data-lv="${k}" type="button">${L.name}</button>`).join('')}</div>
     <p id="lvAbout" aria-live="polite"></p>
@@ -3870,7 +3871,7 @@ function aiMenu() {
     <div class="foot"><button class="btn" id="mBack2" type="button">Back</button></div>`);
   const show = () => { document.querySelectorAll('[data-lv]').forEach(b => { const on = b.dataset.lv === lv; b.setAttribute('aria-pressed', on); b.classList.toggle('primary', on); }); $('lvAbout').textContent = LEVEL_ABOUT[lv]; };
   document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { lv = b.dataset.lv; LS.set('rp-online-level', lv); show(); });
-  document.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => lordMenu(foeLord(b.dataset.ai), aiMenu, k => startLocal(b.dataset.ai, lv, null, k)));
+  document.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => !Setup.l ? startLocal(b.dataset.ai, lv) : lordMenu(foeLord(b.dataset.ai), aiMenu, k => startLocal(b.dataset.ai, lv, null, k)));
   $('mBack2').onclick = showMenu; show(); Setup.wire();
 }
 function startLocal(style, lv, loaded, lord) { // the computer always plays its own kind of lord
@@ -4134,7 +4135,7 @@ function endScreen() {
   const win = S.over.winner === ME, P = S.P[ME], Q = S.P[FOE], story = storyHTML(), ms = story ? warMoments() : [];
   modal(`<div class="endL"><h2>${win ? 'Victory!' : 'Defeat'}</h2><p>${esc(endReason())} The war lasted ${RP.fmtT(warLength())}. ${esc(turningPoint())}</p>
     <div class="foot"><button class="btn" id="eMenu" type="button">New game</button><button class="btn" id="eLook" type="button">Look at the map</button><button class="btn primary" id="eAgain" type="button">${MODE === 'local' ? 'Play again' : 'Rematch'}</button></div><p class="again" id="eNote" aria-live="polite"></p>
-    ${MODE === 'local' || Net.role === 'host' ? `<details class="next"><summary>Next war: <span id="eNext">${Setup.words(Setup.m, Setup.q)}</span>. Change</summary>${Setup.html()}</details>` : ''}
+    ${MODE === 'local' || Net.role === 'host' ? `<details class="next"><summary>Next war: <span id="eNext">${Setup.words(Setup.m, Setup.q, Setup.l)}</span>. Change</summary>${Setup.html()}</details>` : ''}
     ${MODE === 'online' ? Rivals.html(foeNow(), S.who ? S.who.g : Net.gid) : Lords.html(Q.ai)}
     <div class="tally"><span></span><b><span class="who" style="background:${colOf(ME)}"></span>You</b><b><span class="who" style="background:${colOf(FOE)}"></span>${esc(Q.name)}</b>
     ${P.lord && Q.lord ? `<span>Lord</span><b>${RP.LORDS[P.lord].name}</b><b>${RP.LORDS[Q.lord].name}</b>` : ''}<span>Villages captured</span><b>${P.stats.captured}</b><b>${Q.stats.captured}</b><span>Villages pillaged</span><b>${P.stats.pillaged}</b><b>${Q.stats.pillaged}</b>
@@ -4143,10 +4144,12 @@ function endScreen() {
   $('eLook').onclick = () => { modal(''); computeFog(); toast('Press Menu to go back to the result.', ''); };
   $('eMenu').onclick = () => { if (MODE === 'local') LS.del('rp-online-local'); else { LS.del('rp-online-session'); Net.leave(); } showMenu(); };
   $('eAgain').onclick = () => {
-    if (MODE === 'local') { const { ai, lv } = S.P.p2; lordMenu(LORDS[ai] ? foeLord(ai) : '', endScreen, k => { LS.del('rp-online-local'); startLocal(ai, lv, null, k); }); }
-    else lordMenu(`You can change lord for the rematch. ${esc(S.P[FOE].name)} won't see your choice until the war begins.`, endScreen, k => { Net.lo = k; Net.rm = Net.gid; Net.publish(true); endScreen(); });
+    const ask = k => { Net.lo = k; Net.rm = Net.gid; Net.publish(true); };
+    if (MODE === 'local') { const { ai, lv } = S.P.p2; if (!Setup.l) { LS.del('rp-online-local'); startLocal(ai, lv); } else lordMenu(LORDS[ai] ? foeLord(ai) : '', endScreen, k => { LS.del('rp-online-local'); startLocal(ai, lv, null, k); }); }
+    else if (!lordsOn()) { ask(''); renderAgain(); }
+    else lordMenu(`You can change lord for the rematch. ${esc(S.P[FOE].name)} won't see your choice until the war begins.`, endScreen, k => { ask(k); endScreen(); });
   };
-  Setup.wire(() => { $('eNext').textContent = Setup.words(Setup.m, Setup.q); if (MODE === 'online') Net.publish(true); });
+  Setup.wire(() => { $('eNext').textContent = Setup.words(Setup.m, Setup.q, Setup.l); if (MODE === 'online') Net.publish(true); });
   renderAgain(); startStory();
 }
 // the Rematch button: a new war starts as soon as both players have pressed it
@@ -4155,7 +4158,7 @@ function renderAgain() {
   const P = Net.peer, here = P && P.gid === Net.gid && Date.now() - Net.peerSeenAt < 12000, asks = here && P.rm === Net.gid, name = S.P[FOE].name, b = $('eAgain');
   if (asks && askedAgain !== Net.gid) { askedAgain = Net.gid; if (!$('modal').firstChild) { endScreen(); return; } }
   if (!b) return;
-  const t = Net.rm ? 'Rematch asked' : asks ? 'Accept rematch' : 'Rematch', n = !here ? `${name} is not connected, so a rematch needs a new game code.` : Net.rm ? `Waiting for ${name} to accept…` : asks ? `${name} wants a rematch!` : '', next = Net.role === 'guest' && here && Array.isArray(P.set) ? ` Next war: ${Setup.words(P.set[0], P.set[1])}.` : '';
+  const t = Net.rm ? 'Rematch asked' : asks ? 'Accept rematch' : 'Rematch', n = !here ? `${name} is not connected, so a rematch needs a new game code.` : Net.rm ? `Waiting for ${name} to accept…` : asks ? `${name} wants a rematch!` : '', next = Net.role === 'guest' && here && Array.isArray(P.set) ? ` Next war: ${Setup.words(P.set[0], P.set[1], P.set[2])}.` : '';
   if (b.textContent !== t) b.textContent = t; b.disabled = !here || !!Net.rm; if ($('eNote').textContent !== n + next) $('eNote').textContent = n + next;
 }
 
@@ -4404,7 +4407,7 @@ const Net = {
     const g0 = { v: RULES, r: this.role, n: myName, st: this.st, code: this.code, u: this.uid, id: MYID };
     if (this.gid) g0.gid = this.gid;
     if (this.role === 'host' && this.lobbyCfg) g0.cfg = this.lobbyCfg;
-    if (this.role === 'host' && (this.st === 'lobby' || (S && S.over))) g0.set = [Setup.m, Setup.q];
+    if (this.role === 'host' && (this.st === 'lobby' || (S && S.over))) g0.set = [Setup.m, Setup.q, Setup.l];
     if (S && (this.st === 'play' || this.st === 'sync' || this.st === 'rejoin' || this.st === 'sink')) { g0.tk = S.tick; g0.F = this.F; g0.c = this.out.map(o => [o.e, o.q, o.c]); if (this.myH) g0.h = this.myH; }
     else if (this.st === 'rejoin') g0.tk = 0;
     g0.pi = this.pi; if (this.peer && this.peer.pi) g0.po = this.peer.pi;
@@ -4437,9 +4440,10 @@ const Net = {
     if (this.st === 'lobby') { lobbyTick(); this.publish(); return; }
     // somebody came back after a reload and needs the game
     if (!sameRules(P)) { this.publish(); return; }
+    if (this.rm && lordsOn() && !this.lo) this.rm = ''; // asked for a plain rematch, but the host has since turned lords on
     // a rematch: the host starts it once both have asked, and the guest follows
     if (S && S.over && this.st === 'play' && P) {
-      if (this.role === 'host' && this.rm === this.gid && P.rm === this.gid && RP.lordKey(P.lo)) { startOnline(this.gid); return; }
+      if (this.role === 'host' && this.rm === this.gid && P.rm === this.gid && lordsReady(P)) { startOnline(this.gid); return; }
       if (this.role === 'guest' && P.cfg && P.cfg.prev === this.gid && P.gid === P.cfg.gid && P.cfg.gp === this.uid) { startWar(P.cfg); this.publish(true); return; }
     }
     if (P && P.gid === this.gid && (P.st === 'rejoin') && this.st === 'play' && !this.sync) this.startSync();
@@ -4525,23 +4529,30 @@ async function hostGame() {
   lobbyView();
 }
 const oldCopy = n => `<b>${esc(n)}</b> has a different version of the game open. Both of you: reload the page, then try again.`;
-const lobbyReady = P => !!(P && P.st === 'lobby' && sameRules(P) && Net.lo && RP.lordKey(P.lo));
+// with lords or without is the host's choice for the whole war, so neither side can be plain while the other has a lord
+const lordsOn = () => Net.role === 'host' ? !!Setup.l : !(Net.peer && Array.isArray(Net.peer.set) && Net.peer.set[2] === 0);
+const lordsReady = P => !lordsOn() || !!(Net.lo && RP.lordKey(P.lo));
+const lobbyReady = P => !!(P && P.st === 'lobby' && sameRules(P) && lordsReady(P));
+function lobbyRedraw(focus) { // after a click in the lobby: keep the scroll and the focus where they were
+  const box = () => $('modal').querySelector('.modal'), y = box() ? box().scrollTop : 0; lobbyView(); if (box()) box().scrollTop = y;
+  const b = document.querySelector(focus); if (b) b.focus({ preventScroll: true });
+}
 function lobbyView() {
-  const P = Net.peer, lords = P && sameRules(P) ? `<h4>Choose your lord</h4>${lordCards(Net.lo)}<p class="dim">Your rival won't see your choice until the war begins.</p>` : '';
+  const P = Net.peer, lords = P && sameRules(P) && lordsOn() ? `<h4>Choose your lord</h4>${lordCards(Net.lo)}<p class="dim">Your rival won't see your choice until the war begins.</p>` : '';
   if (Net.role === 'host') {
-    modal(`<h2>Your game code</h2><div class="codebig">${Net.code}</div>${P && P.st === 'lobby' && sameRules(P) ? '' : `<ol><li>Send this code to your rival (a text message is fine).</li><li>They open this same page ${RELAY() ? '(the same web address you are on)' : 'in Claude'}, choose <b>Join a game online</b> and type the code.</li><li>When their name shows up below, each of you chooses a lord. Then press Start.</li></ol>`}
-      <p id="lobbyWho">${P && P.st === 'lobby' ? !sameRules(P) ? oldCopy(P.n) : RP.lordKey(P.lo) ? `<b>${esc(P.n)}</b> has joined and chosen a lord.${Net.lo ? '' : ' Now choose yours.'}` : `<b>${esc(P.n)}</b> has joined and is choosing a lord…` : 'Waiting for your rival to join…'}</p>${lords}${Setup.html()}${P && P.id !== MYID ? Rivals.html({ id: P.id, n: P.n }) : ''}
+    modal(`<h2>Your game code</h2><div class="codebig">${Net.code}</div>${P && P.st === 'lobby' && sameRules(P) ? '' : `<ol><li>Send this code to your rival (a text message is fine).</li><li>They open this same page ${RELAY() ? '(the same web address you are on)' : 'in Claude'}, choose <b>Join a game online</b> and type the code.</li><li>When their name shows up below, ${Setup.l ? 'each of you chooses a lord. Then press Start' : 'press Start'}.</li></ol>`}
+      <p id="lobbyWho">${P && P.st === 'lobby' ? !sameRules(P) ? oldCopy(P.n) : !lordsOn() ? `<b>${esc(P.n)}</b> has joined and is ready.` : RP.lordKey(P.lo) ? `<b>${esc(P.n)}</b> has joined and chosen a lord.${Net.lo ? '' : ' Now choose yours.'}` : `<b>${esc(P.n)}</b> has joined and is choosing a lord…` : 'Waiting for your rival to join…'}</p>${Setup.html()}${lords}${P && P.id !== MYID ? Rivals.html({ id: P.id, n: P.n }) : ''}
       <div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button><button class="btn primary" id="lStart" type="button" ${lobbyReady(P) ? '' : 'disabled'}>Start the war</button></div>
       ${RELAY() ? '' : `<p class="dim">If they can't open the page, use the page's Share menu (top right) to invite them by email first.</p>`}<p class="dim" id="lobbyDiag"></p>`);
-    $('lStart').onclick = () => startOnline(); Setup.wire(() => Net.publish(true));
+    $('lStart').onclick = () => startOnline(); Setup.wire(b => { Net.publish(true); if (b.dataset.set === 'l') lobbyRedraw(`[data-set="l"][data-v="${Setup.l}"]`); });
   } else {
-    modal(`<h2>Joined game ${Net.code}</h2><p id="lobbyWho">${P && !sameRules(P) ? oldCopy(P.n) : P ? `Connected to <b>${esc(P.n)}</b>. ${Net.lo ? 'Waiting for them to start…' : 'Choose your lord, and then they can start the war.'}</p><p>${hostSet(P)}` : 'Looking for the host… If nothing happens, check the code with them.'}</p>${P && P.id !== MYID ? Rivals.html({ id: P.id, n: P.n }) : ''}${lords}<p class="dim" id="lobbyDiag"></p><div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button></div>`);
+    modal(`<h2>Joined game ${Net.code}</h2><p id="lobbyWho">${P && !sameRules(P) ? oldCopy(P.n) : P ? `Connected to <b>${esc(P.n)}</b>. ${Net.lo || !lordsOn() ? 'Waiting for them to start…' : 'Choose your lord, and then they can start the war.'}</p><p>${hostSet(P)}` : 'Looking for the host… If nothing happens, check the code with them.'}</p>${P && P.id !== MYID ? Rivals.html({ id: P.id, n: P.n }) : ''}${lords}<p class="dim" id="lobbyDiag"></p><div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button></div>`);
   }
-  onLord(k => { Net.lo = k; Net.publish(true); const m = $('modal').querySelector('.modal'), y = m ? m.scrollTop : 0; lobbyView(); const n = $('modal').querySelector('.modal'); if (n) n.scrollTop = y; const b = document.querySelector(`[data-lord="${k}"]`); if (b) b.focus({ preventScroll: true }); });
+  onLord(k => { Net.lo = k; Net.publish(true); lobbyRedraw(`[data-lord="${k}"]`); });
   $('lCancel').onclick = () => { Net.leave(); showMenu(); };
 }
 // what the host has picked for the next war, as told to the guest
-const hostSet = P => P && Array.isArray(P.set) ? `They have picked: <b>${Setup.words(P.set[0], P.set[1])}</b>.` : '';
+const hostSet = P => P && Array.isArray(P.set) ? `They have picked: <b>${Setup.words(P.set[0], P.set[1], P.set[2])}</b>.` : '';
 let lobbyShown = '';
 function lobbyTick() {
   const P = Net.peer, key = (P ? P.n + P.st + P.v + !!P.lo + (P.cfg ? P.cfg.gid : '') + P.set : '-') + Net.role;
@@ -4560,10 +4571,10 @@ function lobbyTick() {
   }
 }
 function startOnline(prev) { // the host starts a war; prev: the finished one, when this is a rematch
-  const P = Net.peer; if (!P || !sameRules(P) || !Net.lo || !RP.lordKey(P.lo)) return;
+  const P = Net.peer; if (!P || !sameRules(P) || !lordsReady(P)) return;
   const gid = Math.random().toString(36).slice(2, 8), seed = (Math.random() * 2 ** 31) | 0;
   const set = Setup.roll();
-  Net.lobbyCfg = { gid, seed, m: set.m, q: set.q, n1: myName || 'Host', n2: (P.n || 'Rival').slice(0, 24), l1: Net.lo, l2: P.lo, i1: MYID, i2: P.id, gp: P.u || Net.peerLabel };
+  Net.lobbyCfg = { gid, seed, m: set.m, q: set.q, n1: myName || 'Host', n2: (P.n || 'Rival').slice(0, 24), l1: lordsOn() ? Net.lo : '', l2: lordsOn() ? P.lo : '', i1: MYID, i2: P.id, gp: P.u || Net.peerLabel };
   if (prev) Net.lobbyCfg.prev = prev;
   startWar(Net.lobbyCfg);
   Net.publish(true);
@@ -4576,7 +4587,7 @@ function startWar(c) { // both pages, from the host's settings
   const s = RP.newState({ seed: c.seed, map: c.m, quick: c.q, mode: 'online', players: [{ name: c.n1, color: COLS.p1, lord: c.l1 }, { name: c.n2, color: COLS.p2, lord: c.l2 }] });
   s.who = { g: c.gid, i: [c.i1 || '', c.i2 || ''] }; // for the rivalry record
   begin(s);
-  toast(`The war has begun. You are ${RP.LORDS[S.P[ME].lord].name}, in ${host ? 'blue' : 'red'}. ${S.P[FOE].name} is ${RP.LORDS[S.P[FOE].lord].name}. ${Setup.words(c.m, c.q)}.`, 'good');
+  toast(`The war has begun. You are ${S.P[ME].name}${lordTag(ME)}, in ${host ? 'blue' : 'red'}. You face ${S.P[FOE].name}${lordTag(FOE)}. ${Setup.words(c.m, c.q)}.`, 'good');
 }
 function joinPrompt() {
   modal(`<h2>Join a game</h2><div class="field"><label for="cd">Game code</label><input id="cd" class="codein" maxlength="4" autocomplete="off" autocapitalize="characters"></div><div class="foot"><button class="btn" id="jB" type="button">Back</button><button class="btn primary" id="jGo" type="button">Join</button></div>`);
