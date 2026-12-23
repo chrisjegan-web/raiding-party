@@ -42,6 +42,12 @@ Before each war, rematch and practice game, each player picks one of four lords.
 
 Whoever sets up a war picks the map (border country, islands, mountain passes, one big river, or a surprise) and the length. A full war runs 40 to 60 minutes. A quick war takes about 20: gathering, building, training and research run 2.5 times as fast, marching and fighting don't, and it ends at 25 minutes at the latest. In the code, `MAPS`, `LAND` and `genMap` make the maps, and `QUICK` sets the pace of a quick war.
 
+### Revolts and the market
+
+A captured village with no garrison pays half tribute and grows angry. After 4 minutes its owner is warned, and a minute later it revolts: it is free again, with a few militia, and keeps what was built there. In a quick war that is 2 minutes and 45 seconds. One garrisoned soldier calms it. The times are `REVOLT` and `REVOLT_QUICK`.
+
+Each player has their own market prices. A sale makes what you sell cheaper and what you buy dearer, and prices drift back over a couple of minutes. `MARKET` sets, for each market level, the share of the value you keep and how far a sale moves prices. Trades are made at the price after the move, so trading in circles never makes a profit.
+
 ### Rivalry record
 
 Each finished online war is saved in both players' browsers (local storage, no account). The score, fastest victory (quick wars have their own) and biggest battle show on the menu, in the lobby and at the end of a war. When two players link up, their pages swap any wars the other is missing, so clearing one browser doesn't lose the record as long as that player uses the same name. A yield in the first 3 minutes isn't counted, and practice games never are.

@@ -307,6 +307,7 @@ body.watching .stage { box-shadow: inset 0 0 0 3px rgba(240, 140, 116, 0.55); }
 .needs { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; height: 34px; box-sizing: border-box; padding: 0 16px; overflow-x: auto; overflow-y: hidden; background: rgba(20,12,4,0.55); border-top: 1px solid #5a4422; scrollbar-width: none; }
 .need { flex: none; white-space: nowrap; font-size: 13px; line-height: 22px; padding: 0 10px; border-radius: 11px; color: #f6e7c4; border: 1px solid #7d6230; background: rgba(60,40,15,0.7); cursor: help; }
 .need.bad { border-color: #c2583f; background: rgba(110,32,18,0.7); }
+.trade .pbtn small.cheap { color: #1f5f7a; } .trade .pbtn small.dear { color: #9c2f1a; }
 .need.ok { color: #b9d79a; border-color: #5d7a3a; background: transparent; cursor: default; }
 
 /* the end of a war: result and rivalry on the left, the story of the war on the right */
@@ -404,7 +405,8 @@ body.watching .stage { box-shadow: inset 0 0 0 3px rgba(240, 140, 116, 0.55); }
         <li>Build a scout lodge to train scouts. A mill makes nearby farms produce 25% or more and is needed before a farm can be upgraded; a granary cuts your army's food upkeep and hides stores from pillage, and an outpost stretches your land. Click a hall to build a palisade tight round it (later stone): attackers must break it before they can hurt the hall or the garrison inside, though the garrison still sallies out to fight. From Castle rank you can add an outer town wall that shields the buildings around it as well. Any damaged building or hall can be repaired from its panel.</li>
         <li>Wounded soldiers slowly heal while resting in your own land with no enemy near, twice as fast close to one of your halls or in a garrison. Scouts sent to a spot ride there, look around, then ride home and write you a report. Bigger armies see further.</li>
         <li>To take a village, knock its hall down, or kill every defender and stand your troops in it for 25 seconds (a bar shows progress; any defender who turns up pauses it). Either way you then choose: capture it (it pays you every minute and gives you land) or pillage it (grab its stores now). Every village can be taken back the same way.</li>
-        <li>A captured village needs a <b>garrison</b>: select soldiers and click its hall (up to 10). Without one it pays only half its tribute. Garrisoned soldiers fight 30% harder near the hall, and the hall can raise spearmen as levies who stay to guard it. The bigger your army, the more each soldier costs to keep.</li>
+        <li>A captured village needs a <b>garrison</b>: select soldiers and click its hall (up to 10). Without one it pays only half its tribute, and after 4 minutes (2 in a quick war) its people arm themselves. You then have one minute (45 seconds in a quick war) to get a soldier there, or they <b>revolt</b>: the village is free again, with militia guarding it, and keeps whatever you built there. One soldier is enough. Garrisoned soldiers fight 30% harder near the hall, and the hall can raise spearmen as levies who stay to guard it. The bigger your army, the more each soldier costs to keep.</li>
+        <li>A <b>market</b> (Town rank) trades any goods for any others. Every sale makes what you sell cheaper and what you buy dearer, so spread your trades out: prices settle again in a couple of minutes. Upgrade it for better rates and steadier prices. At level 3 the market takes no cut.</li>
         <li>From Stronghold rank an <b>Ogre den</b> keeps up to 3 <b>ogres</b>. Each is slow but has ten times a spearman's health, crushes foot soldiers and archers, and batters buildings twice as hard as other troops. Horsemen and knights are their bane: they do two and a half times their damage to an ogre, so a few riders bring one down fast.</li>
         <li>Every few minutes there is a <b>surprise event</b>, shown at the top left of the map and as a gold marker (click the notice to look there). A <b>bandit camp</b> guards treasure, a <b>merchant caravan</b> crosses the country, and a <b>harsh winter</b> halves what farms give, slows everyone's march and strands grain wagons in the snow. To take a prize, beat its guards, then keep soldiers beside it for 8 seconds. If your rival's men are there too, nobody gets it until one side is driven off.</li>
         <li>When enemies reach your capital, villagers take up arms as militia, and the hall shoots harder at higher ranks.</li>
@@ -464,7 +466,7 @@ const B = {
   blacksmith: { name: 'Blacksmith', w: 50, h: 42, hp: 450, cost: { wood: 60, stone: 40 }, wk: 1, bt: 10, rank: 1, desc: 'Makes upgrades for your army and town, one at a time. Build a second to work on two at once.' },
   ironmine: { name: 'Iron mine', w: 42, h: 38, hp: 280, cost: { wood: 40, stone: 20 }, wk: 3, prod: { iron: 22 }, bt: 9, rank: 1, on: 'iron', desc: 'Iron. Build on iron ore.' },
   goldmine: { name: 'Gold mine', w: 42, h: 38, hp: 280, cost: { wood: 50, stone: 40 }, wk: 3, prod: { gold: 18 }, bt: 9, rank: 1, on: 'gold', desc: 'Gold. Build on gold ore.' },
-  market: { name: 'Market', w: 54, h: 40, hp: 360, cost: { wood: 80, stone: 30 }, wk: 2, prod: { gold: 6 }, bt: 10, rank: 1, desc: 'Gold, and trade goods.' },
+  market: { name: 'Market', w: 54, h: 40, hp: 360, cost: { wood: 80, stone: 30 }, wk: 2, prod: { gold: 6 }, bt: 10, rank: 1, desc: 'A little gold, and trade what you have for what you need. Better rates at each level.' },
   stables: { name: 'Stables', w: 62, h: 44, hp: 480, cost: { wood: 90, food: 60 }, wk: 1, bt: 12, rank: 2, trains: ['horse', 'knight'], desc: 'Trains riders.' },
   lodge: { name: 'Scout lodge', w: 40, h: 34, hp: 220, cost: { wood: 40, food: 20 }, wk: 1, bt: 8, rank: 0, trains: ['scout'], desc: 'Trains scouts. Upgrade for faster, sharper-eyed scouts.' },
   mill: { name: 'Mill', w: 40, h: 40, hp: 260, cost: { wood: 60, stone: 20 }, wk: 1, bt: 10, rank: 0, desc: 'Farms within 170 paces make 25% more food (35%, then 45%). Farms can only be upgraded near a mill.' },
@@ -960,6 +962,47 @@ function garSpot(v, n) { const [kw, kh] = keepBox(v), a = (n * 0.628 + 0.3) % 6.
 function garCount(S, v) { let n = 0; for (const u of S.u) if (u.gar && u.gv === v.id && u.o === v.owner && u.hp > 0) n++; return n; }
 // a held village pays full tribute only with a garrison; without one, unrest halves it
 const tributeOf = (S, v) => v.cap ? 1 : (garCount(S, v) ? 1 : 0.5) * (traitOf(S, v.owner).tribute || 1);
+// A captured village left with no garrison grows angry. v.un counts the seconds: at `calm` its owner is warned, `warn` seconds later
+// it throws them out. A quick war gets a bit more than its 2.5 times pace would give, because marching there is no faster.
+const REVOLT = { calm: 240, warn: 60 }, REVOLT_QUICK = { calm: 120, warn: 45 };
+const revoltOf = S => S.pace ? REVOLT_QUICK : REVOLT;
+const revoltIn = (S, v) => { const R = revoltOf(S); return Math.max(0, R.calm + R.warn - (v.un || 0)); }; // seconds left if nobody comes
+const isAngry = (S, v) => !v.cap && v.owner !== 'n' && !v.pend && (v.un || 0) >= revoltOf(S).calm && !garCount(S, v);
+function unrestStep(S, v) { // once a second for each village a player holds
+  let there = false, coming = false, army = false;
+  for (const u of S.u) { if (u.o !== v.owner || u.hp <= 0 || u.t === 'scout') continue; const near = d2(u.x, u.y, v.x, v.y) < 260 * 260; if (u.gar && u.gv === v.id) { if (near) there = true; else coming = true; } else if (near) army = true; }
+  if (there) { v.un = Math.max(0, (v.un || 0) - 8); return; } // a garrison calms the people within about half a minute
+  if (coming || army || v.occ) return; // soldiers on their way, passing through, or fighting over the place: nobody dares move yet
+  v.un = (v.un || 0) + 1; const R = revoltOf(S);
+  if (v.un === R.calm) logA(S, v.owner, `${v.name} has no garrison and its people are arming themselves. Station a soldier there within ${fmtSpan(R.warn)} or they will throw you out!`, 'bad');
+  else if (v.un >= R.calm + R.warn) revolt(S, v);
+}
+function revolt(S, v) {
+  const prev = v.owner, P = S.P[prev], hall = cache(S).byId.get(v.hall), T = VTYPES[v.type];
+  v.owner = 'n'; v.un = 0; v.occ = null; v.wall = null; v.owall = null; v.regen = 0; for (const k of RES) v.stock[k] = 0;
+  hall.o = 'n'; hall.mx = bMax(S, hall); hall.hp = Math.min(hall.hp, hall.mx); hall.q = []; hall.qt = 0; hall.rp = 0;
+  // the villagers keep what was built on their land, idle, until someone takes the village; an outpost out in the wilds stays loyal
+  let kept = 0;
+  for (const b of S.b) { if (b.v !== v.id || b.t === 'hall' || b.o !== prev || (b.t === 'outpost' && d2(b.x, b.y, v.x, v.y) > 420 * 420)) continue; b.o = 'n'; b.q = []; b.qt = 0; b.rally = null; b.up = 0; b.rk = null; b.rp = 0; if (!b.nat) kept++; }
+  const n = Math.max(2, Math.round(T.g * 0.4));
+  for (let i = 0; i < n; i++) { const a = i * 6.283 / n + 0.4, u = addU(S, 'militia', 'n', v.x + Math.cos(a) * 80, v.y + 20 + Math.sin(a) * 60); u.gv = v.id; u.ax = u.x; u.ay = u.y; u.ord = { k: 'guard' }; }
+  note(S, 'revolt', prev, v.id);
+  logA(S, 'all', `Revolt! ${v.name} has risen against ${P.name === 'You' ? 'you' : P.name} and is free again, with ${n} militia on guard.${kept ? ` The villagers keep ${kept} building${kept > 1 ? 's' : ''} there.` : ''}`, prev === 'p1' ? 'p1' : 'p2');
+}
+// The market. Each realm has its own prices, P.mk: 1 is the usual price. Every sale makes what you sell cheaper and what you buy
+// dearer, and prices drift back to normal over a couple of minutes. A better market takes a smaller cut and prices move less.
+// A trade is made at the prices it leaves behind, and moves the price of what you buy by how much of it you get, so buying and
+// selling in circles never makes a profit.
+const VALUE = { food: 1, wood: 1, stone: 1, iron: 2, gold: 3 }, LOT = { food: 60, wood: 60, stone: 60, iron: 30, gold: 20 };
+const MARKET = [null, { keep: 0.82, move: 0.05 }, { keep: 0.92, move: 0.035 }, { keep: 1, move: 0.025 }];
+const marketLv = (S, pid) => { let l = 0; for (const b of S.b) if (b.o === pid && b.t === 'market' && b.bt >= 1 && b.hp > 0) l = Math.max(l, b.lv); return l; };
+const priceOf = (P, k) => (P.mk && P.mk[k]) || 1;
+function quote(S, pid, from, to) { // what one trade gives and gets now, and its share of the usual value; null without a market
+  const lv = marketLv(S, pid); if (!lv || from === to || !RES.includes(from) || !RES.includes(to)) return null;
+  const P = S.P[pid], M = MARKET[lv], a = Math.max(0.3, priceOf(P, from) * (1 - M.move)), p = priceOf(P, to), z = Math.min(2.5, p * (1 + M.move * a / p * M.keep)), rate = a / z * M.keep;
+  return { give: LOT[from], get: Math.floor(LOT[from] * VALUE[from] / VALUE[to] * rate), rate, a, z };
+}
+function marketStep(S, P) { if (P.mk) for (const k of RES) { const x = P.mk[k]; P.mk[k] = Math.abs(x - 1) < 0.002 ? 1 : x + (1 - x) * 0.012; } } // once a second
 // what the mill, the lord and the snow together do to a farm
 const farmMul = (S, b) => millOf(S, b) * (traitOf(S, b.o).farm || 1) * (snowing(S) ? SNOW_FARM : 1);
 function staffOf(S, pid) { const need = workersOf(S, pid); return need ? Math.min(1, S.P[pid].vil / need) : 1; }
@@ -1170,7 +1213,7 @@ const costText = c => Object.entries(c).filter(([, v]) => v > 0).map(([k, v]) =>
 /* resolve a fallen village: capture or pillage */
 function resolveVillage(S, v, choice) {
   const by = v.pend.by, prev = v.owner, P = S.P[by], hall = alive(S, v.hall) || cache(S).byId.get(v.hall);
-  const occ = v.pend && v.pend.occ; v.pend = null; v.wall = null; v.owall = null;
+  const occ = v.pend && v.pend.occ; v.un = 0; v.pend = null; v.wall = null; v.owall = null;
   if (choice === 'capture') {
     const hp0 = hall.hp / (hall.mx || 1); v.owner = by; hall.o = by; hall.mx = bMax(S, hall); hall.hp = hall.mx * (occ ? Math.max(0.35, hp0) : 0.35);
     for (const u of S.u) if (u.gv === v.id && u.o === 'n') u.hp = 0;
@@ -1231,7 +1274,7 @@ function apply(S, pid, c) {
     case 'del': { const b = mine(c.id); if (!b || !isB(b) || b.t === 'hall') return; refund(P, B[b.t].cost, b.bt >= 1 ? 0.3 : 0.8); for (const k of b.q) refund(P, unitCost(S, pid, k)); if (b.rk) refund(P, TECH[b.rk].cost[P.tech[b.rk]]); b.hp = 0; b.q = []; b.rk = null; break; }
     case 'train': {
       const b = mine(c.id), t = String(c.u), d = U[t]; if (!b || !d || b.bt < 1 || b.up) return;
-      const levy = t === 'spear' && b.t === 'hall' && !S.vil[b.v].cap;
+      const levy = t === 'spear' && b.t === 'hall' && !S.vil[b.v].cap; if (levy && isAngry(S, S.vil[b.v])) return; // nobody signs up for a lord they are about to throw out
       if (TRAIN_AT[t] !== b.t && !levy) return; if (b.t === 'hall' && !S.vil[b.v].cap && !levy) return; if (capBlock(S, pid, t)) return;
       if (d.rank > P.rank || (d.tech && !P.tech[d.tech])) return;
       const n = clamp(c.n | 0 || 1, 1, 10), cost = unitCost(S, pid, t);
@@ -1259,10 +1302,8 @@ function apply(S, pid, c) {
       break;
     }
     case 'trade': {
-      if (!S.b.some(b => b.o === pid && b.t === 'market' && b.bt >= 1)) return;
-      const from = String(c.from), to = String(c.to); if (!RES.includes(from) || !RES.includes(to) || from === to) return;
-      const val = { food: 1, wood: 1, stone: 1, iron: 2, gold: 3 }; const give = val[from] === 1 ? 60 : val[from] === 2 ? 30 : 20;
-      if (P.res[from] < give) return; P.res[from] -= give; P.res[to] += Math.floor(give * val[from] / val[to] * 0.75); break;
+      const from = String(c.from), to = String(c.to), q = quote(S, pid, from, to); if (!q || q.get < 1 || P.res[from] < q.give) return;
+      P.res[from] -= q.give; P.res[to] += q.get; if (!P.mk) { P.mk = {}; for (const k of RES) P.mk[k] = 1; } P.mk[from] = q.a; P.mk[to] = q.z; break;
     }
     case 'choose': { const v = S.vil[c.v | 0]; if (!v || !v.pend || v.pend.by !== pid) return; resolveVillage(S, v, c.c === 'pillage' ? 'pillage' : 'capture'); break; }
     case 'stop': for (const u of units(c.ids)) { u.ord = null; u.tg = 0; } break;
@@ -1493,6 +1534,7 @@ function step(S) {
   // --- villages: neutral garrisons regrow, loot piles up, fallen halls wait for a choice
   if (t % TPS === 2) for (const v of S.vil) {
     if (v.pend) { if (S.tick >= v.pend.until) resolveVillage(S, v, 'capture'); continue; }
+    if (v.owner !== 'n') { if (!v.cap) unrestStep(S, v); continue; }
     if (v.owner === 'n') {
       const T = VTYPES[v.type]; for (const k in T.inc) v.stock[k] = Math.min(T.inc[k] * 8, v.stock[k] + T.inc[k] / 60 * 0.5 * paceOf(S));
       const hall = C.byId.get(v.hall); if (hall && hall.hp < hall.mx) hall.hp = Math.min(hall.mx, hall.hp + hall.mx / 400);
@@ -1566,6 +1608,7 @@ function economy(S, pid) {
   }
   // trees regrow (a slice each second keeps it cheap)
   if (pid === 'p1') { const n = M.trees.length, from = (S.tick / TPS * 97) % n | 0; for (let k = 0; k < 120; k++) { const i = (from + k) % n, w = S.trees[i]; if (w <= -9999) continue; if (w <= 0) { S.trees[i] = w + 1; if (S.trees[i] > 0) S.trees[i] = M.trees[i].cap * 0.15; } else if (w < M.trees[i].cap) S.trees[i] = Math.min(M.trees[i].cap, w + M.trees[i].cap / 300 * (n / 120)); } }
+  marketStep(S, P);
   // upkeep and hunger
   P.res.food -= upkeepOf(S, pid) / 60;
   if (P.res.food < 0) {
@@ -1761,10 +1804,10 @@ function hash(S) {
   const mix = v => { h ^= v | 0; h = Math.imul(h, 16777619); };
   mix(S.tick); mix(S.nextId); mix(S.rng);
   if (S.ev) { mix(S.ev.n); mix(S.ev.next); for (const e of S.ev.live) { mix(Math.round(e.x * 8)); mix(Math.round(e.y * 8)); mix(Math.round(e.p * 64)); } }
-  for (const v of S.vil) { if (v.wall) { mix(v.wall.lv); mix(Math.round(v.wall.hp)); } if (v.owall) mix(Math.round(v.owall.hp)); }
+  for (const v of S.vil) { mix(v.un || 0); if (v.wall) { mix(v.wall.lv); mix(Math.round(v.wall.hp)); } if (v.owall) mix(Math.round(v.owall.hp)); }
   for (const u of S.u) { mix(u.id); mix(Math.round(u.x * 8)); mix(Math.round(u.y * 8)); mix(Math.round(u.hp * 8)); }
   for (const b of S.b) { mix(b.id); mix(Math.round(b.hp * 8)); mix(b.q.length); }
-  for (const p of PIDS) for (const k of RES) mix(Math.round(S.P[p].res[k] * 64));
+  for (const p of PIDS) for (const k of RES) { mix(Math.round(S.P[p].res[k] * 64)); mix(Math.round(priceOf(S.P[p], k) * 4096)); }
   return h >>> 0;
 }
 function serialize(S) { return JSON.stringify(S); }
@@ -1773,7 +1816,7 @@ function deserialize(s) { const S = JSON.parse(s); cache(S); const C = S._c; C.b
   for (const pid of PIDS) { const P = S.P[pid]; if (P.res_k) { const b = smithsOf(S, pid)[0]; if (b) { b.rk = P.res_k; b.rt = P.res_t; } } delete P.res_k; delete P.res_t; }
   return S; }
 
-return { LORDS, lordKey, traitOf, unitCost, wallCost, farmMul, EV_NAME, EV_R, EV_HOLD, SNOW_FARM, SNOW_MARCH, snowing, evGuards, fairSpots, walkHome, REC_EVERY, playedT, recOf, battlesOf, smithsOf, smithOn, lvMul, keepBox, inKeep, OWALL, garSpot, garCount, tributeOf, GAR_MAX, sheltered, siegeAt, guardBlock, GUARD_MAX, ogreBlock, OGRE_MAX, capBlock, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
+return { LORDS, lordKey, traitOf, unitCost, wallCost, farmMul, EV_NAME, EV_R, EV_HOLD, SNOW_FARM, SNOW_MARCH, snowing, evGuards, fairSpots, walkHome, REC_EVERY, playedT, recOf, battlesOf, smithsOf, smithOn, lvMul, keepBox, inKeep, OWALL, garSpot, garCount, revoltOf, revoltIn, isAngry, VALUE, MARKET, marketLv, priceOf, quote, tributeOf, GAR_MAX, sheltered, siegeAt, guardBlock, GUARD_MAX, ogreBlock, OGRE_MAX, capBlock, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
   MAPS, mapKind, QUICK, paceOf, domTime, fmtSpan, genMap, newState, step, apply, hash, serialize, deserialize, cache, mapOf, other, fmtT, costText, dist, d2, clamp, cellOf,
   placeError, canPay, upgCost, moveCost, MOVE_FROM, rankBlock, housingOf, soldiersOf, workersOf, staffOf, incomeOf, upkeepOf, inTerr, terrOf, uMax, sightOf, uRange, power, vetOf, targetable, isB, radOf, findPath, rnd, makeRng };
 })();
@@ -1862,11 +1905,13 @@ function think(S, pid, issue) {
   if (dead && R.rnd(S) < 0.5) issue({ k: 'del', id: dead.id });
   const woodLow = inc.wood < 22 + P.rank * 8 && res.wood < 200;
   if (woodLow && !S.b.some(b => b.o === pid && b.t === 'lumber' && b.bt < 1) && cnt(S, pid, 'lumber') < 5) build('lumber', lumberSpot(S, pid));
-  if (res.wood < 80 && cnt(S, pid, 'market', true)) { if (res.food > 350) issue({ k: 'trade', from: 'food', to: 'wood' }); else if (res.stone > 300) issue({ k: 'trade', from: 'stone', to: 'wood' }); }
+  // trades are only worth making while prices are fair: a rescue may be dearer than a tidy-up
+  const fair = (from, to, min) => { const q = R.quote(S, pid, from, to); return !!q && q.rate >= min; };
+  if (res.wood < 80 && cnt(S, pid, 'market', true)) { const from = res.food > 350 ? 'food' : res.stone > 300 ? 'stone' : ''; if (from && fair(from, 'wood', 0.45)) issue({ k: 'trade', from, to: 'wood' }); }
   if (mem.saving && cnt(S, pid, 'market', true)) {
     // trade the richest spare stock into whatever the next rank still lacks
     const need = RANKS[P.rank + 1].cost, lack = Object.keys(need).find(k => res[k] < need[k]);
-    if (lack) { const from = ['food', 'stone', 'wood', 'gold'].filter(k => k !== lack && res[k] > (need[k] || 0) + 120).sort((a, b) => (res[b] - (need[b] || 0)) - (res[a] - (need[a] || 0)))[0]; if (from) issue({ k: 'trade', from, to: lack }); }
+    if (lack) { const from = ['food', 'stone', 'wood', 'gold'].filter(k => k !== lack && res[k] > (need[k] || 0) + 120).sort((a, b) => (res[b] - (need[b] || 0)) - (res[a] - (need[a] || 0)))[0]; if (from && fair(from, lack, 0.45)) issue({ k: 'trade', from, to: lack }); }
   }
   if (!building || R.rnd(S) < 0.4) {
     const farms = cnt(S, pid, 'farm'), lumbers = cnt(S, pid, 'lumber');
@@ -1898,15 +1943,15 @@ function think(S, pid, issue) {
     else if (farms < 3 + P.rank * 2 && inc.food < 25 + army.length * 0.4 && !needWorkers) build('farm', findSpot(S, pid, 'farm', cap.x, cap.y, 80, R.terrOf(S, cap) - 20));
     else {
       // upgrades when rich
-      const ups = S.b.filter(b => b.o === pid && R.UPGRADABLE[b.t] && b.lv < 3 && !b.up && b.bt >= 1 && (b.lv === 1 || P.rank >= 1) && !(b.t === 'farm' && R.millOf(S, b) === 1) && ['farm', 'lumber', 'quarry', 'ironmine', 'goldmine', 'house', 'stonehouse', 'tower'].includes(b.t)).sort((a, b) => a.lv - b.lv || a.id - b.id);
+      const ups = S.b.filter(b => b.o === pid && R.UPGRADABLE[b.t] && b.lv < 3 && !b.up && b.bt >= 1 && (b.lv === 1 || P.rank >= 1) && !(b.t === 'farm' && R.millOf(S, b) === 1) && ['farm', 'lumber', 'quarry', 'ironmine', 'goldmine', 'house', 'stonehouse', 'tower', 'market'].includes(b.t)).sort((a, b) => a.lv - b.lv || a.id - b.id);
       if (ups.length && R.canPay(P, R.upgCost(ups[0])) && res.wood > 160) issue({ k: 'upg', id: ups[0].id });
     }
   }
   // --- market: turn surpluses into what is short
   if (cnt(S, pid, 'market', true)) {
     const short = ['food', 'stone', 'iron'].sort((a, b) => res[a] - res[b])[0];
-    if (res.wood > 350 && short !== 'iron') issue({ k: 'trade', from: 'wood', to: short });
-    else if (res.gold > 250) issue({ k: 'trade', from: 'gold', to: short });
+    if (res.wood > 350 && short !== 'iron' && fair('wood', short, 0.6)) issue({ k: 'trade', from: 'wood', to: short });
+    else if (res.gold > 250 && fair('gold', short, 0.6)) issue({ k: 'trade', from: 'gold', to: short });
   }
   // --- research
   if (R.smithsOf(S, pid).some(b => b.bt >= 1 && !b.rk)) for (const k of st.tech) { const T = TECH[k], l = P.tech[k]; if (l < T.max && !R.smithOn(S, pid, k) && T.rank[l] <= P.rank && R.canPay(P, T.cost[l]) && (res.food > 120 || !T.cost[l].food)) { issue({ k: 'research', t: k }); break; } }
@@ -1942,6 +1987,12 @@ function think(S, pid, issue) {
   }
   // --- war
   const powNear = (x, y, r, who) => S.u.reduce((a, u) => a + ((who ? u.o === who : u.o !== pid) && R.d2(u.x, u.y, x, y) < r * r ? R.power(S, u) : 0), 0);
+  // a village about to revolt gets the nearest man who can be spared, however small the army and whatever else is going on
+  for (const v of S.vil) {
+    if (v.owner !== pid || v.cap || v.pend || R.garCount(S, v) || R.revoltIn(S, v) > R.revoltOf(S).calm / 2 + R.revoltOf(S).warn || powNear(v.x, v.y, 480, foe) > 2) continue;
+    const u = army.filter(u => u.t !== 'ram' && u.t !== 'ogre').sort((a, b) => R.d2(a.x, a.y, v.x, v.y) - R.d2(b.x, b.y, v.x, v.y) || a.id - b.id)[0];
+    if (u) { issue({ k: 'garrison', v: v.id, ids: [u.id] }); army.splice(army.indexOf(u), 1); }
+  }
   // defence first
   let threat = null, tp = 0;
   for (const v of S.vil) if (v.owner === pid) { const p = powNear(v.x, v.y, 480, foe); if (p > tp) { tp = p; threat = v; } }
@@ -2933,8 +2984,9 @@ function computeFog() {
     for (const u of S.u) if (u.o === ME) { let r = RP.sightOf(S, u); if (u.t !== 'scout') r += groupBonus(u); reveal(u.x, u.y, r); }
   }
   // remember enemy and free buildings we have seen
-  for (const b of S.b) if (b.o !== ME && visAt(b.x, b.y)) memB.set(b.id, { id: b.id, t: b.t, x: b.x, y: b.y, o: b.o, lv: b.lv, v: b.v, bt: b.bt, hp: b.hp, mx: b.mx });
-  for (const [id, m] of memB) if (visAt(m.x, m.y) && !S.b.some(b => b.id === id && b.hp > 0)) { if (m.t === 'hall') { const b = S.b.find(b => b.id === id); if (b) continue; } memB.delete(id); }
+  for (const b of S.b) if (b.o === ME ? !(memB.get(b.id) || {}).mine : visAt(b.x, b.y) || (memB.get(b.id) || {}).mine) memB.set(b.id, { mine: b.o === ME,  id: b.id, t: b.t, x: b.x, y: b.y, o: b.o, lv: b.lv, v: b.v, bt: b.bt, hp: b.hp, mx: b.mx });
+  // your own buildings are remembered too, so a village that throws you out doesn't vanish from the map with your men gone
+  for (const [id, m] of memB) if ((m.mine || visAt(m.x, m.y)) && !S.b.some(b => b.id === id && b.hp > 0)) { if (m.t === 'hall') { const b = S.b.find(b => b.id === id); if (b) continue; } memB.delete(id); }
   // paint
   const d = fimg.data;
   for (let k = 0; k < vis.length; k++) { const a = vis[k] ? 0 : exp[k] ? 120 : 236; d[k * 4] = 14; d[k * 4 + 1] = 10; d[k * 4 + 2] = 6; d[k * 4 + 3] = a; }
@@ -3281,7 +3333,10 @@ function plateFor(b, ghost) {
     if (v.pend) { ctx.fillStyle = '#ffe08a'; ctx.font = '12px "Alegreya Sans", sans-serif'; ctx.fillText('fallen', b.x, top + 8); }
     else if (v.immune > S.tick) { ctx.fillStyle = '#ffe08a'; ctx.font = '12px "Alegreya Sans", sans-serif'; ctx.fillText('sacked, rebuilding', b.x, top + 8); }
     else if (v.occ && v.occ.p > 0 && !ghost) { ctx.fillStyle = v.occ.by === ME ? '#a5d27a' : '#f0705a'; ctx.font = '600 12px "Alegreya Sans", sans-serif'; const ot = v.occ.by === ME ? `occupying ${Math.round(v.occ.p * 100)}%` : `being taken! ${Math.round(v.occ.p * 100)}%`, ow = ctx.measureText(ot).width + 12, oc = ctx.fillStyle; ctx.fillStyle = 'rgba(26,17,9,0.8)'; ctx.fillRect(b.x - Math.max(ow, 76) / 2, top + 8, Math.max(ow, 76), 22); ctx.fillStyle = oc; ctx.fillText(ot, b.x, top + 20); bar(b.x, top + 24, 70, v.occ.p, v.occ.by === ME ? '#a5d27a' : '#f0705a'); }
-    else if (!ghost && b.o === ME && !v.cap && !RP.garCount(S, v) && cam.z > 0.5) { ctx.font = '12px "Alegreya Sans", sans-serif'; const uw = ctx.measureText('unrest: no garrison').width + 12; ctx.fillStyle = 'rgba(26,17,9,0.75)'; ctx.fillRect(b.x - uw / 2, top + 9, uw, 15); ctx.fillStyle = '#f0b25a'; ctx.fillText('unrest: no garrison', b.x, top + 20); }
+    else if (!ghost && b.o === ME && !v.cap && !RP.garCount(S, v) && (cam.z > 0.5 || RP.isAngry(S, v))) {
+      const mad = RP.isAngry(S, v), left = RP.revoltIn(S, v), ut = mad ? `REVOLT in ${clockLeft(left * TPS)}: send a soldier!` : `no garrison: revolt in ${clockLeft(left * TPS)}`;
+      ctx.font = `${mad ? '600 13px' : '12px'} "Alegreya Sans", sans-serif`; const uw = ctx.measureText(ut).width + 12;
+      ctx.fillStyle = mad ? 'rgba(122,24,12,0.92)' : 'rgba(26,17,9,0.75)'; ctx.fillRect(b.x - uw / 2, top + 9, uw, 16); ctx.fillStyle = mad ? '#fff0d8' : '#f0b25a'; ctx.fillText(ut, b.x, top + 21); }
     if (!ghost && b.hp < b.mx - 1 && !v.pend) bar(b.x, top + 2, 60, b.hp / b.mx, b.o === ME ? '#8fd16a' : '#f0705a');
     ctx.textAlign = 'start';
   } else if (!ghost) bar(b.x, top, d.w * 0.8, b.hp / b.mx, b.o === ME ? '#8fd16a' : '#f0705a');
@@ -3572,6 +3627,16 @@ function renderNeeds(P, inc, hous, sol) {
   const h = out.length ? out.slice(0, 5).map(([k, t, tip]) => `<span class="need ${k}" title="${esc(tip)}">${esc(t)}</span>`).join('') : '<span class="need ok">All going well</span>';
   setHTML('needs', h);
 }
+// the market: pick what to sell, then what to get for it, with today's prices
+let sellK = 'food';
+function tradeHTML(b, P) {
+  const lv = RP.marketLv(S, ME), M = RP.MARKET[lv], cap = k => k[0].toUpperCase() + k.slice(1);
+  const tag = k => { const x = RP.priceOf(P, k), pc = Math.round((x - 1) * 100); return `<small class="${pc < 0 ? 'cheap' : pc > 0 ? 'dear' : ''}">${pc < 0 ? `▼ ${-pc}% cheaper` : pc > 0 ? `▲ ${pc}% dearer` : 'usual price'}</small>`; };
+  let h = `<h4>Sell</h4><div class="btns trade">${RES.map(k => `<button class="pbtn${k === sellK ? ' on' : ''}" data-act="sell" data-a="${k}" type="button" aria-pressed="${k === sellK}">${icon(k)}${cap(k)}${tag(k)}</button>`).join('')}</div>`;
+  h += `<h4>for</h4><div class="btns trade">${RES.filter(k => k !== sellK).map(k => { const q = RP.quote(S, ME, sellK, k); return `<button class="pbtn" data-act="trade" data-a="${sellK}" data-z="${k}" type="button" ${P.res[sellK] < q.give || q.get < 1 ? 'disabled' : ''}>${icon(sellK)}${q.give} → ${icon(k)}${q.get}${tag(k)}</button>`; }).join('')}</div>`;
+  const cut = x => x.keep < 1 ? `takes a ${Math.round((1 - x.keep) * 100)}% cut` : 'takes no cut', N = RP.MARKET[lv + 1];
+  return h + `<p>Each sale makes what you sell cheaper and what you buy dearer. Prices settle again in a couple of minutes. Your rival has their own prices.</p><p>A level ${lv} market ${cut(M)}.${N ? ` Level ${lv + 1} ${cut(N)}, and prices move less.` : ' That is the best there is.'}</p>`;
+}
 let thumbs = {};
 function makeThumbs() {
   const c = document.createElement('canvas'); c.width = 160; c.height = 112; const tc = c.getContext('2d');
@@ -3642,11 +3707,11 @@ function renderInfo() {
     const v = S.vil[b.v], mine = b.o === ME;
     let h = `<h3>${esc(v.name)}</h3><div class="kv"><span>${v.cap ? 'Capital' : VTYPES[v.type].name}</span><span>${ownerName(v.owner)}</span><span>Hall ${Math.round(b.hp)}/${b.mx}</span></div>`;
     if (!v.cap) h += `<p>When ${mine ? 'held' : 'you hold it'}: ${costHTML(quicker(Object.fromEntries(Object.entries(VTYPES[v.type].inc).map(([k, x]) => [k, x * (RP.traitOf(S, ME).tribute || 1)]))))} a minute, room for ${VTYPES[v.type].hous} people, and land around it to build on.</p>`;
-    if (v.owner === 'n' && expAt(v.x, v.y)) { const g2 = S.u.filter(u => u.gv === v.id && visAt(u.x, u.y)).length; h += `<p>${visAt(v.x, v.y) ? `${g2} guards in sight.` : 'Last seen long ago. Send a scout for fresh news.'} Stores to pillage: ${costHTML(Object.fromEntries(Object.entries(v.stock).filter(([, x]) => x >= 1).map(([k, x]) => [k, Math.floor(x)])))}</p>`; }
+    if (v.owner === 'n' && expAt(v.x, v.y)) { const g2 = S.u.filter(u => u.gv === v.id && visAt(u.x, u.y)).length; h += `<p>${visAt(v.x, v.y) ? `${g2} guards in sight.` : 'Last seen long ago. Send a scout for fresh news.'} Stores to pillage: ${costHTML(Object.fromEntries(Object.entries(v.stock).filter(([, x]) => x >= 1).map(([k, x]) => [k, Math.floor(x)]))) || 'nothing yet'}</p>`; }
     if (v.immune > S.tick) h += `<p>Recently sacked: it cannot be attacked for another ${RP.fmtT(v.immune - S.tick)}.</p>`;
     if (mine && b.hp < b.mx - 1 && !v.pend) h += repairBtn(b, P);
     if (mine && !v.cap && !v.pend) { const n = RP.garCount(S, v), f = RP.tributeOf(S, v);
-      h += `<h4>Garrison ${n}/${RP.GAR_MAX}</h4><p>${n ? `Tribute is paid in full. Soldiers here fight 30% harder near the hall.` : `<b>Unrest:</b> with no garrison the village pays only half its tribute (${costHTML(Object.fromEntries(Object.entries(VTYPES[v.type].inc).map(([k, x]) => [k, Math.round(x * f * RP.paceOf(S))])))} a minute).`} Select soldiers and click this hall to station them here. If your rival's troops stand in the village with no defenders left, they take it in 25 seconds without burning it.</p><p>Levies: the village raises spearmen who stay to guard it.</p>${trainButtons(b, P, ['spear'])}`; }
+      h += `<h4>Garrison ${n}/${RP.GAR_MAX}</h4><p>${n ? `Tribute is paid in full. Soldiers here fight 30% harder near the hall.` : `<b>${RP.isAngry(S, v) ? 'About to revolt' : 'Unrest'}:</b> with no garrison the village pays only half its tribute (${costHTML(Object.fromEntries(Object.entries(VTYPES[v.type].inc).map(([k, x]) => [k, Math.round(x * f * RP.paceOf(S))])))} a minute), and in <b class="num">${clockLeft(RP.revoltIn(S, v) * TPS)}</b> its people will throw you out and keep what you built here. One soldier is enough to stop it.`} Select soldiers and click this hall to station them here. If your rival's troops stand in the village with no defenders left, they take it in 25 seconds without burning it.</p>${RP.isAngry(S, v) ? '<p>Nobody here will join you as a levy now. Send a soldier from elsewhere.</p>' : `<p>Levies: the village raises spearmen who stay to guard it.</p>${trainButtons(b, P, ['spear'])}`}`; }
     if (mine && v.cap) { const L = S.u.find(u => u.o === ME && u.t === 'lord'), ng = S.u.filter(u => u.o === ME && u.t === 'guard').length;
       h += `<h4>Your lord</h4><p>${L ? `Health ${Math.round(L.hp)}/${Math.round(RP.uMax(S, L))}. ${RP.sheltered(S, L) ? `Safe in the hall while it stands above half. If an attack drives him out, ${Math.max(0, Math.min(L.gd === undefined ? RP.GUARD_MAX : L.gd, RP.GUARD_MAX - ng))} household guards come out with him.` : RP.inTerr(S, ME, L.x, L.y) ? 'Out in your land, where he can be attacked.' : 'Riding abroad under his banner: your rival can see him through the fog!'}` : ''} He is three times a swordsman. Click him to send him out; Retreat brings him home to shelter. If he falls, you lose. King's guard ${ng}/${RP.GUARD_MAX}: twice a swordsman, they ride wherever he goes, and each takes the place of a household guard.</p>${trainButtons(b, P)}`; }
     if (v.wall) h += `<p>${RP.WALL[v.wall.lv].name} round the hall: ${v.wall.hp <= 0 ? 'broken' : v.wall.bt < 1 ? `going up, ${Math.round(v.wall.bt * 100)}%` : `${Math.round(v.wall.hp)}/${v.wall.mx}`}. While it stands, attackers must break it before they can hurt the hall or the soldiers inside it. The garrison still sallies out to fight enemies nearby. Rams hit walls twice as hard.</p>`;
@@ -3661,7 +3726,7 @@ function renderInfo() {
   }
   const mine = b.o === ME;
   let h = `<h3>${d.name}${RP.UPGRADABLE[b.t] ? ` · level ${b.lv} of 3` : ''}</h3><div class="kv"><span>${ownerName(b.o)}</span><span>Health ${Math.round(b.hp)}/${b.mx}</span>${b.bt < 1 ? `<span>Building ${Math.round(b.bt * 100)}%</span>` : ''}</div>`;
-  if (!mine) { setHTML('info', h + `<p>Select soldiers and click it to burn it. Burning a rival's building carries off part of what it cost.</p>`); return; }
+  if (!mine) { setHTML('info', h + (b.o === 'n' ? '<p>It belongs to the village, and goes to whoever takes the village.</p>' : '') + (b.o === 'n' ? '' : `<p>Select soldiers and click it to burn it. Burning a rival's building carries off part of what it cost.</p>`)); return; }
   if (d.prod) { const staff = RP.staffOf(S, ME); h += `<p>Makes ${Object.entries(d.prod).map(([k, x]) => `${Math.round(x * RP.paceOf(S) * RP.lvMul(b) * staff * (b.t === 'lumber' ? (b.tf ?? 1) : 1) * (b.t === 'farm' ? RP.farmMul(S, b) : 1))} ${k}`).join(', ')} a minute${staff < 1 ? ` (short of workers: ${Math.round(staff * 100)}% staffed)` : ''}${b.t === 'lumber' && b.tf !== undefined && b.tf < 0.8 ? '. The trees are getting far away: build a new camp nearer the forest' : ''}.</p>`; }
   if (d.hous) h += `<p>Room for ${Math.floor(d.hous * LVL[b.lv])} people.</p>`;
   if (b.t === 'farm' && RP.millOf(S, b) > 1) h += `<p>A mill nearby adds ${Math.round((RP.millOf(S, b) - 1) * 100)}%.</p>`;
@@ -3677,7 +3742,7 @@ function renderInfo() {
     if (b.up) h += `<p>Upgrading to level ${b.lv + 1}… ${Math.round(b.up * 100)}% (${secs((1 - b.up) * RP.upgTime(b))}s left). It does no work until it is done.</p><div class="prog"><i style="width:${Math.round(b.up * 100)}%"></i></div>`;
     else if (b.lv < 3) { const c = RP.upgCost(b), lock = b.lv === 2 && P.rank < 1 ? 'needs Town rank' : b.t === 'farm' && RP.millOf(S, b) === 1 ? 'needs a mill nearby' : ''; const gain = d.prod ? `output ×${RP.lvMul({ t: b.t, lv: b.lv + 1 })} instead of ×${RP.lvMul(b)}` : d.hous ? `room for ${Math.floor(d.hous * LVL[b.lv + 1])}` : b.t === 'tower' ? 'hits harder and sees further' : b.t === 'lodge' ? 'scouts 15% faster and see further' : b.t === 'mill' ? 'nearby farms get another 10%' : b.t === 'granary' ? 'upkeep another 10% lower, and another third of your stores saved' : 'trains 25% faster'; h += `<div class="btns"><button class="pbtn" data-act="upg" data-id="${b.id}" type="button" ${lock || !RP.canPay(P, c) ? 'disabled' : ''}>Upgrade to level ${b.lv + 1}<small>${lock ? lock : `${costHTML(c, P)} · ${secs(RP.upgTime(b))}s, idle meanwhile`}</small></button></div><p>Level ${b.lv + 1}: ${gain}. Upkeep stays the same, so it pays back over a few minutes.</p>`; }
   }
-  if (b.t === 'market' && b.bt >= 1) h += `<h4>Trade</h4><div class="btns">${[['food', 'gold'], ['wood', 'gold'], ['stone', 'gold'], ['gold', 'food'], ['gold', 'wood'], ['gold', 'iron'], ['food', 'wood'], ['wood', 'stone']].map(([a, z]) => { const val = { food: 1, wood: 1, stone: 1, iron: 2, gold: 3 }, give = val[a] === 1 ? 60 : val[a] === 2 ? 30 : 20, get = Math.floor(give * val[a] / val[z] * 0.75); return `<button class="pbtn" data-act="trade" data-a="${a}" data-z="${z}" type="button" ${P.res[a] < give ? 'disabled' : ''}>${icon(a)}${give} → ${icon(z)}${get}</button>`; }).join('')}</div>`;
+  if (b.t === 'market' && b.bt >= 1) h += tradeHTML(b, P);
   if (b.t === 'blacksmith' && b.bt >= 1) h += upgradeList(b, P);
   if (b.bt >= 1 && b.hp < b.mx - 1) h += repairBtn(b, P);
   h += `<div class="btns"><button class="pbtn" data-act="mv" data-id="${b.id}" type="button" ${b.up || !RP.canPay(P, RP.moveCost(b)) ? 'disabled' : ''}>Move<small>${costHTML(RP.moveCost(b), P)}, rebuilt at half speed</small></button><button class="pbtn" data-act="del" data-id="${b.id}" type="button">Pull down<small>get back ${b.bt >= 1 ? '30%' : '80%'}</small></button></div>`;
@@ -3750,6 +3815,7 @@ document.addEventListener('click', e => {
   else if (a === 'research') issue({ k: 'research', id, t: b.dataset.k });
   else if (a === 'smith') { const o = RP.smithsOf(S, ME).filter(o => o.bt >= 1), f = o.find(o => !o.rk) || o[0]; if (f) { selB = f.id; sel = []; jumpInfo = true; } }
   else if (a === 'trade') issue({ k: 'trade', from: b.dataset.a, to: b.dataset.z });
+  else if (a === 'sell') sellK = b.dataset.a;
   else if (a === 'mode') { cmdMode = b.dataset.m; }
   else if (a === 'stop') issue({ k: 'stop', ids: sel });
   else if (a === 'retrain') issue({ k: 'retrain', ids: sel, to: b.dataset.to });
@@ -3775,10 +3841,11 @@ function checkAlarm() {
   const el = $('alarm');
   if (alarmAt && S.tick < alarmT && !S.over) { const v = alarmAt.v !== undefined && alarmAt.t ? S.vil[alarmAt.v] : alarmAt; el.hidden = false; el.className = 'alarm pulse'; el.textContent = alarmAt.t === 'lord' ? 'Your lord is under attack!' : alarmAt.t === 'guard' ? "Your King's guard are fighting!" : `${v && v.name ? v.name : 'Your land'} is under attack!`; el.onclick = () => centerOn(alarmAt.x, alarmAt.y); }
   else if (S.paused) { el.hidden = false; el.className = 'alarm warn'; el.textContent = `Paused by ${S.paused === ME ? 'you' : S.P[S.paused].name}`; el.onclick = null; }
+  else if (!S.over && S.vil.some(v => v.owner === ME && RP.isAngry(S, v))) { const v = S.vil.filter(v => v.owner === ME && RP.isAngry(S, v)).sort((a, b) => b.un - a.un)[0]; el.hidden = false; el.className = 'alarm pulse'; el.textContent = `${v.name}: revolt in ${clockLeft(RP.revoltIn(S, v) * TPS)}!`; el.onclick = () => centerOn(v.x, v.y); }
   else el.hidden = true;
   // pending capture choices
   const pv = S.vil.find(v => v.pend && v.pend.by === ME), box = $('choice');
-  if (pv) { box.hidden = false; setHTML('choice', `<h3>${esc(pv.name)} has fallen</h3><p>Capture it to rule it: it pays you ${costHTML(quicker(VTYPES[pv.type].inc))} a minute and gives you land. Or pillage it now for its stores${pv.owner !== 'n' ? ` and part of ${esc(S.P[pv.owner].name)}'s treasury` : ''}, and leave it free.</p><div class="row"><button class="btn primary" data-act="choose" data-v="${pv.id}" data-c="capture" type="button">Capture</button><button class="btn" data-act="choose" data-v="${pv.id}" data-c="pillage" type="button">Pillage</button></div><p class="dim">Captures by itself in ${Math.max(0, Math.ceil((pv.pend.until - S.tick) / TPS))}s.</p>`); }
+  if (pv) { box.hidden = false; setHTML('choice', `<h3>${esc(pv.name)} has fallen</h3><p>Capture it to rule it: it pays you ${costHTML(quicker(VTYPES[pv.type].inc))} a minute and gives you land, but it needs at least one soldier as a garrison or it will revolt. Or pillage it now for its stores${pv.owner !== 'n' ? ` and part of ${esc(S.P[pv.owner].name)}'s treasury` : ''}, and leave it free.</p><div class="row"><button class="btn primary" data-act="choose" data-v="${pv.id}" data-c="capture" type="button">Capture</button><button class="btn" data-act="choose" data-v="${pv.id}" data-c="pillage" type="button">Pillage</button></div><p class="dim">Captures by itself in ${Math.max(0, Math.ceil((pv.pend.until - S.tick) / TPS))}s.</p>`); }
   else box.hidden = true;
 }
 
@@ -4026,6 +4093,7 @@ function warMoments() { // [{ t, s, k, x, y }], in order
   for (const [t, k, who, a, b, c] of RP.recOf(S).e) {
     if (k === 'take') out.push({ t, k, who, s: `${nm(who)} took ${S.vil[a].name}${from(b)}.`, ...at(a) });
     else if (k === 'burn') out.push({ t, k, who, s: `${nm(who)} pillaged ${S.vil[a].name}${b === 'n' ? '' : `, held by ${b === ME ? 'you' : S.P[b].name}`}.`, ...at(a) });
+    else if (k === 'revolt') out.push({ t, k, who, s: `${S.vil[a].name} rose up and threw ${who === ME ? 'you' : S.P[who].name} out.`, ...at(a) });
     else if (k === 'rank') out.push({ t, k, who, s: `${his(who)} capital became a ${RANKS[a].name.toLowerCase()}.` });
     else if (k === 'prize') out.push({ t, k, who, s: `${nm(who)} seized the ${{ camp: "bandits' treasure", caravan: 'merchant caravan', grain: 'stranded grain wagons' }[a]}.`, x: b, y: c });
     else if (k === 'winter') out.push({ t, k, who: '', s: 'A harsh winter was on its way.' });
@@ -4076,7 +4144,7 @@ function startStory() {
   const men = t => R.a[clamp(Math.round(t / EV) - R.s0, 0, R.a.length - 1)];
 
   // ---- the map at one moment ----
-  const ownersAt = t => { const o = R.own.slice(), rk = R.rank.slice(); for (const [et, what, who, a] of R.e) { if (et > t) continue; if (what === 'take') o[a] = who; else if (what === 'burn') o[a] = 'n'; else if (what === 'rank') rk[who === 'p1' ? 0 : 1] = a; } return [o, rk]; };
+  const ownersAt = t => { const o = R.own.slice(), rk = R.rank.slice(); for (const [et, what, who, a] of R.e) { if (et > t) continue; if (what === 'take') o[a] = who; else if (what === 'burn' || what === 'revolt') o[a] = 'n'; else if (what === 'rank') rk[who === 'p1' ? 0 : 1] = a; } return [o, rk]; };
   const groupsAt = (t, i) => { // glide each group to where the nearest one stood ten seconds later
     const f = clamp(t / EV - R.s0, 0, R.a.length - 1), j = Math.floor(f), q = f - j, read = a => { const g = a ? a[2 + i] : [], out = []; for (let n = 0; n < g.length; n += 3) out.push([g[n], g[n + 1], g[n + 2]]); return out; };
     const nx = read(R.a[j + 1]);
@@ -4363,7 +4431,7 @@ async function ensureRoomApi() {
 (async () => { try { await ensureRoomApi(); } catch (e) { roomOk = false; } })();
 const RELAY = () => !!(roomApi && roomApi.relay);
 // Both pages must run exactly the same rules. Raise this number whenever anything inside RP changes.
-const RULES = 10, sameRules = P => !P || P.v === RULES;
+const RULES = 11, sameRules = P => !P || P.v === RULES;
 const Net = {
   room: null, role: null, code: null, gid: null, me: null, st: 'idle', F: 0, Fp: 0, seq: 0, out: [], pend: [], peer: null, peerLabel: null, peerSeenAt: 0,
   lobby: null, via: '', uid: Math.random().toString(36).slice(2, 10), err: '', openedAt: 0, lobbyPubAt: 0,
