@@ -1790,15 +1790,18 @@ const STYLES = {
   builder: { mix: { spear: 2, archer: 3, sword: 2, horse: 1, pike: 2, xbow: 3, knight: 2, ram: 1 }, attackAt: 1.45, rival: 1.6, armyPer: 0.8, capture: 1, tech: ['armr', 'mason', 'weap', 'fletch', 'xbows', 'pikes', 'siege', 'knight', 'banners', 'scouting'], earliest: 10 },
   expander: { mix: { spear: 3, archer: 2, sword: 2, horse: 3, pike: 2, xbow: 2, knight: 2, ram: 1 }, attackAt: 1.15, rival: 1.45, armyPer: 1, capture: 1, tech: ['weap', 'pikes', 'armr', 'xbows', 'fletch', 'knight', 'siege', 'mason', 'banners', 'scouting'], earliest: 5 }
 };
-// How hard a computer lord plays. Normal is the plain lord. The others change how often he gives orders (every: seconds), what
+// How hard a computer lord plays. Hard is the plain lord, with no help and no handicap: he is
+// still more than most people can match, since he never stops giving orders. The aim is for a person to win about two wars in three
+// on Normal and one in three on Hard. The levels change how often he gives orders (every: seconds, or quick in a quick war), what
 // his land yields next to yours (gain), how big an army he keeps, how soon he first marches, and how sure of winning he wants to be.
+// A quick war runs 2.5 times as fast but a person can't click any faster, so there he gives fewer orders to keep it fair.
 // This all happens here rather than in RP, so it can't touch an online game.
 const LEVELS = {
-  easy: { name: 'Easy', every: 8, gain: 0.75, army: 0.65, early: 1.8, sure: 1.25 },
-  normal: { name: 'Normal', every: 2, gain: 1, army: 1, early: 1, sure: 1 },
-  hard: { name: 'Hard', every: 2, gain: 1.15, army: 1.15, early: 0.9, sure: 1 }
+  easy: { name: 'Easy', every: 8, quick: 24, gain: 0.75, army: 0.65, early: 1.8, sure: 1.25 },
+  normal: { name: 'Normal', every: 2, quick: 12, gain: 0.9, army: 0.85, early: 1.2, sure: 1.1 },
+  hard: { name: 'Hard', every: 2, quick: 6, gain: 1, army: 1, early: 1, sure: 1 }
 };
-const levelOf = P => LEVELS[P.lv] || LEVELS.normal;
+const levelOf = P => LEVELS[P.lv] || LEVELS.hard; // no level set: computer against computer, in the balance simulations
 // one tick of a computer lord's reign: call it every tick, just before RP.step
 function play(S, pid, issue) {
   const P = S.P[pid], L = levelOf(P); if (S.paused || S.over || P.out) return;
@@ -1806,7 +1809,7 @@ function play(S, pid, issue) {
     const inc = R.incomeOf(S, pid); inc.food += R.upkeepOf(S, pid); // the yield before the army eats
     for (const k in inc) P.res[k] = Math.max(0, P.res[k] + inc[k] * R.paceOf(S) * (L.gain - 1) / 60);
   }
-  const every = L.every * TPS / (S.pace ? 2 : 1); // keeps up with a quick war by giving orders twice as often
+  const every = (S.pace ? L.quick : L.every) * TPS;
   if (S.tick % every === 13 % every) think(S, pid, issue);
 }
 const cnt = (S, pid, t, done) => S.b.filter(b => b.o === pid && b.t === t && (!done || b.bt >= 1)).length;
@@ -3849,8 +3852,8 @@ const LORDS = {
 };
 const LEVEL_ABOUT = {
   easy: 'They gather a quarter less than you, keep smaller armies, react slowly and march late.',
-  normal: 'They play by exactly the same rules as you, with no help.',
-  hard: 'They gather 15% more than you, keep bigger armies and march sooner.'
+  normal: 'They gather a tenth less than you and keep slightly smaller armies. A fair fight that you should win more often than not.',
+  hard: 'They play by exactly the same rules as you, with no handicap. Tough, but it can be beaten.'
 };
 // the choice of lord before a war: four buttons, each saying what it gives and what it costs
 const lordCards = on => { const last = LS.get('rp-online-lord'); return `<div class="choices lords" role="group" aria-label="Your lord">${Object.entries(RP.LORDS).map(([k, L]) => `<button class="choice" data-lord="${k}" type="button" aria-pressed="${k === on}"><b>${L.name.replace('the', 'The')}</b><span class="pro">${L.good}</span><span class="con">${L.bad}</span>${k === last ? '<small>Your last choice</small>' : ''}</button>`).join('')}</div>`; };
