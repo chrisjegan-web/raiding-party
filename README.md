@@ -36,7 +36,9 @@ Both players must use the same kind of copy: a Claude copy can't join a GitHub c
 
 ### Choosing a lord
 
-Before each war, rematch and practice game, each player picks one of four lords. The choice lasts for that war, and a rival's choice stays hidden until the war begins. The strengths and weaknesses are the numbers in `LORDS`, near the top of `RP` in `online.html`; the words shown to players sit beside them, so change both together. Whoever sets up the war can also turn lords off, and then both sides are exactly equal.
+Before each war, rematch and practice game, each player picks one of five lords. The choice lasts for that war, and a rival's choice stays hidden until the war begins. The strengths and weaknesses are the numbers in `LORDS`, near the top of `RP` in `online.html`; the words shown to players sit beside them, so change both together. Whoever sets up the war can also turn lords off, and then both sides are exactly equal.
+
+The Outlaw is the one lord who changes how fighting works. Their foot soldiers hide in thick forest: the other side can't see, shoot or chase them until they are spotted or spring out, and then they hit harder for 8 seconds. The rules are under "hiding in the forest" in `RP`; the distances and times are `COVER_R`, `COVER_N`, `SPOT`, `SPOT_FAR`, `SPRUNG` and `SEEN`. The computer lords can't see hidden men either.
 
 ### Maps and length
 
@@ -54,7 +56,7 @@ Each finished online war is saved in both players' browsers (local storage, no a
 
 ### Practice games
 
-Each of the four computer lords can be played on Easy, Normal or Hard. The settings are in `LEVELS`, next to `RPAI`, and stay out of `RP` so they can't affect an online game. Your wins, losses and fastest victory against each lord, for each difficulty, are kept in your own browser, apart from the rivalry record. A yield in the first 3 minutes isn't counted.
+Each of the five computer lords can be played on Easy, Normal or Hard. The settings are in `LEVELS`, next to `RPAI`, and stay out of `RP` so they can't affect an online game. Your wins, losses and fastest victory against each lord, for each difficulty, are kept in your own browser, apart from the rivalry record. A yield in the first 3 minutes isn't counted.
 
 If you change anything inside `RP` in `online.html`, raise the `RULES` number, so two different copies of the game refuse to play each other instead of drifting apart.
 
