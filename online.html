@@ -391,6 +391,7 @@ body.watching .stage { box-shadow: inset 0 0 0 3px rgba(240, 140, 116, 0.55); }
     <div class="panel frame" id="buildPanel"><h3><button class="foldall" id="bldFold" type="button" aria-expanded="true"><span>Build</span><small id="bldNote"></small><i>▾</i></button></h3><div id="bldBody"><div class="tray" id="tray"></div>
       <details class="help"><summary>How to play</summary><ul>
         <li>Click a heading in the Build panel to fold it away. Pick a building, then click inside your land (the gold ring) to place it. Mines and quarries go on ore or rock. Farms, cottages, stone houses and barracks stay in hand so you can place several; other buildings are placed once (hold <kbd>Shift</kbd> for more). To stop, click anything else on the map, press Done or <kbd>Esc</kbd>, or right-click.</li>
+        <li>You can see a building's <b>level</b> on the map. Upgraded buildings grow taller, with better walls and roofs, and carry gold stars: two for level 2, three for level 3. No stars means level 1. Your rival's buildings show theirs too.</li>
         <li>Click a <b>blacksmith</b> to choose upgrades. Each one works on one upgrade at a time, so a second lets you make two at once. If a blacksmith burns, the upgrade it was working on is lost.</li>
         <li>Click a soldier to select it, or drag a box around several. <kbd>Q</kbd> musters your whole army (garrisons stay put), <kbd>E</kbd> your scouts.</li>
         <li>New troops can gather wherever you like: click a barracks, stables, siege workshop, ogre den or scout lodge, then click the map to plant its <b>flag</b>. Each building has its own. New men walk there without stopping to fight, then guard the spot. A flag near the front gets them there sooner, but they arrive in ones and twos. To move a flag, click its building and right-click the new spot, or press Move flag. Your rival can't see your flags.</li>
@@ -2093,6 +2094,32 @@ function house(x, y, w, h, o) {
   roof(x, y, w, rh + 1, o.roof);
   if (o.chimney) { const cx = x + w * 0.74, cy = y + rh * 0.08; wallFace(cx, cy - 6, 5, 11, 'stone'); g.fillStyle = '#5a5349'; g.fillRect(cx - 0.7, cy - 7.4, 6.4, 2); g.fillStyle = '#1a130d'; g.fillRect(cx + 0.8, cy - 7.4, 3.4, 0.9); live(() => { if (emit && rand() < frameDt * 1.1) puff(cx + 2.5, cy - 8, 'smoke'); }); }
 }
+// ----- what an upgrade adds: buildings gain storeys, better roofs and towers at levels 2 and 3 -----
+function pane(x, y) { g.fillStyle = '#2b1c10'; g.fillRect(x - 1.7, y, 3.4, 3.8); g.fillStyle = '#ffc767'; g.fillRect(x - 1.2, y + 0.5, 2.4, 2.8); g.fillStyle = '#2b1c10'; g.fillRect(x - 0.3, y, 0.6, 3.8); }
+// a house with an upper floor jutting out over the lower one; `up` is how much taller it is than the plain house
+function tallHouse(x, y, w, h, up, o) {
+  const H2 = h + up, y0 = y - up, wh = Math.max(7, H2 * 0.4), top = y + h - wh, uh = wh * 0.52, n = o.up || 2;
+  house(x, y0, w, H2, { ...o, win: 0 });
+  wallFace(x - 1.2, top, w + 2.4, uh, o.upper); g.fillStyle = '#432b19'; g.fillRect(x - 1.6, top + uh - 0.6, w + 3.2, 1.5);
+  for (let i = 0; i < n; i++) pane(x + w * (i + 0.5) / n, top + uh * 0.32);
+}
+function haystack(x, y, r) { ell(x, y, r, r * 0.42, '#8f6a22'); g.fillStyle = '#d2a83e'; g.beginPath(); g.moveTo(x - r, y); g.quadraticCurveTo(x - r * 0.9, y - r * 1.3, x, y - r * 1.75); g.quadraticCurveTo(x + r * 0.9, y - r * 1.3, x + r, y); g.closePath(); g.fill(); g.strokeStyle = 'rgba(255,236,160,0.75)'; g.lineWidth = 0.7; g.beginPath(); for (const k of [-0.6, -0.25, 0.1]) { g.moveTo(x + k * r * 0.4, y - r * 1.4); g.lineTo(x + k * r, y - 1); } g.stroke(); g.strokeStyle = 'rgba(90,60,16,0.5)'; g.beginPath(); for (const k of [0.4, 0.75]) { g.moveTo(x + k * r * 0.4, y - r * 1.3); g.lineTo(x + k * r, y - 1); } g.stroke(); }
+function headframe(x, y, hgt) { // winding gear over a mine shaft
+  const leg = (a, b, c, d) => { g.strokeStyle = '#4c3018'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); g.strokeStyle = '#a87c48'; g.lineWidth = 1; g.beginPath(); g.moveTo(a - 0.4, b); g.lineTo(c - 0.4, d); g.stroke(); };
+  leg(x - 9, y, x - 2, y - hgt); leg(x + 9, y, x + 2, y - hgt); leg(x - 6, y - hgt * 0.42, x + 6, y - hgt * 0.42); wheel(x, y - hgt, 5.5);
+}
+function wheel(x, y, r) { g.strokeStyle = '#2e2218'; g.lineWidth = 2.2; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.strokeStyle = '#b08a58'; g.lineWidth = 0.9; g.beginPath(); g.arc(x, y, r, 0, 7); for (let k = 0; k < 4; k++) { const a = k * 0.785 + 0.2; g.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke(); ell(x, y, 1.4, 1.4, '#2e2218'); }
+// gold stars at the foot of an upgraded building: two for level 2, three for level 3. They hold their size when you zoom out.
+function levelStars(b) {
+  const lv = b.lv || 1; if (lv < 2 || !RP.UPGRADABLE[b.t]) return;
+  const k = clamp(1 / cam.z, 0.7, 1.7), w = lv * 5 + 3;
+  g.save(); g.translate(b.x, b.y + B[b.t].h / 2 + 5); g.scale(k, k);
+  stamp('stars|' + lv, 0, 0, [-w - 1, -8, w + 1, 8], cam.z * dpr * k, () => {
+    g.fillStyle = 'rgba(26,15,6,0.88)'; g.beginPath(); g.roundRect(-w, -6.6, w * 2, 13.2, 6.6); g.fill(); g.strokeStyle = '#b98d36'; g.lineWidth = 0.9; g.stroke();
+    for (let i = 0; i < lv; i++) { const cx = (i - (lv - 1) / 2) * 10; g.fillStyle = '#ffd75e'; g.beginPath(); for (let j = 0; j < 10; j++) { const a = -Math.PI / 2 + j * Math.PI / 5, q = j % 2 ? 2.2 : 5; g.lineTo(cx + Math.cos(a) * q, 0.4 + Math.sin(a) * q); } g.closePath(); g.fill(); }
+  });
+  g.restore();
+}
 function banner(x, y, col, h = 22, w = 12) { live(() => flag(x, y, col, h, w)); }
 function flag(x, y, col, h, w) {
   const wave = i => Math.sin(animT * 4 + i + (x + offX) * 0.1) * 1.2;
@@ -2149,7 +2176,7 @@ function drawHall(x, y, w, h, style, col) {
   else { keep(x + w * 0.18, y + 4, w * 0.64, h - 4, col); roundTower(x + 9, y + h + 2, 10, 44, 'cone', col); roundTower(x + w - 9, y + h + 2, 10, 44, 'cone', col); banner(x + w / 2, y + 6, col, 30, 16); }
 }
 function pennant(x, y, col) { banner(x, y, col, 12, 7); }
-function drawFarm(x, y, w, h, b) {
+function drawFarm(x, y, w, h, b, lv = 1) {
   const green = ((b.seed % 3) === 0), P = green ? ['#4c6a2a', '#6d8f38', '#94b04e'] : ['#a47c2a', '#d2a83e', '#f0cf6e'], r = RP.makeRng(b.seed % 3 + 11);
   if (!flat) { g.fillStyle = 'rgba(18,12,4,0.22)'; g.fillRect(x + 3, y + 3, w, h); }
   g.fillStyle = '#6a4d2c'; g.fillRect(x, y, w, h);
@@ -2165,30 +2192,53 @@ function drawFarm(x, y, w, h, b) {
   const post = (px, py) => { g.fillStyle = '#54381e'; g.fillRect(px - 1, py - 5, 2.2, 6); g.fillStyle = '#a98350'; g.fillRect(px - 1, py - 5, 0.8, 6); };
   for (let i = 0; i <= 7; i++) { const px = L + i * (R - L) / 7; post(px, T + 1); post(px, Bt + 0.5); }
   g.strokeStyle = '#5a4026'; g.lineWidth = 1.4; g.beginPath(); const sx = x + 12, sy = y + h * 0.5; g.moveTo(sx, sy - 7); g.lineTo(sx, sy + 7); g.moveTo(sx - 5, sy - 4); g.lineTo(sx + 5, sy - 4); g.stroke(); g.fillStyle = '#8a5a3a'; g.fillRect(sx - 2.2, sy - 5, 4.4, 5.5); ell(sx, sy - 8, 2.1, 2.1, '#d8b476'); ell(sx, sy - 9.6, 3.6, 1.1, '#7a5a20'); ell(sx, sy - 10.6, 1.8, 1.3, '#8f6c2a');
-  house(x + w - 22, y - 10, 22, 21, { wall: 'wood', roof: 'thatch', win: 0 });
+  if (lv === 1) house(x + w - 22, y - 10, 22, 21, { wall: 'wood', roof: 'thatch', win: 0 });
+  else if (lv === 2) { house(x + w - 28, y - 14, 28, 26, { wall: 'wood', roof: 'tile', win: 0 }); haystack(x + w - 9, y + h - 5, 6.5); }
+  else { silo(x + w - 34, y + 11, 6, 24); tallHouse(x + w - 29, y - 14, 29, 27, 7, { wall: 'stone', upper: 'wood', roof: 'tile', up: 2 }); haystack(x + w - 21, y + h - 4, 6.5); haystack(x + w - 8, y + h - 3, 7.5); }
+}
+function silo(cx, by, r, hgt) { // a round timber grain store with a pointed cap
+  const gr = g.createLinearGradient(cx - r, 0, cx + r, 0); gr.addColorStop(0, '#c29a62'); gr.addColorStop(0.5, '#9a7142'); gr.addColorStop(1, '#5e4022'); g.fillStyle = gr; g.beginPath(); g.moveTo(cx - r, by - hgt); g.lineTo(cx - r, by); g.ellipse(cx, by, r, r * 0.4, 0, Math.PI, 0, true); g.lineTo(cx + r, by - hgt); g.closePath(); g.fill();
+  g.strokeStyle = '#3b2814'; g.lineWidth = 1; for (const f of [0.2, 0.55, 0.88]) { g.beginPath(); g.ellipse(cx, by - hgt * f, r, r * 0.4, 0, 0, Math.PI); g.stroke(); }
+  g.fillStyle = '#a54a2f'; g.beginPath(); g.moveTo(cx - r - 2, by - hgt); g.lineTo(cx, by - hgt - r * 1.7); g.lineTo(cx + r + 2, by - hgt); g.ellipse(cx, by - hgt, r + 2, r * 0.5, 0, 0, Math.PI); g.closePath(); g.fill(); g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.moveTo(cx, by - hgt - r * 1.7); g.lineTo(cx + r + 2, by - hgt); g.ellipse(cx, by - hgt, r + 2, r * 0.5, 0, 0, Math.PI / 2); g.closePath(); g.fill();
 }
 function log3(x, y, l) { g.fillStyle = '#7a5230'; g.fillRect(x, y - 2.5, l, 5); ell(x + l, y, 2.5, 2.5, '#d0a46c'); g.strokeStyle = '#8a6036'; g.lineWidth = 0.6; g.beginPath(); g.arc(x + l, y, 1.3, 0, 7); g.stroke(); }
-function drawLumber(x, y, w, h) {
+function drawLumber(x, y, w, h, lv = 1) {
   softShadow(x, y, w * 0.6, h * 0.7);
-  house(x, y, 26, 26, { wall: 'wood', roof: 'wood', win: 0 });
+  if (lv === 1) house(x, y, 26, 26, { wall: 'wood', roof: 'wood', win: 0 });
+  else if (lv === 2) { house(x - 2, y - 7, 29, 33, { wall: 'wood', roof: 'tile', win: 1, doorAt: 0.3 }); log3(x + 27, y + h - 19, 13); log3(x + 29, y + h - 24, 11); }
+  else {
+    tallHouse(x - 3, y - 6, 31, 32, 9, { wall: 'stone', upper: 'wood', roof: 'slate', chimney: true, up: 3, doorAt: 0.3 });
+    for (let i = 0; i < 4; i++) log3(x + 29 + (i % 2), y + h - 19 - i * 5, 14);
+    for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#e2bd84' : '#c79a5c'; g.fillRect(x + 24 + i, y + h + 5 - i * 2.2, 20, 2.2); g.fillStyle = 'rgba(70,40,14,0.45)'; g.fillRect(x + 24 + i, y + h + 6.7 - i * 2.2, 20, 0.5); }
+    wheel(x + 20, y + h - 14, 5);
+  }
   log3(x + 27, y + h - 4, 15); log3(x + 27, y + h - 9, 15); log3(x + 29, y + h - 14, 12);
   ell(x + 6, y + h - 4, 3.5, 2, '#6b4a2a'); ell(x + 6, y + h - 4.6, 3, 1.5, '#c89a62');
   g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + 6, y + h - 5); g.lineTo(x + 10, y + h - 11); g.stroke(); g.fillStyle = '#c8ccd0'; g.fillRect(x + 9, y + h - 13, 3, 3);
   ell(x + 18, y + h - 1, 2.6, 1.4, '#6b4a2a');
 }
-function drawQuarry(x, y, w, h) {
+function drawQuarry(x, y, w, h, lv = 1) {
   const cx = x + w * 0.62, cy = y + h * 0.58;
   ell(cx, cy, w * 0.4, h * 0.42, '#4f4b44'); ell(cx - 1, cy - 2, w * 0.33, h * 0.33, '#6d685f'); ell(cx - 2, cy - 3, w * 0.24, h * 0.22, '#89847a'); ell(cx - 2, cy - 2, w * 0.14, h * 0.12, '#5e5a52');
-  for (let i = 0; i < 5; i++) { const bx = x + 2 + (i % 3) * 6, by = y + h - 6 - Math.floor(i / 3) * 4; g.fillStyle = '#cfc9ba'; g.fillRect(bx, by, 5.5, 4); g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(bx, by + 3, 5.5, 1); }
-  house(x, y, 18, 18, { wall: 'plaster', roof: 'thatch', win: 0 });
+  for (let i = 0; i < [0, 5, 9, 15][lv]; i++) { const bx = x + 2 - (lv - 1) * 3 + (i % 3) * 6, by = y + h - 6 + (lv - 1) * 3 - Math.floor(i / 3) * 4; g.fillStyle = '#cfc9ba'; g.fillRect(bx, by, 5.5, 4); g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(bx, by + 3, 5.5, 1); }
+  if (lv === 1) house(x, y, 18, 18, { wall: 'plaster', roof: 'thatch', win: 0 });
+  else if (lv === 2) house(x - 3, y - 7, 23, 24, { wall: 'stone', roof: 'tile', win: 0 });
+  else tallHouse(x - 5, y - 8, 25, 23, 9, { wall: 'stone', upper: 'plaster', roof: 'slate', chimney: true });
+  if (lv > 1) { // a treadwheel crane in place of the simple tripod
+    const mx = cx + 1, my = cy + 7, top = y - (lv === 3 ? 20 : 10);
+    for (const [c, l] of [['#4c3018', 2.8], ['#a87c48', 1.1]]) { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); g.moveTo(mx - 7, my); g.lineTo(mx, top); g.lineTo(mx + 7, my); g.moveTo(mx - 4, top + 11); g.lineTo(mx + 15, top - 3); g.stroke(); }
+    wheel(mx, my - 8, lv === 3 ? 8 : 6); g.strokeStyle = '#d8c8a0'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(mx + 15, top - 3); g.lineTo(mx + 15, cy - 4); g.stroke(); g.fillStyle = '#e0dac8'; g.fillRect(mx + 11, cy - 4, 8, 5.5); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(mx + 11, cy + 0.2, 8, 1.3); return;
+  }
   g.strokeStyle = '#5a3c20'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(cx - 10, cy + 6); g.lineTo(cx - 4, y - 2); g.lineTo(cx + 2, cy + 6); g.moveTo(cx - 4, y - 2); g.lineTo(cx + 10, y + 6); g.stroke();
   g.strokeStyle = '#d8c8a0'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(cx + 10, y + 6); g.lineTo(cx + 10, cy - 2); g.stroke(); g.fillStyle = '#cfc9ba'; g.fillRect(cx + 7.5, cy - 2, 5, 3.5);
 }
-function drawMine(x, y, w, h, ore) {
+function drawMine(x, y, w, h, ore, lv = 1) {
   const oc = ore === 'iron' ? ['#9a4f30', '#c06a42', '#6e3a24'] : ['#d9a92c', '#f6d55c', '#9c7420'];
   softShadow(x, y + 2, w + 6, h);
   // rocky knoll
   const kx = x + w * 0.5, base = y + h * 0.78;
+  if (lv === 3) tallHouse(x - 7, y - 12, 23, 22, 8, { wall: 'stone', upper: 'stone', roof: 'slate', door: false, chimney: true });
+  if (lv > 1) headframe(x + w * 0.68, y + 9, lv === 3 ? 38 : 27);
   g.fillStyle = '#5f574b'; g.beginPath(); g.moveTo(x - 6, base + 4); g.quadraticCurveTo(x - 4, y + h * 0.25, x + w * 0.28, y + h * 0.08); g.quadraticCurveTo(kx, y - 6, x + w * 0.74, y + h * 0.1); g.quadraticCurveTo(x + w + 6, y + h * 0.3, x + w + 8, base + 4); g.closePath(); g.fill();
   g.fillStyle = '#7b7264'; g.beginPath(); g.moveTo(x - 2, base); g.quadraticCurveTo(x, y + h * 0.3, x + w * 0.3, y + h * 0.14); g.quadraticCurveTo(x + w * 0.42, y + h * 0.1, x + w * 0.4, y + h * 0.4); g.quadraticCurveTo(x + w * 0.2, y + h * 0.55, x - 2, base); g.fill();
   g.fillStyle = '#8f8676'; g.beginPath(); g.moveTo(x + w * 0.62, y + h * 0.12); g.quadraticCurveTo(x + w * 0.9, y + h * 0.22, x + w + 4, base - 2); g.lineTo(x + w * 0.76, base - 6); g.quadraticCurveTo(x + w * 0.7, y + h * 0.35, x + w * 0.62, y + h * 0.12); g.fill();
@@ -2215,19 +2265,22 @@ function drawMine(x, y, w, h, ore) {
   ell(cx - 3.5, cy + 0.5, 1.7, 1.7, '#1c1712'); ell(cx + 3.5, cy + 0.5, 1.7, 1.7, '#1c1712');
   for (const [dx, dy, r] of [[-3, -7, 2.6], [1, -8, 2.8], [4, -6.5, 2.2], [-0.5, -9.5, 2]]) { g.fillStyle = oc[0]; g.beginPath(); g.moveTo(cx + dx, cy + dy - r); g.lineTo(cx + dx + r, cy + dy); g.lineTo(cx + dx, cy + dy + r * 0.7); g.lineTo(cx + dx - r, cy + dy); g.fill(); }
   ell(cx, cy - 9, 1, 0.8, oc[1]); if (ore === 'gold') { ell(cx - 3, cy - 8, 0.8, 0.8, '#fff6c8'); ell(cx + 4, cy - 7, 0.7, 0.7, '#fff6c8'); }
+  if (lv > 1) for (const [dx, dy, q] of lv === 3 ? [[0, 0, 4], [6, 1, 3.6], [3, -4, 3.8], [-5, 1, 3]] : [[0, 0, 3.4], [5, 1, 3]]) { const px = x + w + 1 + dx, py = base - 1 + dy; g.fillStyle = oc[2]; g.beginPath(); g.moveTo(px, py - q); g.lineTo(px + q, py); g.lineTo(px, py + q * 0.7); g.lineTo(px - q, py); g.fill(); g.fillStyle = oc[1]; g.beginPath(); g.moveTo(px, py - q); g.lineTo(px + q * 0.2, py); g.lineTo(px - q, py); g.fill(); }
   // spoil heap and a pick
   g.fillStyle = '#6b6153'; g.beginPath(); g.moveTo(x + 1, base + 6); g.quadraticCurveTo(x + 8, base - 4, x + 15, base + 6); g.fill();
   for (let k = 0; k < 4; k++) ell(x + 4 + k * 3, base + 3 - (k % 2) * 2, 1.2, 1, oc[k % 2 ? 1 : 2]);
   g.strokeStyle = '#6a4628'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x - 4, base + 7); g.lineTo(x, base - 3); g.stroke();
   g.strokeStyle = '#9a9aa0'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 3.5, base - 3.5); g.quadraticCurveTo(x, base - 5.5, x + 3.5, base - 2); g.stroke();
 }
-function drawBarracks(x, y, w, h, col) {
+function drawBarracks(x, y, w, h, col, lv = 1) {
   softShadow(x, y, w, h - 8);
-  house(x, y, w, h - 10, { wall: 'stone', roof: 'tile', win: 3, chimney: true, doorAt: 0.35 });
+  if (lv === 1) house(x, y, w, h - 10, { wall: 'stone', roof: 'tile', win: 3, chimney: true, doorAt: 0.35 });
+  else if (lv === 2) { house(x + 8, y - 2, w - 8, h - 8, { wall: 'stone', roof: 'slate', win: 3, chimney: true, doorAt: 0.35 }); roundTower(x + 7, y + h - 11, 9, 38, 'crenel', col); }
+  else { tallHouse(x + 8, y - 2, w - 16, h - 8, 8, { wall: 'stone', upper: 'stone', roof: 'slate', chimney: true, up: 4, doorAt: 0.4 }); for (const tx of [x + 6, x + w - 6]) roundTower(tx, y + h - 11, 9, 42, 'cone', col); }
   g.strokeStyle = '#5a3c20'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 3, y + h); g.lineTo(x + 3, y + h - 8); g.moveTo(x + 17, y + h); g.lineTo(x + 17, y + h - 8); g.moveTo(x + 2, y + h - 6); g.lineTo(x + 18, y + h - 6); g.stroke();
   g.strokeStyle = '#a07a48'; g.lineWidth = 1; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(x + 5 + i * 3.5, y + h); g.lineTo(x + 6 + i * 3.5, y + h - 15); g.stroke(); g.fillStyle = '#d8dde2'; g.fillRect(x + 5.4 + i * 3.5, y + h - 17, 1.4, 2.5); }
   const dx = x + w - 10, dy = y + h - 2; g.strokeStyle = '#5a3c20'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(dx, dy); g.lineTo(dx, dy - 12); g.moveTo(dx - 5, dy - 8); g.lineTo(dx + 5, dy - 8); g.stroke(); ell(dx, dy - 13, 2.6, 2.6, '#c9a46a'); ell(dx, dy - 8, 3, 3.5, '#b08850');
-  banner(x + w - 4, y + 10, col, 20);
+  if (lv === 3) banner(x + w / 2, y + 4, col, 22, 14); else banner(x + w - 4, y + 10, col, 20);
 }
 function drawBlacksmith(x, y, w, h, col) {
   softShadow(x, y, w, h);
@@ -2299,22 +2352,32 @@ function drawWorkshop(x, y, w, h, col) {
   ell(ax - 12, ay, 2.6, 2.6, '#3a2a1c'); ell(ax - 4, ay, 2.6, 2.6, '#3a2a1c');
   pennant(x + 3, y + 6, col);
 }
-function drawTower(x, y, w, h, col) {
+function drawTower(x, y, w, h, col, lv = 1) {
   const cx = x + w / 2, by = y + h;
+  if (lv > 1) { // taller and thicker, on a stone footing with a band of the owner's colour; level 3 is roofed
+    const r = lv === 3 ? 13.5 : 12.5, t = lv === 3 ? 54 : 48; roundTower(cx, by, r + 2.5, 9, 'crenel', col); roundTower(cx, by - 4, r, t - 4, lv === 3 ? 'cone' : 'crenel', col);
+    g.strokeStyle = shade(col, 0.9); g.lineWidth = 3; g.beginPath(); g.ellipse(cx, by - t * 0.62, r, r * 0.4, 0, 0, Math.PI); g.stroke();
+    if (lv === 3) banner(cx, by - t - r * 2.4, col, 13, 10); else { ell(cx - 2, by - t - 3, 2.2, 2.2, '#e0bf94'); g.fillStyle = col; g.fillRect(cx - 4, by - t - 2, 4.5, 3); banner(cx + 5, by - t, col, 14, 9); }
+    return;
+  }
   roundTower(cx, by, 11, 38, 'crenel', col);
   ell(cx - 2, by - 41, 2.2, 2.2, '#e0bf94'); g.fillStyle = col; g.fillRect(cx - 4, by - 40, 4.5, 3);
   banner(cx + 5, by - 38, col, 14, 9);
 }
-function drawMarket(x, y, w, h, col) {
+function drawMarket(x, y, w, h, col, lv = 1) {
   softShadow(x, y, w, h);
-  house(x + w * 0.42, y, w * 0.58, h * 0.7, { wall: 'plaster', roof: 'tile', win: 1, chimney: true });
+  if (lv === 1) house(x + w * 0.42, y, w * 0.58, h * 0.7, { wall: 'plaster', roof: 'tile', win: 1, chimney: true });
+  else if (lv === 2) tallHouse(x + w * 0.4, y - 4, w * 0.6, h * 0.8, 10, { wall: 'stone', upper: 'plaster', roof: 'tile', chimney: true, up: 3 });
+  else { roundTower(x + w * 0.4, y + h * 0.66, 7, 40, 'cone', col); tallHouse(x + w * 0.42, y - 6, w * 0.6, h * 0.85, 14, { wall: 'stone', upper: 'stone', roof: 'slate', chimney: true, up: 3 }); }
   const stall = (sx, sy, sw, c1) => {
     g.fillStyle = '#6a4628'; g.fillRect(sx + 1, sy + 6, 1.6, 10); g.fillRect(sx + sw - 2.6, sy + 6, 1.6, 10);
     g.fillStyle = '#8a6038'; g.fillRect(sx, sy + 12, sw, 4);
     for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#f1e4c4' : c1; g.beginPath(); g.moveTo(sx + i * sw / 4, sy); g.lineTo(sx + (i + 1) * sw / 4, sy); g.lineTo(sx + (i + 1) * sw / 4 + 1, sy + 7); g.lineTo(sx + i * sw / 4 + 1, sy + 7); g.closePath(); g.fill(); }
     ell(sx + sw * 0.3, sy + 11, 2, 1.4, '#d0ad4c'); ell(sx + sw * 0.6, sy + 11, 2, 1.4, '#b0623e'); ell(sx + sw * 0.8, sy + 11, 1.6, 1.2, '#7f9a3e');
   };
+  if (lv > 1) stall(x - 5, y + h * 0.04, w * 0.36, '#3f8a5a');
   stall(x, y + h * 0.35, w * 0.4, col);
+  if (lv === 3) stall(x + w * 0.66, y + h * 0.74, w * 0.4, '#d09a2c');
   stall(x + w * 0.1, y + h * 0.68, w * 0.42, '#b8342a');
   g.fillStyle = '#7a5530'; g.fillRect(x + w * 0.62, y + h - 5, 7, 5); g.fillRect(x + w * 0.75, y + h - 4, 6, 4);
   g.strokeStyle = '#4a3020'; g.lineWidth = 0.6; g.strokeRect(x + w * 0.62, y + h - 5, 7, 5);
@@ -2441,30 +2504,35 @@ function drawDecals() {
   g.globalAlpha = 1;
 }
 
-function drawLodge(x, y, w, h, col) {
+function drawLodge(x, y, w, h, col, lv = 1) {
   softShadow(x, y, w, h);
-  house(x, y + h * 0.1, w * 0.72, h * 0.9, { wall: 'wood', roof: 'thatch', win: 1, doorAt: 0.35 });
+  if (lv === 1) house(x, y + h * 0.1, w * 0.72, h * 0.9, { wall: 'wood', roof: 'thatch', win: 1, doorAt: 0.35 });
+  else if (lv === 2) house(x - 2, y - 3, w * 0.8, h + 3, { wall: 'wood', roof: 'tile', win: 1, doorAt: 0.35, chimney: true });
+  else { roundTower(x + w * 0.76, y + h * 0.62, 7, 42, 'cone', col); tallHouse(x - 3, y, w * 0.78, h, 8, { wall: 'stone', upper: 'wood', roof: 'tile', doorAt: 0.35 }); }
   g.fillStyle = '#6a4628'; g.fillRect(x + w * 0.78, y + h * 0.55, 2, h * 0.45); g.fillRect(x + w - 3, y + h * 0.55, 2, h * 0.45); g.fillRect(x + w * 0.76, y + h * 0.6, w * 0.24, 2.2);
   ell(x + w * 0.88, y + h * 0.95, 4, 1.6, '#c9a774');
   banner(x + w * 0.62, y + 2, col, 13, 8);
 }
-function drawMill(x, y, w, h, col, spin) {
+function drawMill(x, y, w, h, col, spin, lv = 1) {
   softShadow(x, y, w, h);
-  const cx = x + w / 2, by = y + h;
-  g.fillStyle = '#d9c9a4'; g.beginPath(); g.moveTo(cx - 11, by); g.lineTo(cx - 7, by - 26); g.lineTo(cx + 7, by - 26); g.lineTo(cx + 11, by); g.closePath(); g.fill();
+  const cx = x + w / 2, by = y + h, T = [0, 26, 32, 38][lv], wd = lv - 1, sail = 18 + lv * 2;
+  g.fillStyle = '#d9c9a4'; const body = () => { g.beginPath(); g.moveTo(cx - 11 - wd, by); g.lineTo(cx - 7 - wd, by - T); g.lineTo(cx + 7 + wd, by - T); g.lineTo(cx + 11 + wd, by); g.closePath(); }; body(); g.fill();
+  if (lv > 1) { g.save(); body(); g.clip(); const sh = lv === 3 ? T : T * 0.45; wallFace(cx - 15, by - sh, 30, sh, 'stone'); g.restore(); body(); } // stone foot at level 2, stone to the top at level 3
   g.strokeStyle = '#8a7350'; g.lineWidth = 0.8; g.stroke();
-  g.fillStyle = '#7d4a2e'; g.beginPath(); g.moveTo(cx - 10, by - 25); g.lineTo(cx, by - 35); g.lineTo(cx + 10, by - 25); g.closePath(); g.fill();
+  g.fillStyle = lv === 3 ? '#57606c' : lv === 2 ? '#a54a2f' : '#7d4a2e'; g.beginPath(); g.moveTo(cx - 10 - wd, by - T + 1); g.lineTo(cx, by - T - 9 - wd * 2); g.lineTo(cx + 10 + wd, by - T + 1); g.closePath(); g.fill();
   g.fillStyle = '#3a2414'; g.fillRect(cx - 2.5, by - 7, 5, 7);
-  live(() => { const a = spin === undefined ? animT * 0.8 + offX : spin, hx = cx, hy = by - 27;
-  for (let k = 0; k < 4; k++) { const ang = a + k * Math.PI / 2, ex = hx + Math.cos(ang) * 20, ey = hy + Math.sin(ang) * 20;
+  live(() => { const a = spin === undefined ? animT * 0.8 + offX : spin, hx = cx, hy = by - T - 1;
+  for (let k = 0; k < 4; k++) { const ang = a + k * Math.PI / 2, ex = hx + Math.cos(ang) * sail, ey = hy + Math.sin(ang) * sail;
     g.strokeStyle = '#5a3c20'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(hx, hy); g.lineTo(ex, ey); g.stroke();
-    const px = -Math.sin(ang) * 4, py = Math.cos(ang) * 4; g.fillStyle = 'rgba(244,234,208,0.92)'; g.beginPath(); g.moveTo(hx + Math.cos(ang) * 6, hy + Math.sin(ang) * 6); g.lineTo(ex, ey); g.lineTo(ex + px, ey + py); g.lineTo(hx + Math.cos(ang) * 6 + px, hy + Math.sin(ang) * 6 + py); g.closePath(); g.fill(); }
+    const px = -Math.sin(ang) * 4, py = Math.cos(ang) * 4; g.fillStyle = lv === 3 && k % 2 ? col : 'rgba(244,234,208,0.92)'; g.beginPath(); g.moveTo(hx + Math.cos(ang) * 6, hy + Math.sin(ang) * 6); g.lineTo(ex, ey); g.lineTo(ex + px, ey + py); g.lineTo(hx + Math.cos(ang) * 6 + px, hy + Math.sin(ang) * 6 + py); g.closePath(); g.fill(); }
   ell(hx, hy, 2, 2, '#3a2414'); });
   banner(x + 2, y + h * 0.45, col, 11, 7);
 }
-function drawGranary(x, y, w, h, col) {
+function drawGranary(x, y, w, h, col, lv = 1) {
   softShadow(x, y, w, h);
-  house(x, y, w * 0.8, h, { wall: 'stone', roof: 'tile', win: 0, doorAt: 0.5 });
+  if (lv > 1) silo(x + w * 0.86, y + h * 0.62, 7, lv === 3 ? 34 : 24);
+  if (lv === 3) { silo(x - 2, y + h * 0.62, 7, 34); tallHouse(x, y, w * 0.8, h, 9, { wall: 'stone', upper: 'stone', roof: 'slate', up: 2, doorAt: 0.5 }); }
+  else house(x, y, w * 0.8, h, { wall: 'stone', roof: 'tile', win: 0, doorAt: 0.5 });
   for (let i = 0; i < 3; i++) { ell(x + w * 0.84 + (i % 2) * 4, y + h - 4 - i * 4, 4, 3.2, i === 1 ? '#c9a774' : '#d8bc86'); }
   pennant(x + 3, y + 3, col);
 }
@@ -2816,31 +2884,31 @@ const cnt = (S, pid, t) => S.b.filter(b => b.o === pid && b.t === t && b.bt >= 1
 function bar(cx, y, w, f, col) { g.fillStyle = 'rgba(20,12,4,0.75)'; g.fillRect(cx - w / 2 - 1, y - 1, w + 2, 5); g.fillStyle = col; g.fillRect(cx - w / 2, y, w * clamp(f, 0, 1), 3); }
 function hallStyleOf(b) { const v = S.vil[b.v]; if (!v) return 0; if (v.cap) return S.P[v.cap].rank; return VTYPES[v.type].style; }
 function buildingArt(b, style) {
-  const d = B[b.t], c = colOf(b.o), x = b.x - d.w / 2, y = b.y - d.h / 2, w = d.w, h = d.h;
+  const d = B[b.t], c = colOf(b.o), x = b.x - d.w / 2, y = b.y - d.h / 2, w = d.w, h = d.h, lv = b.lv || 1;
   switch (b.t) {
     case 'hall': drawHall(x, y, w, h, style, b.o === 'n' ? (NCOL[S.vil[b.v] && S.vil[b.v].type] || c) : c); break;
-    case 'farm': drawFarm(x, y, w, h, { seed: b.id }); pennant(x + 3, y + 2, c); break;
-    case 'lumber': drawLumber(x, y, w, h); pennant(x + 3, y + 4, c); break;
-    case 'quarry': drawQuarry(x, y, w, h); pennant(x + 3, y + 4, c); break;
-    case 'ironmine': case 'goldmine': drawMine(x, y, w, h, b.t === 'ironmine' ? 'iron' : 'gold'); pennant(x + w * 0.4, y + 2, c); break;
-    case 'house': softShadow(x, y, w, h); house(x, y, w, h, { wall: 'plaster', roof: 'thatch', win: 1, chimney: true, doorAt: 0.3 }); break;
-    case 'stonehouse': softShadow(x, y, w, h); house(x, y, w, h, { wall: 'stone', roof: 'slate', win: 2, chimney: true }); break;
-    case 'tower': drawTower(x, y, w, h, c); break;
-    case 'barracks': drawBarracks(x, y, w, h, c); break;
+    case 'farm': drawFarm(x, y, w, h, { seed: b.id }, lv); pennant(x + 3, y + 2, c); break;
+    case 'lumber': drawLumber(x, y, w, h, lv); pennant(x + 3, y + 4, c); break;
+    case 'quarry': drawQuarry(x, y, w, h, lv); pennant(x + 3, y + 4, c); break;
+    case 'ironmine': case 'goldmine': drawMine(x, y, w, h, b.t === 'ironmine' ? 'iron' : 'gold', lv); pennant(x + w * 0.4, y + 2, c); break;
+    case 'house': softShadow(x, y, w, h); if (lv === 2) house(x - 1, y - 4, w + 2, h + 4, { wall: 'plaster', roof: 'tile', win: 2, chimney: true, doorAt: 0.3 }); else if (lv === 3) tallHouse(x - 1, y, w + 2, h, 13, { wall: 'stone', upper: 'plaster', roof: 'tile', up: 3, chimney: true, doorAt: 0.3 }); else house(x, y, w, h, { wall: 'plaster', roof: 'thatch', win: 1, chimney: true, doorAt: 0.3 }); break;
+    case 'stonehouse': softShadow(x, y, w, h); if (lv > 1) { if (lv === 3) roundTower(x + 3, y + h - 6, 7, 40, 'cone', c); tallHouse(x, y, w, h, lv === 3 ? 15 : 11, { wall: 'stone', upper: lv === 3 ? 'stone' : 'plaster', roof: 'slate', up: 3, chimney: true }); } else house(x, y, w, h, { wall: 'stone', roof: 'slate', win: 2, chimney: true }); break;
+    case 'tower': drawTower(x, y, w, h, c, lv); break;
+    case 'barracks': drawBarracks(x, y, w, h, c, lv); break;
     case 'blacksmith': drawBlacksmith(x, y, w, h, c); break;
     case 'stables': drawStables(x, y, w, h, c); break;
     case 'workshop': drawWorkshop(x, y, w, h, c); break;
     case 'den': drawDen(x, y, w, h, c); break;
-    case 'market': drawMarket(x, y, w, h, c); break;
-    case 'lodge': drawLodge(x, y, w, h, c); break;
-    case 'mill': drawMill(x, y, w, h, c, b.bt >= 1 && style !== 'thumb' ? undefined : 0.4); break;
-    case 'granary': drawGranary(x, y, w, h, c); break;
+    case 'market': drawMarket(x, y, w, h, c, lv); break;
+    case 'lodge': drawLodge(x, y, w, h, c, lv); break;
+    case 'mill': drawMill(x, y, w, h, c, b.bt >= 1 && style !== 'thumb' ? undefined : 0.4, lv); break;
+    case 'granary': drawGranary(x, y, w, h, c, lv); break;
     case 'outpost': drawOutpost(x, y, w, h, c); break;
   }
 }
 function drawBuilding(b, style) {
-  const d = B[b.t], hw = d.w / 2 + 26, hh = d.h / 2, col = b.o === 'n' && b.t === 'hall' ? NCOL[S.vil[b.v] && S.vil[b.v].type] : colOf(b.o);
-  stamp(['b', b.t, col, style, b.t === 'farm' ? b.id % 3 : 0].join('|'), b.x, b.y, [-hw, -hh - 50, hw + 26, hh + 14], cam.z * dpr, () => buildingArt({ t: b.t, o: b.o, v: b.v, x: 0, y: 0, id: b.id, bt: 1 }, style), [hh, b.t === 'farm' ? 0.1 : b.t === 'quarry' ? 0.25 : 0.5]);
+  const d = B[b.t], hw = d.w / 2 + 26, hh = d.h / 2, col = b.o === 'n' && b.t === 'hall' ? NCOL[S.vil[b.v] && S.vil[b.v].type] : colOf(b.o), lv = b.lv || 1;
+  stamp(['b', b.t, col, style, b.t === 'farm' ? b.id % 3 : 0, lv].join('|'), b.x, b.y, [-hw, -hh - (b.t === 'tower' && lv === 3 ? 66 : 50), hw + 26, hh + 14], cam.z * dpr, () => buildingArt({ t: b.t, o: b.o, v: b.v, x: 0, y: 0, id: b.id, bt: 1, lv }, style), [hh, b.t === 'farm' ? 0.1 : b.t === 'quarry' ? 0.25 : 0.5]);
 }
 function drawConstruction(b) {
   const d = B[b.t], x = b.x - d.w / 2, y = b.y - d.h / 2, w = d.w, h = d.h, fy = y + h * 0.35, fh = h * 0.65;
@@ -3028,6 +3096,7 @@ function draw(dt) {
     if (!it.ghost && b.t === 'farm' && b.o === ME && b.bt >= 1 && b.hp > 0) { const m = RP.millOf(S, b); if (m > 1) millGlow(b, m); }
     if (b.t === 'hall' || selB === b.id || b.hp < b.mx - 1) plateFor(b, it.ghost);
   }
+  for (const it of list) if (it.b && it.b.bt >= 1) { if (it.ghost) ctx.globalAlpha = 0.6; levelStars(it.b); ctx.globalAlpha = 1; } // after everything else, so a tall building in front can't hide them
   drawParts(); updateParts(dt); drawShots(dt);
   if (marker && marker.t > 0) { marker.t -= dt; ctx.strokeStyle = marker.c; ctx.lineWidth = 2; const k = 1 - marker.t / 0.8; ctx.beginPath(); ctx.ellipse(marker.x, marker.y, 6 + k * 14, (6 + k * 14) * 0.45, 0, 0, 7); ctx.stroke(); }
   // fog on top
@@ -3220,7 +3289,7 @@ function drawGhost() {
   if (over) { const bd = RP.isB(over), w = bd ? B[over.t].w + 8 : 26, h = bd ? B[over.t].h + 8 : 30; ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2; ctx.strokeRect(over.x - w / 2, over.y - h / 2 - (bd ? 0 : 8), w, h);
     const still = placing.last && RP.d2(x, y, placing.last.x, placing.last.y) < 100; // the mouse hasn't left the one just placed
     setHint(still ? `${placing.n} placed. Move to the next spot, or press Done.` : `Click to select this ${(bd ? B[over.t].name : U[over.t].name).toLowerCase()} and ${mvB ? `leave the ${d.name.toLowerCase()} where it is` : 'stop building'}.`); return; }
-  g = ctx; ctx.globalAlpha = 0.6; emit = false; buildingArt({ t: placing.t, x, y, o: ME, id: 1, v: -1 }, 0); emit = true; ctx.globalAlpha = 1;
+  g = ctx; ctx.globalAlpha = 0.6; emit = false; buildingArt({ t: placing.t, x, y, o: ME, id: 1, v: -1, lv: mvB ? mvB.lv : 1 }, 0); emit = true; ctx.globalAlpha = 1;
   ctx.strokeStyle = err ? '#f0705a' : '#a5d27a'; ctx.lineWidth = 2; ctx.strokeRect(x - d.w / 2, y - d.h / 2, d.w, d.h);
   if (err) { ctx.font = '600 13px "Alegreya Sans", sans-serif'; const tw = ctx.measureText(err).width + 14, tx = x - tw / 2, ty = y + d.h / 2 + 8; ctx.fillStyle = 'rgba(26,17,9,0.88)'; ctx.fillRect(tx, ty, tw, 19); ctx.fillStyle = '#ffb09f'; ctx.textAlign = 'center'; ctx.fillText(err, x, ty + 14); ctx.textAlign = 'start'; }
   if (d.on) for (const o of M.deposits) if (o.t === d.on) { ctx.strokeStyle = 'rgba(255,224,138,0.8)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(o.x, o.y, 46, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
@@ -3527,7 +3596,7 @@ function renderInfo() {
     setHTML('info', h); return;
   }
   const mine = b.o === ME;
-  let h = `<h3>${d.name}${b.lv > 1 ? ' · level ' + b.lv : ''}</h3><div class="kv"><span>${ownerName(b.o)}</span><span>Health ${Math.round(b.hp)}/${b.mx}</span>${b.bt < 1 ? `<span>Building ${Math.round(b.bt * 100)}%</span>` : ''}</div>`;
+  let h = `<h3>${d.name}${RP.UPGRADABLE[b.t] ? ` · level ${b.lv} of 3` : ''}</h3><div class="kv"><span>${ownerName(b.o)}</span><span>Health ${Math.round(b.hp)}/${b.mx}</span>${b.bt < 1 ? `<span>Building ${Math.round(b.bt * 100)}%</span>` : ''}</div>`;
   if (!mine) { setHTML('info', h + `<p>Select soldiers and click it to burn it. Burning a rival's building carries off part of what it cost.</p>`); return; }
   if (d.prod) { const staff = RP.staffOf(S, ME); h += `<p>Makes ${Object.entries(d.prod).map(([k, x]) => `${Math.round(x * RP.paceOf(S) * RP.lvMul(b) * staff * (b.t === 'lumber' ? (b.tf ?? 1) : 1) * (b.t === 'farm' ? RP.millOf(S, b) : 1))} ${k}`).join(', ')} a minute${staff < 1 ? ` (short of workers: ${Math.round(staff * 100)}% staffed)` : ''}${b.t === 'lumber' && b.tf !== undefined && b.tf < 0.8 ? '. The trees are getting far away: build a new camp nearer the forest' : ''}.</p>`; }
   if (d.hous) h += `<p>Room for ${Math.floor(d.hous * LVL[b.lv])} people.</p>`;
