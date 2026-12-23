@@ -1791,12 +1791,13 @@ const STYLES = {
   expander: { mix: { spear: 3, archer: 2, sword: 2, horse: 3, pike: 2, xbow: 2, knight: 2, ram: 1 }, attackAt: 1.15, rival: 1.45, armyPer: 1, capture: 1, tech: ['weap', 'pikes', 'armr', 'xbows', 'fletch', 'knight', 'siege', 'mason', 'banners', 'scouting'], earliest: 5 }
 };
 // How hard a computer lord plays. Normal is the plain lord. The others change how often he gives orders (every: seconds), what
-// his land yields next to yours (gain), how big an army he keeps, how soon he first marches, and how sure of winning he wants to be.
+// his land yields next to yours (gain), how big an army he keeps, how soon he first marches, how sure of winning he wants to be,
+// and how many times as often he gives orders in a quick war (rush). Only Hard speeds up: a person can't click any faster in a quick war.
 // This all happens here rather than in RP, so it can't touch an online game.
 const LEVELS = {
   easy: { name: 'Easy', every: 8, gain: 0.75, army: 0.65, early: 1.8, sure: 1.25 },
   normal: { name: 'Normal', every: 2, gain: 1, army: 1, early: 1, sure: 1 },
-  hard: { name: 'Hard', every: 2, gain: 1.15, army: 1.15, early: 0.9, sure: 1 }
+  hard: { name: 'Hard', every: 2, gain: 1.15, army: 1.15, early: 0.9, sure: 1, rush: 2 }
 };
 const levelOf = P => LEVELS[P.lv] || LEVELS.normal;
 // one tick of a computer lord's reign: call it every tick, just before RP.step
@@ -1806,7 +1807,7 @@ function play(S, pid, issue) {
     const inc = R.incomeOf(S, pid); inc.food += R.upkeepOf(S, pid); // the yield before the army eats
     for (const k in inc) P.res[k] = Math.max(0, P.res[k] + inc[k] * R.paceOf(S) * (L.gain - 1) / 60);
   }
-  const every = L.every * TPS / (S.pace ? 2 : 1); // keeps up with a quick war by giving orders twice as often
+  const every = L.every * TPS / (S.pace && L.rush || 1);
   if (S.tick % every === 13 % every) think(S, pid, issue);
 }
 const cnt = (S, pid, t, done) => S.b.filter(b => b.o === pid && b.t === t && (!done || b.bt >= 1)).length;
