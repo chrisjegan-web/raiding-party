@@ -329,6 +329,9 @@ body.watching .stage { box-shadow: inset 0 0 0 3px rgba(240, 140, 116, 0.55); }
 .next summary { cursor: pointer; font-size: 13.5px; color: var(--ink-dim); }
 .rivalry table { width: 100%; color: var(--ink); border-collapse: collapse; font-size: 14px; } .rivalry th { font-weight: 400; text-align: left; color: var(--ink-dim); font-family: var(--fell); font-style: italic; } .rivalry td, .rivalry th { padding: 2px 6px; } .rivalry tr.on { background: rgba(156, 127, 69, 0.25); }
 .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 4px; }
+.lords { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 480px) { .lords { grid-template-columns: minmax(0, 1fr); } }
+.lords .choice { display: flex; flex-direction: column; gap: 3px; } .lords .choice[aria-pressed="true"] { border-color: var(--rubric); background: #fff6df; box-shadow: inset 0 0 0 2px var(--rubric); }
+.lords .choice .pro { color: #3d5a24; } .lords .choice .pro::before { content: '+ '; font-weight: 600; } .lords .choice .con { color: #8a2a20; } .lords .choice .con::before { content: '\2212\00a0'; font-weight: 600; } .lords .choice small { color: var(--ink-dim); font-style: italic; margin-top: auto; }
 .choice .rec { display: block; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; } .choice .rec i { color: var(--rubric); }
 .rivalry summary { cursor: pointer; font-size: 13.5px; color: var(--ink-dim); }
 .modal .rivalry ol { max-height: 150px; overflow-y: auto; list-style: none; padding: 0; font-size: 13.5px; }
@@ -478,6 +481,18 @@ const keepBox = v => v.cap ? [82, 72] : [70, 62];
 const inKeep = (v, x, y) => { const [kw, kh] = keepBox(v); return Math.abs(x - v.x) <= kw && Math.abs(y - v.y) <= kh; };
 const OWALL = { name: 'Town wall', cost: { stone: 260, wood: 60 }, hp: 3000, rank: 2, bt: 60 };
 const wallUp = w => w && w.hp > 0 && (w.bt >= 1 || w.hp >= w.mx * 0.3);
+// The lord each player chooses before a war: one strength and one weakness, for that war only. S.P[pid].lord holds the key; games
+// saved before lords existed have none, and play as before. Everything the choice changes goes through traitOf.
+const LORDS = {
+  builder: { name: 'the Builder', wall: 0.5, tough: 1.2, raise: 1.5, ride: 0.85, good: 'Walls cost half as much, and buildings go up 50% faster and are 20% tougher.', bad: 'Horsemen and knights have 15% less health and hit 15% softer.' },
+  balanced: { name: 'the Steward', farm: 1.2, hit: 0.9, good: 'Farms make 20% more food.', bad: 'All your soldiers hit 10% softer.' },
+  expander: { name: 'the Land-grabber', tribute: 1.4, home: 0.75, good: 'Captured villages pay 40% more tribute.', bad: 'The hall of your own capital is 25% weaker.' },
+  raider: { name: 'the Raider', rideSpeed: 1.25, rideCost: 0.65, loot: 1.5, farm: 0.9, good: 'Horsemen and knights are 25% faster and cost 35% less, and pillaging a village brings 50% more.', bad: 'Farms make 10% less food.' }
+};
+const NO_LORD = {};
+const lordKey = k => Object.hasOwn(LORDS, String(k)) ? String(k) : null;
+const traitOf = (S, pid) => (pid !== 'n' && S.P[pid] && LORDS[S.P[pid].lord]) || NO_LORD;
+const cutCost = (c, f) => { if (!f || f === 1) return c; const o = {}; for (const k in c) o[k] = Math.ceil(c[k] * f); return o; };
 const LVL = [1, 1, 1.6, 2.3];
 // camps, quarries and mines gain more from each level than farms do
 const LVLR = [1, 1, 1.8, 2.7], RAW = { lumber: 1, quarry: 1, ironmine: 1, goldmine: 1 };
@@ -745,7 +760,7 @@ const domTime = S => Math.round(180 / paceOf(S)); // seconds to hold the country
 
 /* ================= state ================= */
 function newPlayer(id, cfg) {
-  return { id, name: cfg.name || (id === 'p1' ? 'Red' : 'Blue'), color: cfg.color, ai: cfg.ai || null, res: { food: 160, wood: 220, stone: 60, iron: 0, gold: 30 }, vil: 10, rank: 0, rankUp: 0,
+  return { id, name: cfg.name || (id === 'p1' ? 'Red' : 'Blue'), color: cfg.color, ai: cfg.ai || null, lord: lordKey(cfg.lord), res: { food: 160, wood: 220, stone: 60, iron: 0, gold: 30 }, vil: 10, rank: 0, rankUp: 0,
     tech: { weap: 0, armr: 0, fletch: 0, mason: 0, scouting: 0, banners: 0, pikes: 0, xbows: 0, knight: 0, siege: 0 }, starve: 0,
     stats: { kills: 0, lost: 0, captured: 0, pillaged: 0, loot: 0 }, out: false };
 }
@@ -782,6 +797,7 @@ function newState(cfg) {
     let nf = 0; for (let k = 0; k < 12 && nf < 2; k++) { const a = rnd(S) * 6.283, r = 115 + rnd(S) * 40, x = Math.round(mv.x + Math.cos(a) * r), y = Math.round(mv.y + Math.sin(a) * r * 0.8);
       if (M.wet(x, y, 34) || overlaps(S, 'farm', x, y) || inKeep(v, x, y) || Math.abs(x - mv.x) < 70 + B.farm.w / 2 && Math.abs(y - mv.y) < 62 + B.farm.h / 2) continue; const f = addB(S, 'farm', 'n', v.id, x, y, true); f.nat = 1; nf++; }
   }
+  if (PIDS.every(p => S.P[p].lord)) logA(S, 'all', `${S.P.p1.name} goes to war as ${LORDS[S.P.p1.lord].name}, and ${S.P.p2.name} as ${LORDS[S.P.p2.lord].name}.`);
   logA(S, 'all', `${kindName(S)}: ${S.vil.length - 2} villages lie between ${S.vil[0].name} and ${S.vil[1].name}. Any of them can be pillaged or taken.`, 'warn');
   return S;
 }
@@ -858,6 +874,7 @@ function hpMult(S, u) {
   const T = S.P[u.o].tech;
   if (U[u.t].siege) { if (T.siege) m *= 1.4; return m; }
   m *= 1 + 0.12 * T.armr;
+  if (famOf(u.t) === 'horse') m *= traitOf(S, u.o).ride || 1;
   return m;
 }
 function dmgMult(S, u) {
@@ -866,15 +883,19 @@ function dmgMult(S, u) {
   const T = S.P[u.o].tech;
   if (U[u.t].siege) { if (T.siege) m *= 1.4; return m; }
   m *= 1 + 0.12 * T.weap;
+  { const L = traitOf(S, u.o); m *= L.hit || 1; if (famOf(u.t) === 'horse') m *= L.ride || 1; }
   return m;
 }
 const uMax = (S, u) => U[u.t].hp * hpMult(S, u);
 const uRange = (S, u) => U[u.t].range + (u.o !== 'n' && U[u.t].ranged && S.P[u.o].tech.fletch ? 25 : 0);
-function uSpeed(S, u) { let s = U[u.t].speed * (u.lv > 1 ? 1 + 0.15 * (u.lv - 1) : 1); if (u.t === 'scout' && u.o !== 'n' && S.P[u.o].tech.scouting) s *= 1.2; return snowing(S) ? s * SNOW_MARCH : s; }
+function uSpeed(S, u) { let s = U[u.t].speed * (u.lv > 1 ? 1 + 0.15 * (u.lv - 1) : 1); if (u.t === 'scout' && u.o !== 'n' && S.P[u.o].tech.scouting) s *= 1.2; if (famOf(u.t) === 'horse') s *= traitOf(S, u.o).rideSpeed || 1; return snowing(S) ? s * SNOW_MARCH : s; }
+const unitCost = (S, pid, t) => famOf(t) === 'horse' ? cutCost(U[t].cost, traitOf(S, pid).rideCost) : U[t].cost;
+const wallCost = (S, pid, D) => cutCost(D.cost, traitOf(S, pid).wall); // D: a WALL level, or OWALL
 function sightOf(S, u) { let s = U[u.t].sight * (u.lv > 1 ? 1 + 0.15 * (u.lv - 1) : 1); if (u.o !== 'n' && S.P[u.o].tech.scouting) s = u.t === 'scout' ? s * 1.4 : s + 20; return s; }
 function bMax(S, b) {
   let base = b.t === 'hall' ? hallMax(S, b) : B[b.t].hp * (1 + 0.25 * ((b.lv || 1) - 1));
   if (b.o !== 'n' && S.P[b.o] && S.P[b.o].tech.mason) base *= 1.4;
+  { const L = traitOf(S, b.o); base *= L.tough || 1; if (b.t === 'hall' && S.vil[b.v] && S.vil[b.v].cap) base *= L.home || 1; }
   return Math.round(base);
 }
 function hallMax(S, b) { const v = S.vil[b.v]; if (!v) return 1000; if (v.cap) return RANKS[S.P[v.cap].rank].hp; return VTYPES[v.type].hp; }
@@ -938,7 +959,9 @@ const GAR_MAX = 10;
 function garSpot(v, n) { const [kw, kh] = keepBox(v), a = (n * 0.628 + 0.3) % 6.283; return [v.x + Math.round(Math.cos(a) * (kw - 14)), v.y + Math.round(Math.sin(a) * (kh - 12))]; }
 function garCount(S, v) { let n = 0; for (const u of S.u) if (u.gar && u.gv === v.id && u.o === v.owner && u.hp > 0) n++; return n; }
 // a held village pays full tribute only with a garrison; without one, unrest halves it
-const tributeOf = (S, v) => v.cap || garCount(S, v) ? 1 : 0.5;
+const tributeOf = (S, v) => v.cap ? 1 : (garCount(S, v) ? 1 : 0.5) * (traitOf(S, v.owner).tribute || 1);
+// what the mill, the lord and the snow together do to a farm
+const farmMul = (S, b) => millOf(S, b) * (traitOf(S, b.o).farm || 1) * (snowing(S) ? SNOW_FARM : 1);
 function staffOf(S, pid) { const need = workersOf(S, pid); return need ? Math.min(1, S.P[pid].vil / need) : 1; }
 // food a minute; a big army costs more per head (supply lines): +1/60 per soldier beyond 30
 function upkeepOf(S, pid) { let f = 0, n = 0; for (const u of S.u) if (u.o === pid) { f += U[u.t].upk; if (U[u.t].upk) n++; } let gl = 0; for (const b of S.b) if (b.t === 'granary' && b.o === pid && b.bt >= 1 && !b.up && b.hp > 0) gl += b.lv; return f * (1 + Math.max(0, n - 30) / 60) * (1 - 0.1 * Math.min(3, gl)) + S.P[pid].vil * 0.3; }
@@ -949,7 +972,7 @@ function incomeOf(S, pid) { // per minute, for the UI and the bots
     const d = B[b.t];
     if (b.t === 'hall') { const v = S.vil[b.v]; if (v.cap) { out.gold += 4 + S.P[pid].vil * 0.12; out.food += 8; } else if (!v.pend) { const f = tributeOf(S, v); for (const k in VTYPES[v.type].inc) out[k] += VTYPES[v.type].inc[k] * f; } continue; }
     if (!d.prod) continue;
-    for (const k in d.prod) { let r = d.prod[k] * lvMul(b) * staff * (b.t === 'farm' ? millOf(S, b) * (snowing(S) ? SNOW_FARM : 1) : 1); if (b.t === 'lumber') r *= b.tf === undefined ? 1 : b.tf; out[k] += r; }
+    for (const k in d.prod) { let r = d.prod[k] * lvMul(b) * staff * (b.t === 'farm' ? farmMul(S, b) : 1); if (b.t === 'lumber') r *= b.tf === undefined ? 1 : b.tf; out[k] += r; }
   }
   out.food -= upkeepOf(S, pid);
   return out;
@@ -1160,6 +1183,7 @@ function resolveVillage(S, v, choice) {
     const loot = {}; for (const k of RES) loot[k] = v.stock[k];
     if (prev !== 'n') { const Q = S.P[prev]; let gl = 0; for (const b of S.b) if (b.t === 'granary' && b.o === prev && b.bt >= 1 && b.hp > 0 && b.v !== v.id) gl += b.lv; const keep = Math.max(0, 1 - gl / 3); for (const k of RES) { const t = Math.min(Q.res[k] * 0.15, 150) * keep; Q.res[k] -= t; loot[k] += t; } }
     for (const b of S.b) if (b.v === v.id && b.t !== 'hall' && b.o !== 'n') { if (b.nat) { b.o = 'n'; b.q = []; b.up = 0; b.hp = Math.max(1, b.hp * 0.5); continue; } refund(loot, {}); for (const k in B[b.t].cost) loot[k] = (loot[k] || 0) + B[b.t].cost[k] * 0.4; b.hp = 0; }
+    { const f = traitOf(S, by).loot || 1; for (const k in loot) loot[k] *= f; }
     refund(P, loot); P.stats.pillaged++; note(S, 'burn', by, v.id, prev); P.stats.loot += Object.values(loot).reduce((a, c) => a + c, 0);
     v.owner = 'n'; hall.o = 'n'; hall.mx = bMax(S, hall); hall.hp = hall.mx * 0.3; v.stock = { food: 0, wood: 0, stone: 0, iron: 0, gold: 0 }; v.immune = S.tick + 3 * MIN; v.regen = 0;
     logA(S, 'all', `${P.name} has pillaged ${v.name}${prev !== 'n' ? `, held by ${S.P[prev].name}` : ''}, and carried off ${costText(loot)}. It will not be raided again for 3 minutes.`, by === 'p1' ? 'p1' : 'p2');
@@ -1194,31 +1218,31 @@ function apply(S, pid, c) {
     case 'wall': { // build, rebuild or upgrade the wall round a village you hold
       const v = S.vil[c.v | 0]; if (!v || v.owner !== pid || v.pend) return; const w = v.wall;
       const lv = !w || w.hp <= 0 ? (w ? w.lv : 1) : w.lv + 1; if (lv > 2 || (w && w.bt < 1)) return;
-      const W2 = WALL[lv]; if (W2.rank > P.rank || !canPay(P, W2.cost)) return; pay(P, W2.cost);
+      const W2 = WALL[lv], cost = wallCost(S, pid, W2); if (W2.rank > P.rank || !canPay(P, cost)) return; pay(P, cost);
       v.wall = { lv, hp: w && w.hp > 0 ? w.hp : 1, mx: W2.hp, bt: 0 }; break;
     }
     case 'owall': { const v = S.vil[c.v | 0]; if (!v || v.owner !== pid || v.pend) return; const w = v.owall; if (w && (w.hp > 0 || w.bt < 1)) return;
-      if (OWALL.rank > P.rank || !canPay(P, OWALL.cost)) return; pay(P, OWALL.cost); v.owall = { lv: 1, hp: 1, mx: OWALL.hp, bt: 0 }; break; }
+      const cost = wallCost(S, pid, OWALL); if (OWALL.rank > P.rank || !canPay(P, cost)) return; pay(P, cost); v.owall = { lv: 1, hp: 1, mx: OWALL.hp, bt: 0 }; break; }
     case 'fix': { const b = mine(c.id); if (!b || !isB(b) || b.bt < 1 || b.rp || b.hp >= b.mx - 1) return; if (b.t === 'hall' && S.vil[b.v].pend) return; const rc = repairCost(b); if (!canPay(P, rc)) return; pay(P, rc); b.rp = 1; break; }
     case 'garrison': { const v = S.vil[c.v | 0]; if (!v || v.owner !== pid || v.pend) return; let n = garCount(S, v);
       for (const u of units(c.ids)) { if (n >= GAR_MAX || u.t === 'scout' || u.t === 'lord' || U[u.t].siege) continue; const [ax, ay] = garSpot(v, n); u.gar = 1; u.gv = v.id; u.ax = ax; u.ay = ay; u.tg = 0; u.path = null;
         u.ord = { k: 'move', x: u.ax, y: u.ay, p: findPath(S, u.x, u.y, u.ax, u.ay), i: 0, gar: 1 }; n++; }
       break; }
-    case 'del': { const b = mine(c.id); if (!b || !isB(b) || b.t === 'hall') return; refund(P, B[b.t].cost, b.bt >= 1 ? 0.3 : 0.8); for (const k of b.q) refund(P, U[k].cost); if (b.rk) refund(P, TECH[b.rk].cost[P.tech[b.rk]]); b.hp = 0; b.q = []; b.rk = null; break; }
+    case 'del': { const b = mine(c.id); if (!b || !isB(b) || b.t === 'hall') return; refund(P, B[b.t].cost, b.bt >= 1 ? 0.3 : 0.8); for (const k of b.q) refund(P, unitCost(S, pid, k)); if (b.rk) refund(P, TECH[b.rk].cost[P.tech[b.rk]]); b.hp = 0; b.q = []; b.rk = null; break; }
     case 'train': {
       const b = mine(c.id), t = String(c.u), d = U[t]; if (!b || !d || b.bt < 1 || b.up) return;
       const levy = t === 'spear' && b.t === 'hall' && !S.vil[b.v].cap;
       if (TRAIN_AT[t] !== b.t && !levy) return; if (b.t === 'hall' && !S.vil[b.v].cap && !levy) return; if (capBlock(S, pid, t)) return;
       if (d.rank > P.rank || (d.tech && !P.tech[d.tech])) return;
-      const n = clamp(c.n | 0 || 1, 1, 10);
-      for (let i = 0; i < n && b.q.length < 12 && canPay(P, d.cost) && !capBlock(S, pid, t); i++) { pay(P, d.cost); b.q.push(t); }
+      const n = clamp(c.n | 0 || 1, 1, 10), cost = unitCost(S, pid, t);
+      for (let i = 0; i < n && b.q.length < 12 && canPay(P, cost) && !capBlock(S, pid, t); i++) { pay(P, cost); b.q.push(t); }
       break;
     }
     case 'rally': { // plant, move or take up a training building's flag; one in the water, or across it, goes to the nearest bank the men can reach
       const b = mine(c.id); if (!b || !isB(b) || !B[b.t].trains) return; if (c.off) { b.rally = null; return; }
       const x = +c.x, y = +c.y; if (!isFinite(x) || !isFinite(y)) return; b.rally = flagSpot(S, b, clamp(x, 10, W - 10), clamp(y, 10, H - 10)); break;
     }
-    case 'cancel': { const b = mine(c.id); if (!b || !isB(b) || !b.q.length) return; const t = b.q.pop(); refund(P, U[t].cost); if (!b.q.length) b.qt = 0; break; }
+    case 'cancel': { const b = mine(c.id); if (!b || !isB(b) || !b.q.length) return; const t = b.q.pop(); refund(P, unitCost(S, pid, t)); if (!b.q.length) b.qt = 0; break; }
     case 'rank': {
       if (P.rankUp || P.rank >= 3) return; const R = RANKS[P.rank + 1]; if (!canPay(P, R.cost) || rankBlock(S, pid)) return;
       pay(P, R.cost); P.rankUp = 0.0001; break;
@@ -1481,7 +1505,7 @@ function step(S) {
   for (const b of S.b) {
     if (b.hp <= 0 || b.o === 'n' && b.t !== 'hall') continue;
     const d = B[b.t], pace = paceOf(S);
-    if (b.bt < 1) { const sp = (b.mvS ? 0.5 : 1) * pace; b.bt = Math.min(1, b.bt + DT / d.bt * sp); b.hp = Math.min(b.mx, b.hp + b.mx * 0.9 * DT / d.bt * sp); if (b.bt >= 1) b.mvS = 0; continue; }
+    if (b.bt < 1) { const sp = (traitOf(S, b.o).raise || 1) * (b.mvS ? 0.5 : 1) * pace; b.bt = Math.min(1, b.bt + DT / d.bt * sp); b.hp = Math.min(b.mx, b.hp + b.mx * 0.9 * DT / d.bt * sp); if (b.bt >= 1) b.mvS = 0; continue; }
     if (b.rp && S.tick % TPS === 4) { b.hp = Math.min(b.mx, b.hp + b.mx * (nearestEnemyUnit(S, b, b.x, b.y, 320) ? 0.02 : 0.05)); if (b.hp >= b.mx) b.rp = 0; }
     if (b.t === 'hall' && b.o !== 'n' && b.hp < b.mx && b.hp > 0 && S.tick % TPS === 4 && !nearestEnemyUnit(S, b, b.x, b.y, 320)) b.hp = Math.min(b.mx, b.hp + (S.vil[b.v].cap ? 4 : 2));
     if (b.up) { b.up += DT / upgTime(b) * pace; if (b.up >= 1) { b.up = 0; b.lv++; const m = bMax(S, b); b.hp += m - b.mx; b.mx = m; logA(S, b.o, `Your ${d.name.toLowerCase()} is now level ${b.lv}.`, 'good'); } continue; }
@@ -1538,7 +1562,7 @@ function economy(S, pid) {
       if (S.trees[b.tree] <= 0) S.trees[b.tree] = -(200 + Math.floor(rnd(S) * 200));
       continue;
     }
-    for (const k in d.prod) P.res[k] += d.prod[k] * lvMul(b) * staff * (b.t === 'farm' ? millOf(S, b) * (snowing(S) ? SNOW_FARM : 1) : 1) / 60;
+    for (const k in d.prod) P.res[k] += d.prod[k] * lvMul(b) * staff * (b.t === 'farm' ? farmMul(S, b) : 1) / 60;
   }
   // trees regrow (a slice each second keeps it cheap)
   if (pid === 'p1') { const n = M.trees.length, from = (S.tick / TPS * 97) % n | 0; for (let k = 0; k < 120; k++) { const i = (from + k) % n, w = S.trees[i]; if (w <= -9999) continue; if (w <= 0) { S.trees[i] = w + 1; if (S.trees[i] > 0) S.trees[i] = M.trees[i].cap * 0.15; } else if (w < M.trees[i].cap) S.trees[i] = Math.min(M.trees[i].cap, w + M.trees[i].cap / 300 * (n / 120)); } }
@@ -1749,7 +1773,7 @@ function deserialize(s) { const S = JSON.parse(s); cache(S); const C = S._c; C.b
   for (const pid of PIDS) { const P = S.P[pid]; if (P.res_k) { const b = smithsOf(S, pid)[0]; if (b) { b.rk = P.res_k; b.rt = P.res_t; } } delete P.res_k; delete P.res_t; }
   return S; }
 
-return { EV_NAME, EV_R, EV_HOLD, SNOW_FARM, SNOW_MARCH, snowing, evGuards, fairSpots, walkHome, REC_EVERY, playedT, recOf, battlesOf, smithsOf, smithOn, lvMul, keepBox, inKeep, OWALL, garSpot, garCount, tributeOf, GAR_MAX, sheltered, siegeAt, guardBlock, GUARD_MAX, ogreBlock, OGRE_MAX, capBlock, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
+return { LORDS, lordKey, traitOf, unitCost, wallCost, farmMul, EV_NAME, EV_R, EV_HOLD, SNOW_FARM, SNOW_MARCH, snowing, evGuards, fairSpots, walkHome, REC_EVERY, playedT, recOf, battlesOf, smithsOf, smithOn, lvMul, keepBox, inKeep, OWALL, garSpot, garCount, tributeOf, GAR_MAX, sheltered, siegeAt, guardBlock, GUARD_MAX, ogreBlock, OGRE_MAX, capBlock, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
   MAPS, mapKind, QUICK, paceOf, domTime, fmtSpan, genMap, newState, step, apply, hash, serialize, deserialize, cache, mapOf, other, fmtT, costText, dist, d2, clamp, cellOf,
   placeError, canPay, upgCost, moveCost, MOVE_FROM, rankBlock, housingOf, soldiersOf, workersOf, staffOf, incomeOf, upkeepOf, inTerr, terrOf, uMax, sightOf, uRange, power, vetOf, targetable, isB, radOf, findPath, rnd, makeRng };
 })();
@@ -1893,15 +1917,17 @@ function think(S, pid, issue) {
       const pool = []; for (const t of opts) { let w = st.mix[t] || 1; if ((t === 'spear' && P.tech.pikes) || (t === 'archer' && P.tech.xbows)) w *= 0.25; if (t === 'ram' && (mins < 15 || S.u.filter(u => u.o === pid && u.t === 'ram').length >= 3)) w = 0; for (let i = 0; i < w; i++) pool.push(t); }
       if (!pool.length) continue;
       const t = pool[Math.floor(R.rnd(S) * pool.length)];
-      if (R.canPay(P, U[t].cost) && (res.food > U[t].cost.food + 40 || !U[t].cost.food)) issue({ k: 'train', id: b.id, u: t });
+      const uc = R.unitCost(S, pid, t);
+      if (R.canPay(P, uc) && (res.food > uc.food + 40 || !uc.food)) issue({ k: 'train', id: b.id, u: t });
     }
   }
   { const lodge = S.b.find(b => b.o === pid && b.t === 'lodge' && b.bt >= 1); if (lodge && !S.u.some(u => u.o === pid && u.t === 'scout') && !lodge.q.length && R.canPay(P, U.scout.cost) && mins > 1) issue({ k: 'train', id: lodge.id, u: 'scout' }); }
   if (!R.guardBlock(S, pid) && R.canPay(P, U.guard.cost) && res.food > 300) { const hall = S.b.find(b => b.id === cap.hall); if (hall && hall.q.length < 2) issue({ k: 'train', id: cap.hall, u: 'guard' }); }
   // walls round the capital
-  { const w = cap.wall, wantLv = P.rank >= 2 && res.stone > 300 ? 2 : mins > (P.ai === 'raider' ? 16 : 9) && res.wood >= 160 ? 1 : 0;
+  const wf = R.traitOf(S, pid).wall || 1; // cheap walls go up with less in store
+  { const w = cap.wall, wantLv = P.rank >= 2 && res.stone > 300 * wf ? 2 : mins > (P.ai === 'raider' ? 16 : 9) && res.wood >= 160 * wf ? 1 : 0;
     if (wantLv && (!w || w.hp <= 0 || (w.lv < wantLv && w.bt >= 1)) && !(w && w.hp <= 0 && powNear0(S, pid, cap) > 0)) issue({ k: 'wall', v: cap.id }); }
-  if (P.rank >= 2 && res.stone > 500 && cap.wall && cap.wall.lv === 2 && (!cap.owall || cap.owall.hp <= 0 && cap.owall.bt >= 1) && powNear0(S, pid, cap) === 0) issue({ k: 'owall', v: cap.id });
+  if (P.rank >= 2 && res.stone > 500 * wf && cap.wall && cap.wall.lv === 2 && (!cap.owall || cap.owall.hp <= 0 && cap.owall.bt >= 1) && powNear0(S, pid, cap) === 0) issue({ k: 'owall', v: cap.id });
   // retrain old troops when rich
   if (P.tech.pikes && res.gold > 60) { const ids = army.filter(u => u.t === 'spear').slice(0, 4).map(u => u.id); if (ids.length) issue({ k: 'retrain', ids, to: 'pike' }); }
   if (P.tech.knight && res.gold > 120) { const ids = army.filter(u => u.t === 'sword').slice(0, 3).map(u => u.id); if (ids.length) issue({ k: 'retrain', ids, to: 'knight' }); }
@@ -3570,7 +3596,7 @@ function renderTray() {
 }
 function trainButtons(b, P, only) {
   const opts = only || Object.keys(U).filter(t => RP.TRAIN_AT[t] === b.t);
-  return `<div class="btns">${opts.map(t => { const d = U[t], lock = t === 'guard' ? (RP.guardBlock(S, ME) || '') : d.rank > P.rank ? RANKS[d.rank].name : RP.capBlock(S, ME, t) ? RP.capBlock(S, ME, t) : d.tech && !P.tech[d.tech] ? TECH[d.tech].name : ''; return `<button class="pbtn" data-act="train" data-id="${b.id}" data-u="${t}" type="button" ${lock || !RP.canPay(P, d.cost) || b.q.length >= 12 ? 'disabled' : ''} title="${d.name}: ${d.hp} health, ${d.dmg} damage${d.strong ? ', strong against ' + U[d.strong].plural.toLowerCase() : ''}${d.weak ? ', weak against ' + U[d.weak].plural.toLowerCase() : ''}${d.ranged ? ', shoots' : ''}">${d.name}<small>${lock ? (lock.startsWith('Only') ? lock : 'needs ' + lock) : costHTML(d.cost, P)}</small></button>`; }).join('')}</div>`
+  return `<div class="btns">${opts.map(t => { const d = U[t], lock = t === 'guard' ? (RP.guardBlock(S, ME) || '') : d.rank > P.rank ? RANKS[d.rank].name : RP.capBlock(S, ME, t) ? RP.capBlock(S, ME, t) : d.tech && !P.tech[d.tech] ? TECH[d.tech].name : ''; const cost = RP.unitCost(S, ME, t); return `<button class="pbtn" data-act="train" data-id="${b.id}" data-u="${t}" type="button" ${lock || !RP.canPay(P, cost) || b.q.length >= 12 ? 'disabled' : ''} title="${d.name}: ${d.hp} health, ${d.dmg} damage${d.strong ? ', strong against ' + U[d.strong].plural.toLowerCase() : ''}${d.weak ? ', weak against ' + U[d.weak].plural.toLowerCase() : ''}${d.ranged ? ', shoots' : ''}">${d.name}<small>${lock ? (lock.startsWith('Only') ? lock : 'needs ' + lock) : costHTML(cost, P)}</small></button>`; }).join('')}</div>`
     + (b.q.length ? `<div class="qrow">${b.q.map((t, i) => `<span>${U[t].name}${i === 0 ? ` ${Math.round(b.qt / U[t].time * 100)}%` : ''}</span>`).join('')} <button class="pbtn" data-act="cancel" data-id="${b.id}" type="button">Cancel last</button></div>` : '<p>Nothing in training.</p>');
 }
 function flagPanel(b) {
@@ -3612,7 +3638,7 @@ function renderInfo() {
   if (b.t === 'hall') {
     const v = S.vil[b.v], mine = b.o === ME;
     let h = `<h3>${esc(v.name)}</h3><div class="kv"><span>${v.cap ? 'Capital' : VTYPES[v.type].name}</span><span>${ownerName(v.owner)}</span><span>Hall ${Math.round(b.hp)}/${b.mx}</span></div>`;
-    if (!v.cap) h += `<p>When held: ${costHTML(quicker(VTYPES[v.type].inc))} a minute, room for ${VTYPES[v.type].hous} people, and land around it to build on.</p>`;
+    if (!v.cap) h += `<p>When ${mine ? 'held' : 'you hold it'}: ${costHTML(quicker(Object.fromEntries(Object.entries(VTYPES[v.type].inc).map(([k, x]) => [k, x * (RP.traitOf(S, ME).tribute || 1)]))))} a minute, room for ${VTYPES[v.type].hous} people, and land around it to build on.</p>`;
     if (v.owner === 'n' && expAt(v.x, v.y)) { const g2 = S.u.filter(u => u.gv === v.id && visAt(u.x, u.y)).length; h += `<p>${visAt(v.x, v.y) ? `${g2} guards in sight.` : 'Last seen long ago. Send a scout for fresh news.'} Stores to pillage: ${costHTML(Object.fromEntries(Object.entries(v.stock).filter(([, x]) => x >= 1).map(([k, x]) => [k, Math.floor(x)])))}</p>`; }
     if (v.immune > S.tick) h += `<p>Recently sacked: it cannot be attacked for another ${RP.fmtT(v.immune - S.tick)}.</p>`;
     if (mine && b.hp < b.mx - 1 && !v.pend) h += repairBtn(b, P);
@@ -3624,8 +3650,8 @@ function renderInfo() {
     if (v.owall) h += `<p>Town wall: ${v.owall.hp <= 0 ? 'broken' : v.owall.bt < 1 ? `going up, ${Math.round(v.owall.bt * 100)}%` : `${Math.round(v.owall.hp)}/${v.owall.mx}`}. It shields every building within ${RP.wallR(v)} paces, and must fall before the inner wall can be reached.</p>`;
     if (mine && !v.pend) {
       const w = v.wall, lv = !w || w.hp <= 0 ? (w ? w.lv : 1) : w.lv + 1;
-      if (lv <= 2 && !(w && w.bt < 1)) { const W2 = RP.WALL[lv], lock = W2.rank > P.rank; h += `<div class="btns"><button class="pbtn" data-act="wall" data-v="${v.id}" type="button" ${lock || !RP.canPay(P, W2.cost) ? 'disabled' : ''}>${w && w.hp <= 0 ? 'Rebuild the' : w ? 'Upgrade to a' : 'Build a'} ${W2.name.toLowerCase()}<small>${lock ? `needs ${RANKS[W2.rank].name} rank` : `${costHTML(W2.cost, P)} · ${secs(W2.bt)}s · ${W2.hp} strength`}</small></button></div>`; if (!w) h += `<p>A palisade hugs the hall itself, with just room inside for the garrison. Nothing can be built in that space.</p>`; }
-      { const ow = v.owall, O = RP.OWALL, lock = O.rank > P.rank; if (!ow || (ow.hp <= 0 && ow.bt >= 1)) h += `<div class="btns"><button class="pbtn" data-act="owall" data-v="${v.id}" type="button" ${lock || !RP.canPay(P, O.cost) ? 'disabled' : ''}>${ow ? 'Rebuild the' : 'Build a'} town wall<small>${lock ? `needs ${RANKS[O.rank].name} rank` : `${costHTML(O.cost, P)} · ${secs(O.bt)}s · ${O.hp} strength`}</small></button></div><p>A second, outer ring ${RP.wallR(v)} paces out that shields the buildings around ${v.cap ? 'your capital' : 'the village'} too.</p>`; }
+      if (lv <= 2 && !(w && w.bt < 1)) { const W2 = RP.WALL[lv], cost = RP.wallCost(S, ME, W2), lock = W2.rank > P.rank; h += `<div class="btns"><button class="pbtn" data-act="wall" data-v="${v.id}" type="button" ${lock || !RP.canPay(P, cost) ? 'disabled' : ''}>${w && w.hp <= 0 ? 'Rebuild the' : w ? 'Upgrade to a' : 'Build a'} ${W2.name.toLowerCase()}<small>${lock ? `needs ${RANKS[W2.rank].name} rank` : `${costHTML(cost, P)} · ${secs(W2.bt)}s · ${W2.hp} strength`}</small></button></div>`; if (!w) h += `<p>A palisade hugs the hall itself, with just room inside for the garrison. Nothing can be built in that space.</p>`; }
+      { const ow = v.owall, O = RP.OWALL, cost = RP.wallCost(S, ME, O), lock = O.rank > P.rank; if (!ow || (ow.hp <= 0 && ow.bt >= 1)) h += `<div class="btns"><button class="pbtn" data-act="owall" data-v="${v.id}" type="button" ${lock || !RP.canPay(P, cost) ? 'disabled' : ''}>${ow ? 'Rebuild the' : 'Build a'} town wall<small>${lock ? `needs ${RANKS[O.rank].name} rank` : `${costHTML(cost, P)} · ${secs(O.bt)}s · ${O.hp} strength`}</small></button></div><p>A second, outer ring ${RP.wallR(v)} paces out that shields the buildings around ${v.cap ? 'your capital' : 'the village'} too.</p>`; }
     }
     if (!mine && sel.length === 0) h += `<p>Select soldiers and click this hall to attack it.</p>`;
     setHTML('info', h); return;
@@ -3633,7 +3659,7 @@ function renderInfo() {
   const mine = b.o === ME;
   let h = `<h3>${d.name}${RP.UPGRADABLE[b.t] ? ` · level ${b.lv} of 3` : ''}</h3><div class="kv"><span>${ownerName(b.o)}</span><span>Health ${Math.round(b.hp)}/${b.mx}</span>${b.bt < 1 ? `<span>Building ${Math.round(b.bt * 100)}%</span>` : ''}</div>`;
   if (!mine) { setHTML('info', h + `<p>Select soldiers and click it to burn it. Burning a rival's building carries off part of what it cost.</p>`); return; }
-  if (d.prod) { const staff = RP.staffOf(S, ME); h += `<p>Makes ${Object.entries(d.prod).map(([k, x]) => `${Math.round(x * RP.paceOf(S) * RP.lvMul(b) * staff * (b.t === 'lumber' ? (b.tf ?? 1) : 1) * (b.t === 'farm' ? RP.millOf(S, b) : 1))} ${k}`).join(', ')} a minute${staff < 1 ? ` (short of workers: ${Math.round(staff * 100)}% staffed)` : ''}${b.t === 'lumber' && b.tf !== undefined && b.tf < 0.8 ? '. The trees are getting far away: build a new camp nearer the forest' : ''}.</p>`; }
+  if (d.prod) { const staff = RP.staffOf(S, ME); h += `<p>Makes ${Object.entries(d.prod).map(([k, x]) => `${Math.round(x * RP.paceOf(S) * RP.lvMul(b) * staff * (b.t === 'lumber' ? (b.tf ?? 1) : 1) * (b.t === 'farm' ? RP.farmMul(S, b) : 1))} ${k}`).join(', ')} a minute${staff < 1 ? ` (short of workers: ${Math.round(staff * 100)}% staffed)` : ''}${b.t === 'lumber' && b.tf !== undefined && b.tf < 0.8 ? '. The trees are getting far away: build a new camp nearer the forest' : ''}.</p>`; }
   if (d.hous) h += `<p>Room for ${Math.floor(d.hous * LVL[b.lv])} people.</p>`;
   if (b.t === 'farm' && RP.millOf(S, b) > 1) h += `<p>A mill nearby adds ${Math.round((RP.millOf(S, b) - 1) * 100)}%.</p>`;
   if (b.t === 'mill') h += `<p>Farms within 170 paces make ${Math.round(15 + 10 * b.lv)}% more food, and only farms near a mill can be upgraded. Boosted farms glow gold on the map.</p>`;
@@ -3675,6 +3701,7 @@ function renderRealm() {
     const idle = ready.filter(b => !b.rk).length;
     h += ready.length ? `<div class="btns"><button class="pbtn" data-act="smith" type="button">Choose upgrades<small>${idle ? `${idle} blacksmith${idle > 1 ? 's' : ''} free` : 'all blacksmiths busy'}</small></button></div>` : smiths.some(b => b.rk) ? '' : `<p>Your blacksmith is being built.</p>`;
   }
+  if (P.lord) h += `<h4>The lords</h4>${[ME, FOE].filter(p => S.P[p].lord).map(p => { const L = RP.LORDS[S.P[p].lord]; return `<p><b>${p === ME ? 'You are' : esc(S.P[p].name) + ' is'} ${L.name}.</b> ${L.good} ${L.bad}</p>`; }).join('')}`;
   setHTML('realm', h);
 }
 let seenN = -1, seenC = -1;
@@ -3779,28 +3806,29 @@ function showMenu() {
   if ($('mBack')) $('mBack').onclick = () => modal('');
   if ($('mResign')) $('mResign').onclick = () => { issue({ k: 'resign' }); modal(''); };
 }
-/* ================= setting up a war: which kind of country, and how long ================= */
+/* ================= setting up a war: which kind of country, how long, and with lords or without ================= */
 const Setup = {
-  m: 'any', q: 0, pics: {},
-  load() { const o = LS.get('rp-online-setup'); if (o && typeof o === 'object') { this.m = this.kind(o.m); this.q = o.q ? 1 : 0; } },
+  m: 'any', q: 0, l: 1, pics: {}, // l: 0 for a war where neither side has a lord's strengths and weaknesses
+  load() { const o = LS.get('rp-online-setup'); if (o && typeof o === 'object') { this.m = this.kind(o.m); this.q = o.q ? 1 : 0; this.l = o.l === 0 ? 0 : 1; } },
   kind: k => k === 'any' ? k : RP.mapKind(k),
   // the settings for a new war; a surprise map is drawn now
   roll() { const ks = Object.keys(RP.MAPS); return { m: this.m === 'any' ? ks[Math.floor(Math.random() * ks.length)] : this.m, q: this.q }; },
-  words(m, q) { return `${m === 'any' ? 'Surprise map' : RP.MAPS[RP.mapKind(m)].name}, ${q ? 'quick war (about 20 minutes)' : 'full war (40 to 60 minutes)'}`; },
+  words(m, q, l) { return `${m === 'any' ? 'Surprise map' : RP.MAPS[RP.mapKind(m)].name}, ${q ? 'quick war (about 20 minutes)' : 'full war (40 to 60 minutes)'}${l === 0 ? ', no lords' : ''}`; },
   about() { return `${this.m === 'any' ? 'Any of the four, picked when the war starts.' : RP.MAPS[this.m].desc} ${this.q ? 'Everything is built, trained and gathered two and a half times as fast, and the war ends at 25 minutes at the latest.' : ''}`; },
   html() {
     const b = (k, v, name, small, on, pic) => `<button class="btn ${on ? 'primary' : ''}" data-set="${k}" data-v="${v}" type="button" aria-pressed="${on}">${pic ? `<canvas width="80" height="50" data-pic="${v}" aria-hidden="true"></canvas>` : ''}<span>${name}</span>${small ? `<small>${small}</small>` : ''}</button>`;
     return `<div class="setup" id="setup"><h4>Map</h4><div class="maps" role="group" aria-label="Map">${['any', ...Object.keys(RP.MAPS)].map(k => b('m', k, k === 'any' ? 'Surprise me' : RP.MAPS[k].name, '', this.m === k, 1)).join('')}</div>
-      <h4>Length</h4><div class="lens" role="group" aria-label="Length">${b('q', 0, 'Full war', '40 to 60 minutes', !this.q)}${b('q', 1, 'Quick war', 'about 20 minutes', !!this.q)}</div><p id="setAbout" aria-live="polite">${this.about()}</p></div>`;
+      <h4>Length</h4><div class="lens" role="group" aria-label="Length">${b('q', 0, 'Full war', '40 to 60 minutes', !this.q)}${b('q', 1, 'Quick war', 'about 20 minutes', !!this.q)}</div><p id="setAbout" aria-live="polite">${this.about()}</p>
+      <h4>Lords</h4><div class="lens" role="group" aria-label="Lords">${b('l', 1, 'With lords', 'each picks a strength and a weakness', !!this.l)}${b('l', 0, 'No lords', 'both sides exactly equal', !this.l)}</div></div>`;
   },
   wire(changed) {
     const box = $('setup'); if (!box) return;
     box.querySelectorAll('[data-pic]').forEach(c => this.paint(c, c.dataset.pic));
     box.querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
-      if (b.dataset.set === 'm') this.m = this.kind(b.dataset.v); else this.q = +b.dataset.v;
-      LS.set('rp-online-setup', { m: this.m, q: this.q });
+      if (b.dataset.set === 'm') this.m = this.kind(b.dataset.v); else this[b.dataset.set] = +b.dataset.v;
+      LS.set('rp-online-setup', { m: this.m, q: this.q, l: this.l });
       box.querySelectorAll('[data-set]').forEach(o => { const on = o.dataset.v === String(this[o.dataset.set]); o.classList.toggle('primary', on); o.setAttribute('aria-pressed', on); });
-      $('setAbout').textContent = this.about(); if (changed) changed();
+      $('setAbout').textContent = this.about(); if (changed) changed(b);
     });
   },
   paint(c, k) { // a thumbnail: one dot for each square of an example map
@@ -3821,13 +3849,21 @@ const LORDS = {
 };
 const LEVEL_ABOUT = {
   easy: 'They gather a quarter less than you, keep smaller armies, react slowly and march late.',
-  normal: 'They gather exactly what you do and play by the same rules.',
+  normal: 'They play by exactly the same rules as you, with no help.',
   hard: 'They gather 15% more than you, keep bigger armies and march sooner.'
 };
+// the choice of lord before a war: four buttons, each saying what it gives and what it costs
+const lordCards = on => { const last = LS.get('rp-online-lord'); return `<div class="choices lords" role="group" aria-label="Your lord">${Object.entries(RP.LORDS).map(([k, L]) => `<button class="choice" data-lord="${k}" type="button" aria-pressed="${k === on}"><b>${L.name.replace('the', 'The')}</b><span class="pro">${L.good}</span><span class="con">${L.bad}</span>${k === last ? '<small>Your last choice</small>' : ''}</button>`).join('')}</div>`; };
+const onLord = f => document.querySelectorAll('[data-lord]').forEach(b => b.onclick = () => { LS.set('rp-online-lord', b.dataset.lord); f(b.dataset.lord); });
+function lordMenu(note, back, go) { // a page of its own, for practice games and rematches: picking a lord goes straight on
+  modal(`<h2>Choose your lord</h2><p>${note}</p>${lordCards(null)}<div class="foot"><button class="btn" id="lBack" type="button">Back</button></div>`);
+  onLord(go); $('lBack').onclick = back;
+}
+const foeLord = k => `You face <b>${LORDS[k].name}, ${LORDS[k].title}</b>. ${RP.LORDS[k].good} ${RP.LORDS[k].bad}`;
 const lvOf = k => RPAI.LEVELS[k] ? k : 'normal';
 function aiMenu() {
   let lv = lvOf(LS.get('rp-online-level'));
-  modal(`<h2>Practice game</h2><p>Pick the country and how hard it should be, then the lord you will face.</p>${Setup.html()}
+  modal(`<h2>Practice game</h2><p>Pick the kind of war and how hard it should be, then the lord you will face.</p>${Setup.html()}
     <h4>Difficulty</h4>
     <div class="levels" role="group" aria-label="Difficulty">${Object.entries(RPAI.LEVELS).map(([k, L]) => `<button class="btn" data-lv="${k}" type="button">${L.name}</button>`).join('')}</div>
     <p id="lvAbout" aria-live="polite"></p>
@@ -3835,14 +3871,14 @@ function aiMenu() {
     <div class="foot"><button class="btn" id="mBack2" type="button">Back</button></div>`);
   const show = () => { document.querySelectorAll('[data-lv]').forEach(b => { const on = b.dataset.lv === lv; b.setAttribute('aria-pressed', on); b.classList.toggle('primary', on); }); $('lvAbout').textContent = LEVEL_ABOUT[lv]; };
   document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { lv = b.dataset.lv; LS.set('rp-online-level', lv); show(); });
-  document.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => startLocal(b.dataset.ai, lv));
+  document.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => !Setup.l ? startLocal(b.dataset.ai, lv) : lordMenu(foeLord(b.dataset.ai), aiMenu, k => startLocal(b.dataset.ai, lv, null, k)));
   $('mBack2').onclick = showMenu; show(); Setup.wire();
 }
-function startLocal(style, lv, loaded) {
+function startLocal(style, lv, loaded, lord) { // the computer always plays its own kind of lord
   Net.leave();
   MODE = 'local'; ME = 'p1'; FOE = 'p2';
   const set = Setup.roll();
-  const s = loaded || RP.newState({ seed: (Math.random() * 2 ** 31) | 0, map: set.m, quick: set.q, mode: 'local', players: [{ name: myName || 'You', color: COLS.p1 }, { name: LORDS[style] ? LORDS[style].name : 'The computer', color: COLS.p2, ai: style }] });
+  const s = loaded || RP.newState({ seed: (Math.random() * 2 ** 31) | 0, map: set.m, quick: set.q, mode: 'local', players: [{ name: myName || 'You', color: COLS.p1, lord }, { name: LORDS[style] ? LORDS[style].name : 'The computer', color: COLS.p2, ai: style, lord: lord && style }] });
   if (!loaded) { s.P.p2.lv = lvOf(lv); s.gid = Math.random().toString(36).slice(2, 12); } // gid: so a war is only recorded once
   begin(s);
 }
@@ -4099,16 +4135,21 @@ function endScreen() {
   const win = S.over.winner === ME, P = S.P[ME], Q = S.P[FOE], story = storyHTML(), ms = story ? warMoments() : [];
   modal(`<div class="endL"><h2>${win ? 'Victory!' : 'Defeat'}</h2><p>${esc(endReason())} The war lasted ${RP.fmtT(warLength())}. ${esc(turningPoint())}</p>
     <div class="foot"><button class="btn" id="eMenu" type="button">New game</button><button class="btn" id="eLook" type="button">Look at the map</button><button class="btn primary" id="eAgain" type="button">${MODE === 'local' ? 'Play again' : 'Rematch'}</button></div><p class="again" id="eNote" aria-live="polite"></p>
-    ${MODE === 'local' || Net.role === 'host' ? `<details class="next"><summary>Next war: <span id="eNext">${Setup.words(Setup.m, Setup.q)}</span>. Change</summary>${Setup.html()}</details>` : ''}
+    ${MODE === 'local' || Net.role === 'host' ? `<details class="next"><summary>Next war: <span id="eNext">${Setup.words(Setup.m, Setup.q, Setup.l)}</span>. Change</summary>${Setup.html()}</details>` : ''}
     ${MODE === 'online' ? Rivals.html(foeNow(), S.who ? S.who.g : Net.gid) : Lords.html(Q.ai)}
     <div class="tally"><span></span><b><span class="who" style="background:${colOf(ME)}"></span>You</b><b><span class="who" style="background:${colOf(FOE)}"></span>${esc(Q.name)}</b>
-    <span>Villages captured</span><b>${P.stats.captured}</b><b>${Q.stats.captured}</b><span>Villages pillaged</span><b>${P.stats.pillaged}</b><b>${Q.stats.pillaged}</b>
+    ${P.lord && Q.lord ? `<span>Lord</span><b>${RP.LORDS[P.lord].name}</b><b>${RP.LORDS[Q.lord].name}</b>` : ''}<span>Villages captured</span><b>${P.stats.captured}</b><b>${Q.stats.captured}</b><span>Villages pillaged</span><b>${P.stats.pillaged}</b><b>${Q.stats.pillaged}</b>
     <span>Enemies slain</span><b>${P.stats.kills}</b><b>${Q.stats.kills}</b><span>Soldiers lost</span><b>${P.stats.lost}</b><b>${Q.stats.lost}</b><span>Rank reached</span><b>${RANKS[P.rank].name}</b><b>${RANKS[Q.rank].name}</b></div>
     ${story ? `<h4>The story of the war</h4><ol class="moments" id="stList">${ms.map((m, i) => `<li><button type="button" data-m="${i}"><em class="num">${RP.fmtT(m.t)}</em>${m.who ? `<i style="background:${colOf(m.who)}"></i>` : `<i class="sw">${m.k === 'winter' ? '❄' : '⚔'}</i>`}<span>${esc(m.s)}</span></button></li>`).join('')}</ol>` : ''}</div>${story}`, story ? 'end wide' : 'end');
   $('eLook').onclick = () => { modal(''); computeFog(); toast('Press Menu to go back to the result.', ''); };
   $('eMenu').onclick = () => { if (MODE === 'local') LS.del('rp-online-local'); else { LS.del('rp-online-session'); Net.leave(); } showMenu(); };
-  $('eAgain').onclick = () => { if (MODE === 'local') { LS.del('rp-online-local'); startLocal(S.P.p2.ai, S.P.p2.lv); } else { Net.rm = Net.gid; Net.publish(true); renderAgain(); } };
-  Setup.wire(() => { $('eNext').textContent = Setup.words(Setup.m, Setup.q); if (MODE === 'online') Net.publish(true); });
+  $('eAgain').onclick = () => {
+    const ask = k => { Net.lo = k; Net.rm = Net.gid; Net.publish(true); };
+    if (MODE === 'local') { const { ai, lv } = S.P.p2; if (!Setup.l) { LS.del('rp-online-local'); startLocal(ai, lv); } else lordMenu(LORDS[ai] ? foeLord(ai) : '', endScreen, k => { LS.del('rp-online-local'); startLocal(ai, lv, null, k); }); }
+    else if (!lordsOn()) { ask(''); renderAgain(); }
+    else lordMenu(`You can change lord for the rematch. ${esc(S.P[FOE].name)} won't see your choice until the war begins.`, endScreen, k => { ask(k); endScreen(); });
+  };
+  Setup.wire(() => { $('eNext').textContent = Setup.words(Setup.m, Setup.q, Setup.l); if (MODE === 'online') Net.publish(true); });
   renderAgain(); startStory();
 }
 // the Rematch button: a new war starts as soon as both players have pressed it
@@ -4117,7 +4158,7 @@ function renderAgain() {
   const P = Net.peer, here = P && P.gid === Net.gid && Date.now() - Net.peerSeenAt < 12000, asks = here && P.rm === Net.gid, name = S.P[FOE].name, b = $('eAgain');
   if (asks && askedAgain !== Net.gid) { askedAgain = Net.gid; if (!$('modal').firstChild) { endScreen(); return; } }
   if (!b) return;
-  const t = Net.rm ? 'Rematch asked' : asks ? 'Accept rematch' : 'Rematch', n = !here ? `${name} is not connected, so a rematch needs a new game code.` : Net.rm ? `Waiting for ${name} to accept…` : asks ? `${name} wants a rematch!` : '', next = Net.role === 'guest' && here && Array.isArray(P.set) ? ` Next war: ${Setup.words(P.set[0], P.set[1])}.` : '';
+  const t = Net.rm ? 'Rematch asked' : asks ? 'Accept rematch' : 'Rematch', n = !here ? `${name} is not connected, so a rematch needs a new game code.` : Net.rm ? `Waiting for ${name} to accept…` : asks ? `${name} wants a rematch!` : '', next = Net.role === 'guest' && here && Array.isArray(P.set) ? ` Next war: ${Setup.words(P.set[0], P.set[1], P.set[2])}.` : '';
   if (b.textContent !== t) b.textContent = t; b.disabled = !here || !!Net.rm; if ($('eNote').textContent !== n + next) $('eNote').textContent = n + next;
 }
 
@@ -4319,11 +4360,11 @@ async function ensureRoomApi() {
 (async () => { try { await ensureRoomApi(); } catch (e) { roomOk = false; } })();
 const RELAY = () => !!(roomApi && roomApi.relay);
 // Both pages must run exactly the same rules. Raise this number whenever anything inside RP changes.
-const RULES = 9, sameRules = P => !P || P.v === RULES;
+const RULES = 10, sameRules = P => !P || P.v === RULES;
 const Net = {
   room: null, role: null, code: null, gid: null, me: null, st: 'idle', F: 0, Fp: 0, seq: 0, out: [], pend: [], peer: null, peerLabel: null, peerSeenAt: 0,
   lobby: null, via: '', uid: Math.random().toString(36).slice(2, 10), err: '', openedAt: 0, lobbyPubAt: 0,
-  hashes: new Map(), myH: null, D: 4, rtt: 250, pi: 1, piAt: 0, po: 0, budget: 0, last: 0, stallFrom: 0, pubAt: 0, pubStr: '', sync: null, sink: null, lobbyCfg: null, desyncs: 0, rm: '', doneSync: new Set(),
+  hashes: new Map(), myH: null, D: 4, rtt: 250, pi: 1, piAt: 0, po: 0, budget: 0, last: 0, stallFrom: 0, pubAt: 0, pubStr: '', sync: null, sink: null, lobbyCfg: null, desyncs: 0, rm: '', lo: '', doneSync: new Set(),
   async open(code) {
     await ensureRoomApi();
     if (!roomApi) throw new Error('no-room');
@@ -4334,7 +4375,7 @@ const Net = {
   },
   connected() { try { return !!(this.room && this.room.connected && this.room.connected()); } catch (e) { return false; } },
   others() { let n = 0; const seen = new Set(); for (const rm of [this.room, this.lobby]) { if (!rm) continue; try { for (const p of rm.peers()) if (!p.sameTab && p.kind !== 'agent' && !seen.has(p.peer)) { seen.add(p.peer); n++; } } catch (e) {} } return n; },
-  leave() { if (this.room && this.room !== this.lobby) { try { this.room.leave(); } catch (e) {} } if (this.lobby) { try { this.lobby.presence({ g: null }).catch(() => {}); } catch (e) {} } this.room = null; this.via = ''; this.st = 'idle'; this.peer = null; this.out = []; this.pend = []; this.sync = null; this.sink = null; this.rm = ''; },
+  leave() { if (this.room && this.room !== this.lobby) { try { this.room.leave(); } catch (e) {} } if (this.lobby) { try { this.lobby.presence({ g: null }).catch(() => {}); } catch (e) {} } this.room = null; this.via = ''; this.st = 'idle'; this.peer = null; this.out = []; this.pend = []; this.sync = null; this.sink = null; this.rm = ''; this.lo = ''; },
   myLabel() { const me = this.room && this.room.peers().find(p => p.sameTab); return me ? me.peer : null; },
   read() {
     if (!this.room) return;
@@ -4366,7 +4407,7 @@ const Net = {
     const g0 = { v: RULES, r: this.role, n: myName, st: this.st, code: this.code, u: this.uid, id: MYID };
     if (this.gid) g0.gid = this.gid;
     if (this.role === 'host' && this.lobbyCfg) g0.cfg = this.lobbyCfg;
-    if (this.role === 'host' && (this.st === 'lobby' || (S && S.over))) g0.set = [Setup.m, Setup.q];
+    if (this.role === 'host' && (this.st === 'lobby' || (S && S.over))) g0.set = [Setup.m, Setup.q, Setup.l];
     if (S && (this.st === 'play' || this.st === 'sync' || this.st === 'rejoin' || this.st === 'sink')) { g0.tk = S.tick; g0.F = this.F; g0.c = this.out.map(o => [o.e, o.q, o.c]); if (this.myH) g0.h = this.myH; }
     else if (this.st === 'rejoin') g0.tk = 0;
     g0.pi = this.pi; if (this.peer && this.peer.pi) g0.po = this.peer.pi;
@@ -4374,6 +4415,7 @@ const Net = {
     if (this.sink) g0.sa = { id: this.sink.id, i: this.sink.got };
     if (this.loaded) g0.ld = this.loaded;
     if (this.rm) g0.rm = this.rm;
+    if (this.lo) g0.lo = this.lo; // the lord I have picked for the coming war
     // rivalry record: say what we have, and send it while the other page's list differs
     const P = this.peer;
     if (P && P.id && P.id !== MYID && !this.sync && !this.sink) { const foe = { id: P.id, n: P.n }; g0.rh = Rivals.digest(foe); if (P.rh !== undefined && P.rh !== g0.rh) g0.rv = Rivals.page(foe); }
@@ -4398,9 +4440,10 @@ const Net = {
     if (this.st === 'lobby') { lobbyTick(); this.publish(); return; }
     // somebody came back after a reload and needs the game
     if (!sameRules(P)) { this.publish(); return; }
+    if (this.rm && lordsOn() && !this.lo) this.rm = ''; // asked for a plain rematch, but the host has since turned lords on
     // a rematch: the host starts it once both have asked, and the guest follows
     if (S && S.over && this.st === 'play' && P) {
-      if (this.role === 'host' && this.rm === this.gid && P.rm === this.gid) { startOnline(this.gid); return; }
+      if (this.role === 'host' && this.rm === this.gid && P.rm === this.gid && lordsReady(P)) { startOnline(this.gid); return; }
       if (this.role === 'guest' && P.cfg && P.cfg.prev === this.gid && P.gid === P.cfg.gid && P.cfg.gp === this.uid) { startWar(P.cfg); this.publish(true); return; }
     }
     if (P && P.gid === this.gid && (P.st === 'rejoin') && this.st === 'play' && !this.sync) this.startSync();
@@ -4486,24 +4529,33 @@ async function hostGame() {
   lobbyView();
 }
 const oldCopy = n => `<b>${esc(n)}</b> has a different version of the game open. Both of you: reload the page, then try again.`;
+// with lords or without is the host's choice for the whole war, so neither side can be plain while the other has a lord
+const lordsOn = () => Net.role === 'host' ? !!Setup.l : !(Net.peer && Array.isArray(Net.peer.set) && Net.peer.set[2] === 0);
+const lordsReady = P => !lordsOn() || !!(Net.lo && RP.lordKey(P.lo));
+const lobbyReady = P => !!(P && P.st === 'lobby' && sameRules(P) && lordsReady(P));
+function lobbyRedraw(focus) { // after a click in the lobby: keep the scroll and the focus where they were
+  const box = () => $('modal').querySelector('.modal'), y = box() ? box().scrollTop : 0; lobbyView(); if (box()) box().scrollTop = y;
+  const b = document.querySelector(focus); if (b) b.focus({ preventScroll: true });
+}
 function lobbyView() {
-  const P = Net.peer;
+  const P = Net.peer, lords = P && sameRules(P) && lordsOn() ? `<h4>Choose your lord</h4>${lordCards(Net.lo)}<p class="dim">Your rival won't see your choice until the war begins.</p>` : '';
   if (Net.role === 'host') {
-    modal(`<h2>Your game code</h2><div class="codebig">${Net.code}</div><ol><li>Send this code to your rival (a text message is fine).</li><li>They open this same page ${RELAY() ? '(the same web address you are on)' : 'in Claude'}, choose <b>Join a game online</b> and type the code.</li><li>When their name shows up below, press Start.</li></ol>
-      <p id="lobbyWho">${P && P.st === 'lobby' ? !sameRules(P) ? oldCopy(P.n) : `<b>${esc(P.n)}</b> has joined and is ready.` : 'Waiting for your rival to join…'}</p>${Setup.html()}${P && P.id !== MYID ? Rivals.html({ id: P.id, n: P.n }) : ''}
-      <div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button><button class="btn primary" id="lStart" type="button" ${P && P.st === 'lobby' && sameRules(P) ? '' : 'disabled'}>Start the war</button></div>
+    modal(`<h2>Your game code</h2><div class="codebig">${Net.code}</div>${P && P.st === 'lobby' && sameRules(P) ? '' : `<ol><li>Send this code to your rival (a text message is fine).</li><li>They open this same page ${RELAY() ? '(the same web address you are on)' : 'in Claude'}, choose <b>Join a game online</b> and type the code.</li><li>When their name shows up below, ${Setup.l ? 'each of you chooses a lord. Then press Start' : 'press Start'}.</li></ol>`}
+      <p id="lobbyWho">${P && P.st === 'lobby' ? !sameRules(P) ? oldCopy(P.n) : !lordsOn() ? `<b>${esc(P.n)}</b> has joined and is ready.` : RP.lordKey(P.lo) ? `<b>${esc(P.n)}</b> has joined and chosen a lord.${Net.lo ? '' : ' Now choose yours.'}` : `<b>${esc(P.n)}</b> has joined and is choosing a lord…` : 'Waiting for your rival to join…'}</p>${Setup.html()}${lords}${P && P.id !== MYID ? Rivals.html({ id: P.id, n: P.n }) : ''}
+      <div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button><button class="btn primary" id="lStart" type="button" ${lobbyReady(P) ? '' : 'disabled'}>Start the war</button></div>
       ${RELAY() ? '' : `<p class="dim">If they can't open the page, use the page's Share menu (top right) to invite them by email first.</p>`}<p class="dim" id="lobbyDiag"></p>`);
-    $('lStart').onclick = () => startOnline(); Setup.wire(() => Net.publish(true));
+    $('lStart').onclick = () => startOnline(); Setup.wire(b => { Net.publish(true); if (b.dataset.set === 'l') lobbyRedraw(`[data-set="l"][data-v="${Setup.l}"]`); });
   } else {
-    modal(`<h2>Joined game ${Net.code}</h2><p id="lobbyWho">${P && !sameRules(P) ? oldCopy(P.n) : P ? `Connected to <b>${esc(P.n)}</b>. Waiting for them to start…</p><p>${hostSet(P)}` : 'Looking for the host… If nothing happens, check the code with them.'}</p>${P && P.id !== MYID ? Rivals.html({ id: P.id, n: P.n }) : ''}<p class="dim" id="lobbyDiag"></p><div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button></div>`);
+    modal(`<h2>Joined game ${Net.code}</h2><p id="lobbyWho">${P && !sameRules(P) ? oldCopy(P.n) : P ? `Connected to <b>${esc(P.n)}</b>. ${Net.lo || !lordsOn() ? 'Waiting for them to start…' : 'Choose your lord, and then they can start the war.'}</p><p>${hostSet(P)}` : 'Looking for the host… If nothing happens, check the code with them.'}</p>${P && P.id !== MYID ? Rivals.html({ id: P.id, n: P.n }) : ''}${lords}<p class="dim" id="lobbyDiag"></p><div class="foot"><button class="btn" id="lCancel" type="button">Cancel</button></div>`);
   }
+  onLord(k => { Net.lo = k; Net.publish(true); lobbyRedraw(`[data-lord="${k}"]`); });
   $('lCancel').onclick = () => { Net.leave(); showMenu(); };
 }
 // what the host has picked for the next war, as told to the guest
-const hostSet = P => P && Array.isArray(P.set) ? `They have picked: <b>${Setup.words(P.set[0], P.set[1])}</b>.` : '';
+const hostSet = P => P && Array.isArray(P.set) ? `They have picked: <b>${Setup.words(P.set[0], P.set[1], P.set[2])}</b>.` : '';
 let lobbyShown = '';
 function lobbyTick() {
-  const P = Net.peer, key = (P ? P.n + P.st + P.v + (P.cfg ? P.cfg.gid : '') + P.set : '-') + Net.role;
+  const P = Net.peer, key = (P ? P.n + P.st + P.v + !!P.lo + (P.cfg ? P.cfg.gid : '') + P.set : '-') + Net.role;
   if (Net.role === 'guest' && P && sameRules(P) && P.cfg && P.cfg.gid && (!P.cfg.gp || P.cfg.gp === Net.uid || P.cfg.gp === Net.myLabel())) {
     startWar(P.cfg);
     return;
@@ -4519,23 +4571,23 @@ function lobbyTick() {
   }
 }
 function startOnline(prev) { // the host starts a war; prev: the finished one, when this is a rematch
-  const P = Net.peer; if (!P || !sameRules(P)) return;
+  const P = Net.peer; if (!P || !sameRules(P) || !lordsReady(P)) return;
   const gid = Math.random().toString(36).slice(2, 8), seed = (Math.random() * 2 ** 31) | 0;
   const set = Setup.roll();
-  Net.lobbyCfg = { gid, seed, m: set.m, q: set.q, n1: myName || 'Host', n2: (P.n || 'Rival').slice(0, 24), i1: MYID, i2: P.id, gp: P.u || Net.peerLabel };
+  Net.lobbyCfg = { gid, seed, m: set.m, q: set.q, n1: myName || 'Host', n2: (P.n || 'Rival').slice(0, 24), l1: lordsOn() ? Net.lo : '', l2: lordsOn() ? P.lo : '', i1: MYID, i2: P.id, gp: P.u || Net.peerLabel };
   if (prev) Net.lobbyCfg.prev = prev;
   startWar(Net.lobbyCfg);
   Net.publish(true);
 }
 function startWar(c) { // both pages, from the host's settings
   const host = Net.role === 'host';
-  Object.assign(Net, { gid: c.gid, st: 'play', F: Net.D, Fp: 0, out: [], pend: [], seq: 0, myH: null, budget: 0, last: 0, stallFrom: 0, sync: null, sink: null, loaded: 0, rm: '' }); Net.hashes.clear();
+  Object.assign(Net, { gid: c.gid, st: 'play', F: Net.D, Fp: 0, out: [], pend: [], seq: 0, myH: null, budget: 0, last: 0, stallFrom: 0, sync: null, sink: null, loaded: 0, rm: '', lo: '' }); Net.hashes.clear();
   MODE = 'online'; ME = host ? 'p1' : 'p2'; FOE = RP.other(ME);
   LS.set('rp-online-session', host ? { code: Net.code, role: 'host', gid: c.gid, cfg: c } : { code: Net.code, role: 'guest', gid: c.gid });
-  const s = RP.newState({ seed: c.seed, map: c.m, quick: c.q, mode: 'online', players: [{ name: c.n1, color: COLS.p1 }, { name: c.n2, color: COLS.p2 }] });
+  const s = RP.newState({ seed: c.seed, map: c.m, quick: c.q, mode: 'online', players: [{ name: c.n1, color: COLS.p1, lord: c.l1 }, { name: c.n2, color: COLS.p2, lord: c.l2 }] });
   s.who = { g: c.gid, i: [c.i1 || '', c.i2 || ''] }; // for the rivalry record
   begin(s);
-  toast(`The war has begun. You are ${S.P[ME].name}, in ${host ? 'blue' : 'red'}. ${Setup.words(c.m, c.q)}.`, 'good');
+  toast(`The war has begun. You are ${S.P[ME].name}${lordTag(ME)}, in ${host ? 'blue' : 'red'}. You face ${S.P[FOE].name}${lordTag(FOE)}. ${Setup.words(c.m, c.q)}.`, 'good');
 }
 function joinPrompt() {
   modal(`<h2>Join a game</h2><div class="field"><label for="cd">Game code</label><input id="cd" class="codein" maxlength="4" autocomplete="off" autocapitalize="characters"></div><div class="foot"><button class="btn" id="jB" type="button">Back</button><button class="btn primary" id="jGo" type="button">Join</button></div>`);
@@ -4561,12 +4613,13 @@ async function rejoin(sess) {
 }
 function showWait(t) { $('wait').hidden = false; if ($('waitMsg').innerHTML !== t) $('waitMsg').innerHTML = t; }
 function hideWait() { $('wait').hidden = true; }
+const lordTag = p => S.P[p].lord ? `, ${RP.LORDS[S.P[p].lord].name}` : '';
 function renderNet() {
   const bar = $('netbar');
   if (MODE !== 'online') { bar.hidden = true; if (MODE === 'local' || !S) hideWait(); return; }
   bar.hidden = false;
   const P = Net.peer, alive = P && Date.now() - Net.peerSeenAt < 6000, ms = Math.round(Net.rtt);
-  const html = `<span class="who"><span class="dot" style="background:${colOf(ME)}"></span><b>You</b></span><span class="vs">versus</span><span class="who"><span class="dot" style="background:${colOf(FOE)}"></span><b>${esc(S.P[FOE].name)}</b></span><span class="lag ${!alive || ms > 600 ? 'bad' : ''}">${alive ? `${ms} ms` : 'not connected'}</span><span class="lag">game ${esc(Net.code || '')}</span>`;
+  const html = `<span class="who"><span class="dot" style="background:${colOf(ME)}"></span><b>You${lordTag(ME)}</b></span><span class="vs">versus</span><span class="who"><span class="dot" style="background:${colOf(FOE)}"></span><b>${esc(S.P[FOE].name)}${lordTag(FOE)}</b></span><span class="lag ${!alive || ms > 600 ? 'bad' : ''}">${alive ? `${ms} ms` : 'not connected'}</span><span class="lag">game ${esc(Net.code || '')}</span>`;
   if (bar.innerHTML !== html) bar.innerHTML = html;
   if (Net.sync || Net.sink) return;
   const stalled = Net.st === 'play' && Net.stallFrom && performance.now() - Net.stallFrom > 1500;

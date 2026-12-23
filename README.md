@@ -34,6 +34,10 @@ Inside Claude, `online.html` uses the Claude artifact's multiplayer room. Anywhe
 
 Both players must use the same kind of copy: a Claude copy can't join a GitHub copy. Messages go through a public broker, so anyone who guessed the game code could read them; there's nothing private in them. To test against your own broker, add `?relay=ws://localhost:8881` to the address.
 
+### Choosing a lord
+
+Before each war, rematch and practice game, each player picks one of four lords. The choice lasts for that war, and a rival's choice stays hidden until the war begins. The strengths and weaknesses are the numbers in `LORDS`, near the top of `RP` in `online.html`; the words shown to players sit beside them, so change both together. Whoever sets up the war can also turn lords off, and then both sides are exactly equal.
+
 ### Maps and length
 
 Whoever sets up a war picks the map (border country, islands, mountain passes, one big river, or a surprise) and the length. A full war runs 40 to 60 minutes. A quick war takes about 20: gathering, building, training and research run 2.5 times as fast, marching and fighting don't, and it ends at 25 minutes at the latest. In the code, `MAPS`, `LAND` and `genMap` make the maps, and `QUICK` sets the pace of a quick war.
