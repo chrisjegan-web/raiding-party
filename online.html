@@ -1886,7 +1886,7 @@ const STYLES = {
 // This all happens here rather than in RP, so it can't touch an online game.
 const LEVELS = {
   easy: { name: 'Easy', every: 8, quick: 24, gain: 0.75, army: 0.65, early: 1.8, sure: 1.25 },
-  normal: { name: 'Normal', every: 2, quick: 12, gain: 0.9, army: 0.85, early: 1.2, sure: 1.1 },
+  normal: { name: 'Normal', every: 2, quick: 12, gain: 0.86, army: 0.85, early: 1.2, sure: 1.1 },
   hard: { name: 'Hard', every: 2, quick: 6, gain: 1, army: 1, early: 1, sure: 1 }
 };
 const levelOf = P => LEVELS[P.lv] || LEVELS.hard; // no level set: computer against computer, in the balance simulations
@@ -4028,7 +4028,7 @@ const LORDS = {
 };
 const LEVEL_ABOUT = {
   easy: 'They gather a quarter less than you, keep smaller armies, react slowly and march late.',
-  normal: 'They gather a tenth less than you and keep slightly smaller armies. A fair fight that you should win more often than not.',
+  normal: 'They gather a seventh less than you and keep slightly smaller armies. A fair fight that you should win more often than not.',
   hard: 'They play by exactly the same rules as you, with no handicap. Tough, but it can be beaten.'
 };
 // the choice of lord before a war: one button for each, each saying what it gives and what it costs
