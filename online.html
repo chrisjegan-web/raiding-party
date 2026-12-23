@@ -396,6 +396,7 @@ body.watching .stage { box-shadow: inset 0 0 0 3px rgba(240, 140, 116, 0.55); }
       <details class="help"><summary>How to play</summary><ul>
         <li>Click a heading in the Build panel to fold it away. Pick a building, then click inside your land (the gold ring) to place it. Mines and quarries go on ore or rock. Farms, cottages, stone houses and barracks stay in hand so you can place several; other buildings are placed once (hold <kbd>Shift</kbd> for more). To stop, click anything else on the map, press Done or <kbd>Esc</kbd>, or right-click.</li>
         <li>You can see a building's <b>level</b> on the map. Upgraded buildings grow taller, with better walls and roofs, and carry gold stars: two for level 2, three for level 3. No stars means level 1. Your rival's buildings show theirs too.</li>
+        <li>While something is being upgraded, a <b>tag under the building</b> shows a bar filling up and the time left. It covers building levels, blacksmith work, your capital's next rank and new walls. Your realm panel lists them too. Only you can see your tags.</li>
         <li>You can see <b>weapon and armour upgrades</b> on soldiers, your rival's too. Weapons go from dull iron to grey steel, then large bright steel, then gold. Armour goes from leather caps to iron helmets, then steel plate, then gilded plate with a plume.</li>
         <li>Click a <b>blacksmith</b> to choose upgrades. Each one works on one upgrade at a time, so a second lets you make two at once. If a blacksmith burns, the upgrade it was working on is lost.</li>
         <li>Click a soldier to select it, or drag a box around several. <kbd>Q</kbd> musters your whole army (garrisons stay put), <kbd>E</kbd> your scouts.</li>
@@ -3212,6 +3213,7 @@ function draw(dt) {
     if (b.t === 'hall' || selB === b.id || b.hp < b.mx - 1) plateFor(b, it.ghost);
   }
   for (const it of list) if (it.b && it.b.bt >= 1) { if (it.ghost) ctx.globalAlpha = 0.6; levelStars(it.b); ctx.globalAlpha = 1; } // after everything else, so a tall building in front can't hide them
+  for (const it of list) if (it.b && !it.ghost) drawWorks(it.b);
   drawParts(); updateParts(dt); drawShots(dt);
   if (marker && marker.t > 0) { marker.t -= dt; ctx.strokeStyle = marker.c; ctx.lineWidth = 2; const k = 1 - marker.t / 0.8; ctx.beginPath(); ctx.ellipse(marker.x, marker.y, 6 + k * 14, (6 + k * 14) * 0.45, 0, 0, 7); ctx.stroke(); }
   // fog on top
@@ -3341,6 +3343,31 @@ function plateFor(b, ghost) {
     ctx.textAlign = 'start';
   } else if (!ghost) bar(b.x, top, d.w * 0.8, b.hp / b.mx, b.o === ME ? '#8fd16a' : '#f0705a');
   if (selB === b.id) { ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.strokeRect(b.x - d.w / 2 - 4, b.y - d.h / 2 - 4, d.w + 8, d.h + 8); ctx.setLineDash([]); }
+}
+// what one of your buildings is busy improving: [what, share done, seconds left]
+const upLeft = b => secs((1 - b.up) * RP.upgTime(b)), rankLeft = P => secs((1 - P.rankUp) * RANKS[P.rank + 1].time), techLeft = (b, P) => secs((1 - b.rt) * TECH[b.rk].time[P.tech[b.rk]]);
+const wallLeft = (v, w) => secs((1 - w.bt) * (w === v.owall ? RP.OWALL : RP.WALL[w.lv]).bt), leftText = n => n < 60 ? n + 's' : clockLeft(n * TPS);
+function worksOf(b) {
+  const P = S.P[ME], out = []; if (b.o !== ME || b.bt < 1 || b.hp <= 0) return out;
+  if (b.up) out.push([`Level ${b.lv + 1}`, b.up, upLeft(b)]);
+  if (b.rk) out.push([upName(b.rk, P), b.rt, techLeft(b, P)]);
+  if (b.t === 'hall') { const v = S.vil[b.v]; if (v.pend) return out;
+    if (v.cap && P.rankUp) out.push([RANKS[P.rank + 1].name, P.rankUp, rankLeft(P)]);
+    for (const w of [v.wall, v.owall]) if (w && w.hp > 0 && w.bt < 1) out.push([w === v.owall ? 'Town wall' : RP.WALL[w.lv].name, w.bt, wallLeft(v, w)]); }
+  return out;
+}
+// a small tag under the building with a bar that fills up. Only you see yours. It holds its size when you zoom out.
+function drawWorks(b) {
+  const ws = worksOf(b); if (!ws.length) return;
+  const k = clamp(1 / cam.z, 0.7, 1.7), stars = RP.UPGRADABLE[b.t] && b.lv > 1;
+  ctx.save(); ctx.translate(b.x, b.y + B[b.t].h / 2 + (stars ? 6 + 9 * k : 4)); ctx.scale(k, k); ctx.font = '600 12px "Alegreya Sans", sans-serif'; ctx.textAlign = 'center';
+  ws.forEach(([name, f, left], i) => {
+    const t = `${name} · ${leftText(left)}`, w = Math.max(64, ctx.measureText(t).width + 14), y = i * 25;
+    ctx.fillStyle = 'rgba(26,17,9,0.88)'; ctx.beginPath(); ctx.roundRect(-w / 2, y, w, 23, 4); ctx.fill(); ctx.strokeStyle = '#b98d36'; ctx.lineWidth = 0.9; ctx.stroke();
+    ctx.fillStyle = '#f6e7c4'; ctx.fillText(t, 0, y + 12.5);
+    ctx.fillStyle = '#5a4422'; ctx.fillRect(-w / 2 + 6, y + 16, w - 12, 3.5); ctx.fillStyle = '#ffd75e'; ctx.fillRect(-w / 2 + 6, y + 16, (w - 12) * clamp(f, 0, 1), 3.5);
+  });
+  ctx.restore();
 }
 // land is drawn as one merged shape: a soft fill plus a dashed edge only where it meets the outside
 const LNDS = 0.5; let landKey = {};
@@ -3673,14 +3700,14 @@ function flagPanel(b) {
 }
 function repairBtn(b, P) { if (b.rp) return `<p>Being repaired… ${Math.round(b.hp / b.mx * 100)}%</p>`; const c = RP.repairCost(b); return `<div class="btns"><button class="pbtn" data-act="fix" data-id="${b.id}" type="button" ${RP.canPay(P, c) ? '' : 'disabled'}>Repair<small>${costHTML(c, P)}</small></button></div>`; }
 const upName = (k, P) => `${TECH[k].name}${TECH[k].max > 1 ? ' ' + (P.tech[k] + 1) : ''}`;
-const smithWork = (b, P) => `<p>${b.bt < 1 ? 'Paused until rebuilt: ' : 'Working on '}${upName(b.rk, P)}… ${Math.round(b.rt * 100)}%</p><div class="prog"><i style="width:${Math.round(b.rt * 100)}%"></i></div>`;
+const smithWork = (b, P) => `<p>${b.bt < 1 ? 'Paused until rebuilt: ' : 'Working on '}${upName(b.rk, P)}… ${Math.round(b.rt * 100)}% (${leftText(techLeft(b, P))} left)</p><div class="prog"><i style="width:${Math.round(b.rt * 100)}%"></i></div>`;
 // what a blacksmith can make: shown as soon as you click one
 function upgradeList(b, P) {
   const all = RP.smithsOf(S, ME), free = all.some(o => o.bt >= 1 && !o.rk);
   let h = `<h4>Upgrades</h4>`;
   if (b.rk) h += smithWork(b, P) + `<p>${free ? 'Another of your blacksmiths is free: anything you pick now goes to it.' : `${all.length > 1 ? 'All your blacksmiths are' : 'This blacksmith is'} busy. Build another to work on more at once.`}</p>`;
   return h + `<ul class="techs">${TECH_ORDER.map(k => { const T = TECH[k], l = P.tech[k], done = l >= T.max, on = RP.smithOn(S, ME, k), lock = !done && T.rank[l] > P.rank;
-    return `<li class="${done ? 'done' : ''}"><div><b>${T.name}${T.max > 1 ? ` ${Math.min(l + 1, T.max)}/${T.max}` : ''}</b><span>${T.desc}</span></div>${done ? '<span>Done</span>' : on ? `<span>${Math.round(on.rt * 100)}%</span>` : `<button class="pbtn" data-act="research" data-id="${b.id}" data-k="${k}" type="button" ${lock || !free || !RP.canPay(P, T.cost[l]) ? 'disabled' : ''}>${lock ? RANKS[T.rank[l]].name : costHTML(T.cost[l], P)}<small>${secs(T.time[l])}s</small></button>`}</li>`; }).join('')}</ul>`;
+    return `<li class="${done ? 'done' : ''}"><div><b>${T.name}${T.max > 1 ? ` ${Math.min(l + 1, T.max)}/${T.max}` : ''}</b><span>${T.desc}</span></div>${done ? '<span>Done</span>' : on ? `<span>${Math.round(on.rt * 100)}%, ${leftText(techLeft(on, P))}</span>` : `<button class="pbtn" data-act="research" data-id="${b.id}" data-k="${k}" type="button" ${lock || !free || !RP.canPay(P, T.cost[l]) ? 'disabled' : ''}>${lock ? RANKS[T.rank[l]].name : costHTML(T.cost[l], P)}<small>${secs(T.time[l])}s</small></button>`}</li>`; }).join('')}</ul>`;
 }
 function renderInfo() {
   const P = S.P[ME];
@@ -3714,8 +3741,8 @@ function renderInfo() {
       h += `<h4>Garrison ${n}/${RP.GAR_MAX}</h4><p>${n ? `Tribute is paid in full. Soldiers here fight 30% harder near the hall.` : `<b>${RP.isAngry(S, v) ? 'About to revolt' : 'Unrest'}:</b> with no garrison the village pays only half its tribute (${costHTML(Object.fromEntries(Object.entries(VTYPES[v.type].inc).map(([k, x]) => [k, Math.round(x * f * RP.paceOf(S))])))} a minute), and in <b class="num">${clockLeft(RP.revoltIn(S, v) * TPS)}</b> its people will throw you out and keep what you built here. One soldier is enough to stop it.`} Select soldiers and click this hall to station them here. If your rival's troops stand in the village with no defenders left, they take it in 25 seconds without burning it.</p>${RP.isAngry(S, v) ? '<p>Nobody here will join you as a levy now. Send a soldier from elsewhere.</p>' : `<p>Levies: the village raises spearmen who stay to guard it.</p>${trainButtons(b, P, ['spear'])}`}`; }
     if (mine && v.cap) { const L = S.u.find(u => u.o === ME && u.t === 'lord'), ng = S.u.filter(u => u.o === ME && u.t === 'guard').length;
       h += `<h4>Your lord</h4><p>${L ? `Health ${Math.round(L.hp)}/${Math.round(RP.uMax(S, L))}. ${RP.sheltered(S, L) ? `Safe in the hall while it stands above half. If an attack drives him out, ${Math.max(0, Math.min(L.gd === undefined ? RP.GUARD_MAX : L.gd, RP.GUARD_MAX - ng))} household guards come out with him.` : RP.inTerr(S, ME, L.x, L.y) ? 'Out in your land, where he can be attacked.' : 'Riding abroad under his banner: your rival can see him through the fog!'}` : ''} He is three times a swordsman. Click him to send him out; Retreat brings him home to shelter. If he falls, you lose. King's guard ${ng}/${RP.GUARD_MAX}: twice a swordsman, they ride wherever he goes, and each takes the place of a household guard.</p>${trainButtons(b, P)}`; }
-    if (v.wall) h += `<p>${RP.WALL[v.wall.lv].name} round the hall: ${v.wall.hp <= 0 ? 'broken' : v.wall.bt < 1 ? `going up, ${Math.round(v.wall.bt * 100)}%` : `${Math.round(v.wall.hp)}/${v.wall.mx}`}. While it stands, attackers must break it before they can hurt the hall or the soldiers inside it. The garrison still sallies out to fight enemies nearby. Rams hit walls twice as hard.</p>`;
-    if (v.owall) h += `<p>Town wall: ${v.owall.hp <= 0 ? 'broken' : v.owall.bt < 1 ? `going up, ${Math.round(v.owall.bt * 100)}%` : `${Math.round(v.owall.hp)}/${v.owall.mx}`}. It shields every building within ${RP.wallR(v)} paces, and must fall before the inner wall can be reached.</p>`;
+    if (v.wall) h += `<p>${RP.WALL[v.wall.lv].name} round the hall: ${v.wall.hp <= 0 ? 'broken' : v.wall.bt < 1 ? `going up, ${Math.round(v.wall.bt * 100)}% (${leftText(wallLeft(v, v.wall))} left)` : `${Math.round(v.wall.hp)}/${v.wall.mx}`}. While it stands, attackers must break it before they can hurt the hall or the soldiers inside it. The garrison still sallies out to fight enemies nearby. Rams hit walls twice as hard.</p>`;
+    if (v.owall) h += `<p>Town wall: ${v.owall.hp <= 0 ? 'broken' : v.owall.bt < 1 ? `going up, ${Math.round(v.owall.bt * 100)}% (${leftText(wallLeft(v, v.owall))} left)` : `${Math.round(v.owall.hp)}/${v.owall.mx}`}. It shields every building within ${RP.wallR(v)} paces, and must fall before the inner wall can be reached.</p>`;
     if (mine && !v.pend) {
       const w = v.wall, lv = !w || w.hp <= 0 ? (w ? w.lv : 1) : w.lv + 1;
       if (lv <= 2 && !(w && w.bt < 1)) { const W2 = RP.WALL[lv], cost = RP.wallCost(S, ME, W2), lock = W2.rank > P.rank; h += `<div class="btns"><button class="pbtn" data-act="wall" data-v="${v.id}" type="button" ${lock || !RP.canPay(P, cost) ? 'disabled' : ''}>${w && w.hp <= 0 ? 'Rebuild the' : w ? 'Upgrade to a' : 'Build a'} ${W2.name.toLowerCase()}<small>${lock ? `needs ${RANKS[W2.rank].name} rank` : `${costHTML(cost, P)} · ${secs(W2.bt)}s · ${W2.hp} strength`}</small></button></div>`; if (!w) h += `<p>A palisade hugs the hall itself, with just room inside for the garrison. Nothing can be built in that space.</p>`; }
@@ -3739,7 +3766,7 @@ function renderInfo() {
   if (B[b.t].trains && b.bt >= 1) h += `<h4>Train</h4>${trainButtons(b, P)}`;
   if (B[b.t].trains) h += flagPanel(b);
   if (RP.UPGRADABLE[b.t] && b.bt >= 1) {
-    if (b.up) h += `<p>Upgrading to level ${b.lv + 1}… ${Math.round(b.up * 100)}% (${secs((1 - b.up) * RP.upgTime(b))}s left). It does no work until it is done.</p><div class="prog"><i style="width:${Math.round(b.up * 100)}%"></i></div>`;
+    if (b.up) h += `<p>Upgrading to level ${b.lv + 1}… ${Math.round(b.up * 100)}% (${leftText(upLeft(b))} left). It does no work until it is done.</p><div class="prog"><i style="width:${Math.round(b.up * 100)}%"></i></div>`;
     else if (b.lv < 3) { const c = RP.upgCost(b), lock = b.lv === 2 && P.rank < 1 ? 'needs Town rank' : b.t === 'farm' && RP.millOf(S, b) === 1 ? 'needs a mill nearby' : ''; const gain = d.prod ? `output ×${RP.lvMul({ t: b.t, lv: b.lv + 1 })} instead of ×${RP.lvMul(b)}` : d.hous ? `room for ${Math.floor(d.hous * LVL[b.lv + 1])}` : b.t === 'tower' ? 'hits harder and sees further' : b.t === 'lodge' ? 'scouts 15% faster and see further' : b.t === 'mill' ? 'nearby farms get another 10%' : b.t === 'granary' ? 'upkeep another 10% lower, and another third of your stores saved' : 'trains 25% faster'; h += `<div class="btns"><button class="pbtn" data-act="upg" data-id="${b.id}" type="button" ${lock || !RP.canPay(P, c) ? 'disabled' : ''}>Upgrade to level ${b.lv + 1}<small>${lock ? lock : `${costHTML(c, P)} · ${secs(RP.upgTime(b))}s, idle meanwhile`}</small></button></div><p>Level ${b.lv + 1}: ${gain}. Upkeep stays the same, so it pays back over a few minutes.</p>`; }
   }
   if (b.t === 'market' && b.bt >= 1) h += tradeHTML(b, P);
@@ -3753,7 +3780,7 @@ function renderRealm() {
   let h = `<h3>Your realm</h3><div class="ranks">${RANKS.map((r, i) => `<span class="rk ${i < P.rank ? 'done' : i === P.rank ? 'cur' : ''}">${r.name}</span>`).join('<i>›</i>')}</div>`;
   if (P.rank < 3) {
     const R = RANKS[P.rank + 1], held = S.vil.filter(v => v.owner === ME && !v.cap).length;
-    if (P.rankUp) h += `<p>Growing into a ${R.name.toLowerCase()}… ${Math.round(P.rankUp * 100)}%</p><div class="prog"><i style="width:${Math.round(P.rankUp * 100)}%"></i></div>`;
+    if (P.rankUp) h += `<p>Growing into a ${R.name.toLowerCase()}… ${Math.round(P.rankUp * 100)}% (${leftText(rankLeft(P))} left)</p><div class="prog"><i style="width:${Math.round(P.rankUp * 100)}%"></i></div>`;
     else {
       h += `<ul class="reqs"><li class="${P.vil + RP.soldiersOf(S, ME) >= R.need.pop ? 'ok' : ''}">${R.need.pop} people (${P.vil + RP.soldiersOf(S, ME)})</li>${R.need.b.map(t => `<li class="${cnt(S, ME, t) ? 'ok' : ''}">A ${B[t].name.toLowerCase()}</li>`).join('')}${R.need.vil ? `<li class="${held >= R.need.vil ? 'ok' : ''}">${R.need.vil} captured village${R.need.vil > 1 ? 's' : ''} (${held})</li>` : ''}</ul>`;
       const block = RP.rankBlock(S, ME);
@@ -3763,6 +3790,8 @@ function renderRealm() {
   }
   const smiths = RP.smithsOf(S, ME), ready = smiths.filter(b => b.bt >= 1);
   h += `<h4>Upgrades</h4>`;
+  const ups = S.b.filter(b => b.o === ME && b.up).sort((a, b) => upLeft(a) - upLeft(b)); // soonest done first
+  h += ups.slice(0, 4).map(b => `<p>${B[b.t].name} to level ${b.lv + 1}… ${Math.round(b.up * 100)}% (${leftText(upLeft(b))} left)</p><div class="prog"><i style="width:${Math.round(b.up * 100)}%"></i></div>`).join('') + (ups.length > 4 ? `<p>And ${ups.length - 4} more.</p>` : '');
   if (!smiths.length) h += `<p>Build a blacksmith (Town rank) to upgrade weapons and armour and unlock new troops.</p>`;
   else {
     h += smiths.filter(b => b.rk).map(b => smithWork(b, P)).join('');
