@@ -411,7 +411,10 @@ body.watching .stage { box-shadow: inset 0 0 0 3px rgba(240, 140, 116, 0.55); }
         <li>A <b>market</b> (Town rank) trades any goods for any others. Every sale makes what you sell cheaper and what you buy dearer, so spread your trades out: prices settle again in a couple of minutes. Upgrade it for better rates and steadier prices. At level 3 the market takes no cut.</li>
         <li>From Stronghold rank an <b>Ogre den</b> keeps up to 3 <b>ogres</b>. Each is slow but has ten times a spearman's health, crushes foot soldiers and archers, and batters buildings twice as hard as other troops. Horsemen and knights are their bane: they do two and a half times their damage to an ogre, so a few riders bring one down fast.</li>
         <li>Every few minutes there is a <b>surprise event</b>, shown at the top left of the map and as a gold marker (click the notice to look there). A <b>bandit camp</b> guards treasure, a <b>merchant caravan</b> crosses the country, and a <b>harsh winter</b> halves what farms give, slows everyone's march and strands grain wagons in the snow. To take a prize, beat its guards, then keep soldiers beside it for 8 seconds. If your rival's men are there too, nobody gets it until one side is driven off.</li>
-        <li>The <b>Outlaw</b>'s foot soldiers <b>hide</b> when they stand in thick forest (the bright patches, when you have them selected). A green sprig marks a hidden man, and only his own side can see him. Hidden men wait until an enemy is close, then spring out and hit 50% harder for 8 seconds (a red sprig). They hide again once nobody has been near for 6 seconds. Ordinary soldiers only notice them from 80 paces, but scouts, watchtowers and halls spot them from 200, and then there is no surprise. Men in hiding can't hold or take a village. Horsemen, ogres, rams and the lord can't hide.</li>
+        <li>The <b>Outlaw</b>'s foot soldiers <b>hide</b> when they stand in thick forest (the bright patches, when you have them selected). A green sprig marks a hidden man, and only his own side can see him. Hidden men wait until an enemy is close, then spring out and hit 35% harder for 8 seconds (a red sprig). They hide again once nobody has been near for 6 seconds. Ordinary soldiers only notice them from 80 paces, but scouts, watchtowers and halls spot them from 200, and then there is no surprise. Men in hiding can't hold or take a village. Horsemen, ogres, rams and the lord can't hide.</li>
+        <li>The Outlaw lives by <b>raiding</b>, and has no fixed home. Their <b>main camp</b> has no walls, but click it and press Pack up and move, and it takes to the road with your land and all. It takes 8 seconds to pitch, then must rest a minute. On the road it trains nobody and the chief has no shelter. The Outlaw still loses if the main camp burns or the chief falls. Your rival is told when you break camp, but not where you go.</li>
+        <li>The Outlaw can also build a <b>hidden camp</b> anywhere their soldiers stand, away from villages they don't hold: one at first, two at Stronghold, three at Castle. It raises spearmen and archers, heals men nearby, and can't be seen in thick forest. It packs onto a wagon in 4 seconds, to be pitched again somewhere else.</li>
+        <li>Against an Outlaw, half of what your captured villages pay comes by <b>supply cart</b>, which drives itself to your capital. Every cart the Outlaw robs is theirs, with half as much again, so post men on the road. Their men also burn buildings 40% faster and carry off half as much loot again.</li>
         <li>When enemies reach your capital, villagers take up arms as militia, and the hall shoots harder at higher ranks.</li>
         <li>Each realm has a <b>Lord</b> (three times a swordsman's strength). While he is home he shelters in his hall, and you can see him on the ramparts when it is attacked. Once the hall is beaten below half he comes out to fight with up to 8 <b>household guards</b> (each a little stronger than a spearman). When the attack is seen off they all go back, and he is safe again once the hall mends above half. Fallen household guards are replaced one every 30 seconds of peace. You can click him and lead him out to fight, but outside your own land he flies his banner and your rival can see him through the fog. Kill your rival's lord and you win at once. At Castle rank, with Weapons and Armour fully researched, your capital can train up to 8 <b>King's guard</b> (twice a swordsman) who ride wherever he goes. Each one takes the place of a household guard.</li>
         <li>You can also win by burning your rival's capital (rams help a lot), or by holding every village but one for 3 minutes. If neither happens by 80 minutes, the stronger realm wins.</li><li>In a <b>quick war</b>, gathering, building, training and research go two and a half times as fast. Marching and fighting don't. You need to hold every village but one for only 72 seconds, and at 25 minutes the realm with more villages wins.</li><li>Mountains can't be crossed or built on, only gone round or through a pass. Bridges are quick to cross; fords and shallows slow everyone down.</li><li>Online, both of you play at once. The Pause button pauses for both of you.</li>
@@ -476,9 +479,10 @@ const B = {
   granary: { name: 'Granary', w: 40, h: 34, hp: 320, cost: { wood: 50, stone: 30 }, wk: 0, bt: 10, rank: 1, desc: 'Each level cuts army food upkeep by 10% and hides a third of your stores from pillage.' },
   outpost: { name: 'Outpost', w: 32, h: 32, hp: 300, cost: { wood: 60, stone: 30 }, wk: 1, bt: 12, rank: 0, sight: 260, desc: 'Pushes your land out 150 paces. Build it in your land or anywhere your soldiers stand. Two, plus one per rank.' },
   workshop: { name: 'Siege workshop', w: 58, h: 46, hp: 500, cost: { wood: 90, stone: 50, iron: 30 }, wk: 2, bt: 14, rank: 2, trains: ['ram'], desc: 'Builds battering rams.' },
-  den: { name: 'Ogre den', w: 56, h: 44, hp: 640, cost: { wood: 80, stone: 60, food: 80 }, wk: 0, bt: 14, rank: 2, trains: ['ogre'], desc: 'Keeps ogres: huge, slow brutes that soak up blows and batter buildings. Three at a time at most. Horsemen cut them down.' }
+  den: { name: 'Ogre den', w: 56, h: 44, hp: 640, cost: { wood: 80, stone: 60, food: 80 }, wk: 0, bt: 14, rank: 2, trains: ['ogre'], desc: 'Keeps ogres: huge, slow brutes that soak up blows and batter buildings. Three at a time at most. Horsemen cut them down.' },
+  hideout: { name: 'Hidden camp', w: 54, h: 40, hp: 320, cost: { wood: 50, food: 30 }, wk: 0, bt: 8, rank: 0, sight: 200, trains: ['spear', 'archer'], only: 'camps', desc: 'Goes anywhere your soldiers stand. Raises and heals men, hides in a forest, and packs onto a wagon to get away.' }
 };
-const BUILD_ORDER = ['farm', 'house', 'lumber', 'quarry', 'lodge', 'mill', 'barracks', 'stonehouse', 'tower', 'granary', 'outpost', 'blacksmith', 'market', 'ironmine', 'goldmine', 'stables', 'workshop', 'den'];
+const BUILD_ORDER = ['farm', 'house', 'lumber', 'quarry', 'lodge', 'mill', 'barracks', 'stonehouse', 'tower', 'granary', 'outpost', 'blacksmith', 'market', 'ironmine', 'goldmine', 'stables', 'workshop', 'den', 'hideout'];
 const WALL = [null, { name: 'Palisade', cost: { wood: 150 }, hp: 1600, rank: 0, bt: 30 }, { name: 'Stone wall', cost: { stone: 220, wood: 40 }, hp: 3600, rank: 2, bt: 45 }];
 const wallR = v => v.cap ? 175 : 125;
 // the keep wall (palisade, then stone) hugs the hall: a tight box with room for the garrison and nothing else
@@ -493,7 +497,7 @@ const LORDS = {
   balanced: { name: 'the Steward', farm: 1.2, hit: 0.9, good: 'Farms make 20% more food.', bad: 'All your soldiers hit 10% softer.' },
   expander: { name: 'the Land-grabber', tribute: 1.4, home: 0.75, good: 'Captured villages pay 40% more tribute.', bad: 'The hall of your own capital is 25% weaker.' },
   raider: { name: 'the Raider', rideSpeed: 1.25, rideCost: 0.65, loot: 1.5, farm: 0.9, good: 'Horsemen and knights are 25% faster and cost 35% less, and pillaging a village brings 50% more.', bad: 'Farms make 10% less food.' },
-  outlaw: { name: 'the Outlaw', hide: 1.5, wallHp: 0.6, home: 0.8, good: 'Foot soldiers hide in forests until an enemy comes close, and hit 50% harder for 8 seconds when they spring out.', bad: 'Walls are 40% weaker, and the hall of your own capital is 20% weaker.', beat: 'Scouts and watchtowers spot hidden men from 200 paces, and a felled forest hides nobody.' }
+  outlaw: { name: 'the Outlaw', hide: 1.35, march: 1.1, camps: 1, rob: 1, burn: 1.4, sack: 1.5, roam: 1, home: 0.8, good: 'No fixed home: your main camp can pack up and move, and so can your hidden camps. Foot soldiers march 10% faster, hide in forests, and hit 35% harder for 8 seconds when they spring out. They burn buildings 40% faster for half as much loot again, and rob supply carts.', bad: 'Your main camp has no walls and is 20% weaker than a capital, and on the road your chief has no shelter. No King\'s guard.', beat: 'Find the main camp and burn it, or kill the chief, to win. Scouts and watchtowers spot hidden men and camps from 200 paces, and a felled forest hides nobody. Guard the roads your supply carts take.' }
 };
 const NO_LORD = {};
 const lordKey = k => Object.hasOwn(LORDS, String(k)) ? String(k) : null;
@@ -519,15 +523,20 @@ const U = {
   militia: { name: 'Militia', plural: 'Militia', hp: 45, dmg: 5, range: 16, speed: 46, cd: 1.1, sight: 150, cost: {}, pop: 1, time: 0, r: 7, rank: 99, upk: 0, fixed: true },
   // ogre: a slow tank with a lot of health; hits buildings twice as hard as other foot soldiers; horsemen and knights do 2.5x damage to it
   ogre: { name: 'Ogre', plural: 'Ogres', hp: 600, dmg: 22, range: 20, speed: 28, cd: 1.6, sight: 150, weak: 'horse', smash: true, cost: { food: 90, iron: 30, gold: 40 }, pop: 3, time: 24, r: 12, rank: 2, upk: 3 },
+  // the Outlaw's camp on the move, and the carts that take tribute home from villages in a war against an Outlaw. civ: not a soldier, so it
+  // neither holds nor takes a village and nobody raises the alarm for it
+  wagon: { name: 'Camp wagon', plural: 'Camp wagons', hp: 260, dmg: 0, range: 0, speed: 46, cd: 1, sight: 150, cost: {}, pop: 0, time: 0, r: 11, rank: 99, upk: 0, civ: true },
+  cart: { name: 'Supply cart', plural: 'Supply carts', hp: 70, dmg: 0, range: 0, speed: 38, cd: 1, sight: 90, cost: {}, pop: 0, time: 0, r: 10, rank: 99, upk: 0, civ: true, fixed: true },
   ram: { name: 'Battering ram', plural: 'Battering rams', hp: 300, dmg: 50, range: 20, speed: 26, cd: 2.2, sight: 120, cost: { wood: 60, iron: 20 }, pop: 2, time: 15, r: 11, rank: 2, upk: 1, siege: true }
 };
+// (a hidden camp raises spearmen and archers too)
 const TRAIN_AT = { scout: 'lodge', spear: 'barracks', archer: 'barracks', sword: 'barracks', pike: 'barracks', xbow: 'barracks', horse: 'stables', knight: 'stables', ram: 'workshop', guard: 'hall', ogre: 'den' };
 const GUARD_MAX = 8, OGRE_MAX = 3;
 // ogres: at most 3 alive or in training
 function ogreBlock(S, pid) { let n = S.u.filter(u => u.o === pid && u.t === 'ogre').length; for (const b of S.b) if (b.o === pid) n += b.q.filter(q => q === 'ogre').length; return n >= OGRE_MAX ? `Only ${OGRE_MAX} at a time` : null; }
 const capBlock = (S, pid, t) => t === 'guard' ? guardBlock(S, pid) : t === 'ogre' ? ogreBlock(S, pid) : null;
 // King's guard: Castle rank with Weapons and Armour fully researched; at most 8 alive or in training
-function guardBlock(S, pid) { const P = S.P[pid]; if (P.rank < 3) return 'Needs Castle rank'; if (P.tech.weap < TECH.weap.max || P.tech.armr < TECH.armr.max) return 'Needs Weapons and Armour fully researched'; let n = S.u.filter(u => u.o === pid && u.t === 'guard').length; for (const b of S.b) if (b.o === pid) n += b.q.filter(q => q === 'guard').length; return n >= GUARD_MAX ? `Only ${GUARD_MAX} at a time` : null; }
+function guardBlock(S, pid) { const P = S.P[pid]; if (roams(S, pid)) return 'An outlaw is no king'; if (P.rank < 3) return 'Needs Castle rank'; if (P.tech.weap < TECH.weap.max || P.tech.armr < TECH.armr.max) return 'Needs Weapons and Armour fully researched'; let n = S.u.filter(u => u.o === pid && u.t === 'guard').length; for (const b of S.b) if (b.o === pid) n += b.q.filter(q => q === 'guard').length; return n >= GUARD_MAX ? `Only ${GUARD_MAX} at a time` : null; }
 const TECH = {
   weap: { name: 'Weapons', max: 3, cost: [{ wood: 60, iron: 30 }, { iron: 80, gold: 30 }, { iron: 140, gold: 80 }], time: [30, 45, 60], rank: [1, 2, 3], desc: 'Every soldier hits 12% harder' },
   armr: { name: 'Armour', max: 3, cost: [{ food: 60, wood: 60 }, { iron: 80, gold: 20 }, { iron: 120, gold: 70 }], time: [30, 45, 60], rank: [1, 2, 3], desc: 'Every soldier gets 12% more health' },
@@ -894,9 +903,10 @@ function dmgMult(S, u) {
 }
 const uMax = (S, u) => U[u.t].hp * hpMult(S, u);
 const uRange = (S, u) => U[u.t].range + (u.o !== 'n' && U[u.t].ranged && S.P[u.o].tech.fletch ? 25 : 0);
-function uSpeed(S, u) { let s = U[u.t].speed * (u.lv > 1 ? 1 + 0.15 * (u.lv - 1) : 1); if (u.t === 'scout' && u.o !== 'n' && S.P[u.o].tech.scouting) s *= 1.2; if (famOf(u.t) === 'horse') s *= traitOf(S, u.o).rideSpeed || 1; return snowing(S) ? s * SNOW_MARCH : s; }
+function uSpeed(S, u) { let s = U[u.t].speed * (u.lv > 1 ? 1 + 0.15 * (u.lv - 1) : 1); if (u.t === 'scout' && u.o !== 'n' && S.P[u.o].tech.scouting) s *= 1.2; if (famOf(u.t) === 'horse') s *= traitOf(S, u.o).rideSpeed || 1; else if (u.t !== 'scout' && u.t !== 'cart' && !U[u.t].siege) s *= traitOf(S, u.o).march || 1; return snowing(S) ? s * SNOW_MARCH : s; }
 const unitCost = (S, pid, t) => famOf(t) === 'horse' ? cutCost(U[t].cost, traitOf(S, pid).rideCost) : U[t].cost;
-const wallHp = (S, pid, D) => Math.round(D.hp * (traitOf(S, pid).wallHp || 1));
+// an outlaw is no king: the main camp is never walled, and has no King's guard. What the seat of a realm is called
+const roams = (S, pid) => !!traitOf(S, pid).roam, seatName = (S, pid) => roams(S, pid) ? 'main camp' : 'capital';
 const wallCost = (S, pid, D) => cutCost(D.cost, traitOf(S, pid).wall); // D: a WALL level, or OWALL
 function sightOf(S, u) { let s = U[u.t].sight * (u.lv > 1 ? 1 + 0.15 * (u.lv - 1) : 1); if (u.o !== 'n' && S.P[u.o].tech.scouting) s = u.t === 'scout' ? s * 1.4 : s + 20; return s; }
 function bMax(S, b) {
@@ -914,12 +924,19 @@ function terrOf(S, v) { if (v.cap) return RANKS[S.P[v.cap].rank].terr; return 21
 // land: each village's circle, grown by your finished buildings (cottages and most buildings 105 paces, fields, camps and mines 80, towers and outposts 150, and these two are never capped),
 // but never more than 2x the village's own circle; outposts reach 150 paces wherever they stand
 const LANDR = { farm: 80, lumber: 80, quarry: 80, ironmine: 80, goldmine: 80, tower: 150, outpost: 150 };
-function landOf(S, pid) { const out = []; for (const v of S.vil) if (v.owner === pid && !v.pend) out.push([v.x, v.y, terrOf(S, v), v.id, 0]);
-  for (const b of S.b) { if (b.o !== pid || b.t === 'hall' || b.bt < 1 || b.hp <= 0) continue; const v = S.vil[b.v]; if (!v || v.pend) continue; if (b.t !== 'outpost' && v.owner !== pid) continue;
+function landOf(S, pid) { const out = []; for (const v of S.vil) if (v.owner === pid && !v.pend && !v.go) out.push([v.x, v.y, terrOf(S, v), v.id, 0]);
+  for (const b of S.b) { if (b.o !== pid || b.t === 'hall' || b.t === 'hideout' || b.bt < 1 || b.hp <= 0) continue; const v = S.vil[b.v]; if (!v || v.pend || v.go) continue; if (b.t !== 'outpost' && v.owner !== pid) continue;
     out.push([b.x, b.y, LANDR[b.t] || 105, b.v, b.t === 'outpost' || b.t === 'tower' ? 0 : terrOf(S, v) * 2]); }
   return out; }
 // an outpost may also go where your soldiers stand (within 150 paces of one), well away from other villages
 function outpostSite(S, pid, x, y) { if (!S.u.some(u => u.o === pid && u.t !== 'scout' && d2(u.x, u.y, x, y) < 150 * 150)) return null; let best = null, bd = 1e18; for (const v of S.vil) if (v.owner === pid && !v.pend) { const d = d2(v.x, v.y, x, y); if (d < bd) { bd = d; best = v; } } return best; }
+// hidden camps: one to begin with, a second at Stronghold and a third at Castle; those on a wagon count too
+const campMax = (S, pid) => 1 + Math.max(0, S.P[pid].rank - 1);
+const campsOf = (S, pid) => S.b.filter(b => b.o === pid && b.t === 'hideout' && b.hp > 0);
+const campCount = (S, pid) => campsOf(S, pid).length + S.u.filter(u => u.o === pid && u.t === 'wagon' && u.hp > 0).length;
+const siteFor = (S, pid, t, x, y) => t === 'hideout' ? (outpostSite(S, pid, x, y) && S.vil.find(v => v.cap === pid)) : inTerr(S, pid, x, y) || (t === 'outpost' && outpostSite(S, pid, x, y)); // a camp belongs to the capital, wherever it stands
+// a loaded wagon pitches camp where it stands, or on the nearest clear ground
+function pitchSpot(S, u) { for (const r of [0, 25, 50, 75, 100]) for (let k = 0; k < (r ? 8 : 1); k++) { const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1], [0.7, 0.7], [-0.7, 0.7], [-0.7, -0.7], [0.7, -0.7]][k], x = Math.round(u.x + dx * r), y = Math.round(u.y + dy * r); if (!placeError(S, u.o, 'hideout', x, y, u)) return [x, y]; } return null; }
 function inTerr(S, pid, x, y) { for (const [cx, cy, r, vid, lim] of landOf(S, pid)) { if (d2(cx, cy, x, y) > r * r) continue; const v = S.vil[vid]; if (lim && d2(v.x, v.y, x, y) > lim * lim) continue; return v; } return null; }
 function overlaps(S, t, x, y, ignore) {
   const d = B[t];
@@ -931,8 +948,10 @@ function placeError(S, pid, t, x, y, ign) {
   if (!d || t === 'hall') return 'Not a building';
   if (!ign && d.rank > P.rank) return `Needs ${RANKS[d.rank].name} rank`;
   if (x < d.w / 2 + 4 || y < d.h / 2 + 4 || x > W - d.w / 2 - 4 || y > H - d.h / 2 - 4) return 'Off the map';
-  const v = inTerr(S, pid, x, y) || (t === 'outpost' && outpostSite(S, pid, x, y)); if (!v) return t === 'outpost' ? 'Outposts go in your land or where your soldiers stand' : 'Outside your land';
-  if (t === 'outpost' && S.vil.some(w => w.owner !== pid && d2(w.x, w.y, x, y) < 260 * 260)) return 'Too close to a village you do not hold';
+  if (d.only && !traitOf(S, pid)[d.only]) return 'Only the Outlaw can pitch one';
+  if (t === 'hideout' && !ign && campCount(S, pid) >= campMax(S, pid)) return `You already have ${campMax(S, pid)} hidden camp${campMax(S, pid) > 1 ? 's' : ''}, the most at this rank`;
+  const v = siteFor(S, pid, t, x, y); if (!v) return t === 'outpost' ? 'Outposts go in your land or where your soldiers stand' : t === 'hideout' ? 'Camps go where your soldiers stand' : 'Outside your land';
+  if ((t === 'outpost' || t === 'hideout') && S.vil.some(w => w.owner !== pid && d2(w.x, w.y, x, y) < 260 * 260)) return 'Too close to a village you do not hold';
   for (let yy = y - d.h / 2; yy <= y + d.h / 2 + 0.1; yy += d.h / 2) for (let xx = x - d.w / 2; xx <= x + d.w / 2 + 0.1; xx += d.w / 2) { const c = cellOf(xx, yy); if (M.water[c]) return M.hill && M.hill[c] ? 'On a mountain' : 'On water'; }
   if (S.vil.some(w => { const [kw, kh] = keepBox(w); return Math.abs(x - w.x) < kw + d.w / 2 && Math.abs(y - w.y) < kh + d.h / 2; })) return 'Too close to the hall: that ground is kept clear for its wall and garrison';
   if (overlaps(S, t, x, y, ign)) return 'Too close to another building';
@@ -975,7 +994,7 @@ const revoltIn = (S, v) => { const R = revoltOf(S); return Math.max(0, R.calm + 
 const isAngry = (S, v) => !v.cap && v.owner !== 'n' && !v.pend && (v.un || 0) >= revoltOf(S).calm && !garCount(S, v);
 function unrestStep(S, v) { // once a second for each village a player holds
   let there = false, coming = false, army = false;
-  for (const u of S.u) { if (u.o !== v.owner || u.hp <= 0 || u.t === 'scout') continue; const near = d2(u.x, u.y, v.x, v.y) < 260 * 260; if (u.gar && u.gv === v.id) { if (near) there = true; else coming = true; } else if (near) army = true; }
+  for (const u of S.u) { if (u.o !== v.owner || u.hp <= 0 || u.t === 'scout' || U[u.t].civ) continue; const near = d2(u.x, u.y, v.x, v.y) < 260 * 260; if (u.gar && u.gv === v.id) { if (near) there = true; else coming = true; } else if (near) army = true; }
   if (there) { v.un = Math.max(0, (v.un || 0) - 8); return; } // a garrison calms the people within about half a minute
   if (coming || army || v.occ) return; // soldiers on their way, passing through, or fighting over the place: nobody dares move yet
   v.un = (v.un || 0) + 1; const R = revoltOf(S);
@@ -1112,9 +1131,9 @@ function findPath(S, x0, y0, x1, y1) {
 const emitFx = (S, o) => { const C = S._c; if (C && C.fx) C.fx.push(o); };
 function alive(S, id) { const e = cache(S).byId.get(id); return e && e.hp > 0 ? e : null; }
 // the lord shelters in his hall, out of reach, until the hall is beaten below half; then he comes out to fight
-function sheltered(S, u) { if (u.t !== 'lord') return false; const v = S.vil[u.gv], h = v && cache(S).byId.get(v.hall); return !!(h && h.hp > h.mx * 0.5 && d2(u.x, u.y, v.x, v.y + 34) < 90 * 90); }
+function sheltered(S, u) { if (u.t !== 'lord') return false; const v = S.vil[u.gv]; if (v && v.go) return false; const h = v && cache(S).byId.get(v.hall); return !!(h && h.hp > h.mx * 0.5 && d2(u.x, u.y, v.x, v.y + 34) < 90 * 90); }
 // enemy soldiers close enough to a capital to count as an attack on it
-function siegeAt(S, v) { let t = false; if (!cache(S).grid) return false; unitsNear(S, v.x, v.y, 340, u => { if (u.o !== v.owner && u.o !== 'n' && u.hp > 0 && u.t !== 'scout' && !u.hid && d2(u.x, u.y, v.x, v.y) < 340 * 340) { t = true; return false; } }); return t; }
+function siegeAt(S, v) { let t = false; if (!cache(S).grid) return false; unitsNear(S, v.x, v.y, 340, u => { if (u.o !== v.owner && u.o !== 'n' && u.hp > 0 && u.t !== 'scout' && !U[u.t].civ && !u.hid && d2(u.x, u.y, v.x, v.y) < 340 * 340) { t = true; return false; } }); return t; }
 const lordOf = (S, pid) => S.u.find(u => u.o === pid && u.t === 'lord' && u.hp > 0);
 function targetable(S, e) {
   if (!e || e.hp <= 0 || e.hid) return false;
@@ -1140,7 +1159,7 @@ function unitsNear(S, x, y, r, fn) {
 }
 function nearestEnemyUnit(S, me, x, y, r) {
   let best = null, bd = r * r;
-  unitsNear(S, x, y, r, u => { if (u.hp <= 0 || u.o === me.o || u.hid) return; if (u.t === 'lord' && sheltered(S, u)) return; if (me.o === 'n' && u.o === 'n') return; const dd = d2(u.x, u.y, x, y); if (dd < bd || (dd === bd && best && u.id < best.id)) { bd = dd; best = u; } });
+  unitsNear(S, x, y, r, u => { if (u.hp <= 0 || u.o === me.o || u.hid || (u.t === 'cart' && (me.o === 'n' || isB(me)))) return; if (u.t === 'lord' && sheltered(S, u)) return; if (me.o === 'n' && u.o === 'n') return; const dd = d2(u.x, u.y, x, y); if (dd < bd || (dd === bd && best && u.id < best.id)) { bd = dd; best = u; } });
   return best;
 }
 function nearestEnemyBuilding(S, me, x, y, r) {
@@ -1211,9 +1230,10 @@ function hit(S, src, tgt, dmg, fx) {
     if (tgt.hp <= 0) {
       if (src && src.xp !== undefined) src.xp++;
       if (src && src.o !== 'n' && S.P[src.o]) S.P[src.o].stats.kills++;
-      if (tgt.o !== 'n') S.P[tgt.o].stats.lost++;
-      if (src && src.o !== tgt.o && src.o !== 'n' && tgt.o !== 'n') fallen(S, tgt);
-    } else if (tgt.o !== 'n' && src && src.x !== undefined && !tgt.tg && (!tgt.ord || tgt.ord.k === 'guard' || tgt.ord.k === 'hold')) {
+      if (tgt.load && src && src.o !== 'n' && src.o !== tgt.o) robbed(S, tgt, src.o);
+      if (tgt.o !== 'n' && !U[tgt.t].civ) S.P[tgt.o].stats.lost++;
+      if (!U[tgt.t].civ && src && src.o !== tgt.o && src.o !== 'n' && tgt.o !== 'n') fallen(S, tgt);
+    } else if (tgt.o !== 'n' && U[tgt.t].dmg > 0 && src && src.x !== undefined && !tgt.tg && (!tgt.ord || tgt.ord.k === 'guard' || tgt.ord.k === 'hold')) {
       // fight back when struck while idle
       if (dist(src.x, src.y, tgt.x, tgt.y) < 260 && !isB(src)) tgt.tg = src.id;
     }
@@ -1228,7 +1248,7 @@ function buildingDown(S, b, src) {
       b.hp = 0;
       S.P[v.cap].out = true;
       S.over = { winner: by, reason: 'capital', t: S.tick };
-      logA(S, 'all', `${S.P[by].name} has burned ${v.name}, the capital of ${S.P[v.cap].name}!`, 'bad');
+      logA(S, 'all', `${S.P[by].name} has burned ${v.name}, the ${seatName(S, v.cap)} of ${S.P[v.cap].name}!`, 'bad');
       return;
     }
     if (!by || by === v.owner) { b.hp = 1; return; }
@@ -1243,7 +1263,7 @@ function buildingDown(S, b, src) {
   }
   b.hp = 0;
   if (b.o !== 'n' && by && by !== 'n' && S.P[by]) {
-    const loot = addCost(B[b.t].cost, 0.3); refund(S.P[by], loot); S.P[by].stats.loot += Object.values(loot).reduce((a, c) => a + c, 0);
+    const loot = addCost(B[b.t].cost, 0.3 * (traitOf(S, by).sack || 1)); refund(S.P[by], loot); S.P[by].stats.loot += Object.values(loot).reduce((a, c) => a + c, 0);
     logA(S, by, `Your men burned ${S.P[b.o].name}'s ${B[b.t].name.toLowerCase()} and carried off ${costText(loot)}.`, 'good');
     logA(S, b.o, `${S.P[by].name}'s raiders burned your ${B[b.t].name.toLowerCase()}.`, 'bad');
   }
@@ -1288,34 +1308,46 @@ function apply(S, pid, c) {
     case 'build': {
       const t = String(c.t), x = +c.x, y = +c.y; if (!B[t] || !isFinite(x) || !isFinite(y)) return;
       if (placeError(S, pid, t, x, y) || !canPay(P, B[t].cost)) return;
-      pay(P, B[t].cost); const v = inTerr(S, pid, x, y) || outpostSite(S, pid, x, y); addB(S, t, pid, v.id, x, y, false); break;
+      pay(P, B[t].cost); const v = siteFor(S, pid, t, x, y); addB(S, t, pid, v.id, x, y, false); break;
     }
     case 'upg': { const b = mine(c.id); if (!b || !isB(b) || !UPGRADABLE[b.t] || b.lv >= 3 || b.up || b.bt < 1) return; if (b.lv === 2 && P.rank < 1) return; if (b.t === 'farm' && millOf(S, b) === 1) return; const cost = upgCost(b); if (!canPay(P, cost)) return; pay(P, cost); b.up = 0.0001; break; }
     case 'mv': { // move a building: costs 30% of its price per level, and it is rebuilt from 30%
-      const b = mine(c.id), x = Math.round(+c.x), y = Math.round(+c.y); if (!b || !isB(b) || b.t === 'hall' || b.up || !isFinite(x) || !isFinite(y)) return;
+      const b = mine(c.id), x = Math.round(+c.x), y = Math.round(+c.y); if (!b || !isB(b) || b.t === 'hall' || b.t === 'hideout' || b.up || !isFinite(x) || !isFinite(y)) return;
       if (placeError(S, pid, b.t, x, y, b)) return; const mc = moveCost(b); if (!canPay(P, mc)) return; pay(P, mc);
       b.x = x; b.y = y; b.mvT = S.tick; b.mvS = 1; b.v = (inTerr(S, pid, x, y) || outpostSite(S, pid, x, y)).id; b.bt = Math.min(b.bt, MOVE_FROM); b.hp = Math.max(1, Math.min(b.hp, b.mx * MOVE_FROM)); b.tree = -1;
       { const M = mapOf(S), d = B[b.t]; for (let i = 0; i < M.trees.length; i++) { const tr = M.trees[i]; if (Math.abs(tr.x - x) < d.w / 2 + 6 && tr.y > y - d.h / 2 - 4 && tr.y < y + d.h / 2 + 14) S.trees[i] = -99999; } }
       break;
     }
     case 'wall': { // build, rebuild or upgrade the wall round a village you hold
-      const v = S.vil[c.v | 0]; if (!v || v.owner !== pid || v.pend) return; const w = v.wall;
+      const v = S.vil[c.v | 0]; if (!v || v.owner !== pid || v.pend || (v.cap && roams(S, pid))) return; const w = v.wall;
       const lv = !w || w.hp <= 0 ? (w ? w.lv : 1) : w.lv + 1; if (lv > 2 || (w && w.bt < 1)) return;
       const W2 = WALL[lv], cost = wallCost(S, pid, W2); if (W2.rank > P.rank || !canPay(P, cost)) return; pay(P, cost);
-      v.wall = { lv, hp: w && w.hp > 0 ? w.hp : 1, mx: wallHp(S, pid, W2), bt: 0 }; break;
+      v.wall = { lv, hp: w && w.hp > 0 ? w.hp : 1, mx: W2.hp, bt: 0 }; break;
     }
-    case 'owall': { const v = S.vil[c.v | 0]; if (!v || v.owner !== pid || v.pend) return; const w = v.owall; if (w && (w.hp > 0 || w.bt < 1)) return;
-      const cost = wallCost(S, pid, OWALL); if (OWALL.rank > P.rank || !canPay(P, cost)) return; pay(P, cost); v.owall = { lv: 1, hp: 1, mx: wallHp(S, pid, OWALL), bt: 0 }; break; }
+    case 'owall': { const v = S.vil[c.v | 0]; if (!v || v.owner !== pid || v.pend || (v.cap && roams(S, pid))) return; const w = v.owall; if (w && (w.hp > 0 || w.bt < 1)) return;
+      const cost = wallCost(S, pid, OWALL); if (OWALL.rank > P.rank || !canPay(P, cost)) return; pay(P, cost); v.owall = { lv: 1, hp: 1, mx: OWALL.hp, bt: 0 }; break; }
+    case 'decamp': { // the Outlaw's main camp takes to the road, or changes its mind about where it is going
+      const v = S.vil.find(v => v.cap === pid), x = Math.round(+c.x), y = Math.round(+c.y); if (!isFinite(x) || !isFinite(y) || campError(S, pid, x, y)) return;
+      const p = findPath(S, v.x, v.y, x, y); if (d2(p[p.length - 1][0], p[p.length - 1][1], x, y) > 30 * 30) return; // no way there
+      if (!v.go) { v.wall = v.owall = null; v.mv = (v.mv || 0) + 1; logA(S, pid, 'The tents are down and the main camp is on the road. Guard it: the chief has no shelter until it is pitched again.', 'warn'); logA(S, other(pid), `Word is that ${P.name} has broken camp and is on the move.`, 'warn'); }
+      v.go = { x: v.x, y: v.y, p, i: 0 }; break;
+    }
+    case 'pack': { // a hidden camp goes onto a wagon: 4 seconds to load, then it can be driven off
+      const b = mine(c.id); if (!b || !isB(b) || b.t !== 'hideout' || b.bt < 1) return; for (const k of b.q) refund(P, unitCost(S, pid, k));
+      const u = addU(S, 'wagon', pid, b.x, b.y + 6); u.hp *= b.hp / b.mx; u.st = 4 * TPS; S.b = S.b.filter(o => o !== b); C.byId.delete(b.id); break;
+    }
+    case 'pitch': { const u = mine(c.id); if (!u || u.t !== 'wagon' || u.st > 0) return; const at = pitchSpot(S, u); if (!at) return;
+      const b = addB(S, 'hideout', pid, S.vil.find(v => v.cap === pid).id, at[0], at[1], false); b.hp = b.mx * 0.1; b.keep = u.hp / uMax(S, u); u.hp = 0; u.home = 1; break; }
     case 'fix': { const b = mine(c.id); if (!b || !isB(b) || b.bt < 1 || b.rp || b.hp >= b.mx - 1) return; if (b.t === 'hall' && S.vil[b.v].pend) return; const rc = repairCost(b); if (!canPay(P, rc)) return; pay(P, rc); b.rp = 1; break; }
     case 'garrison': { const v = S.vil[c.v | 0]; if (!v || v.owner !== pid || v.pend) return; let n = garCount(S, v);
-      for (const u of units(c.ids)) { if (n >= GAR_MAX || u.t === 'scout' || u.t === 'lord' || U[u.t].siege) continue; const [ax, ay] = garSpot(v, n); u.gar = 1; u.gv = v.id; u.ax = ax; u.ay = ay; u.tg = 0; u.path = null;
+      for (const u of units(c.ids)) { if (n >= GAR_MAX || u.t === 'scout' || u.t === 'lord' || U[u.t].siege || U[u.t].civ) continue; const [ax, ay] = garSpot(v, n); u.gar = 1; u.gv = v.id; u.ax = ax; u.ay = ay; u.tg = 0; u.path = null;
         u.ord = { k: 'move', x: u.ax, y: u.ay, p: findPath(S, u.x, u.y, u.ax, u.ay), i: 0, gar: 1 }; n++; }
       break; }
     case 'del': { const b = mine(c.id); if (!b || !isB(b) || b.t === 'hall') return; refund(P, B[b.t].cost, b.bt >= 1 ? 0.3 : 0.8); for (const k of b.q) refund(P, unitCost(S, pid, k)); if (b.rk) refund(P, TECH[b.rk].cost[P.tech[b.rk]]); b.hp = 0; b.q = []; b.rk = null; break; }
     case 'train': {
       const b = mine(c.id), t = String(c.u), d = U[t]; if (!b || !d || b.bt < 1 || b.up) return;
       const levy = t === 'spear' && b.t === 'hall' && !S.vil[b.v].cap; if (levy && isAngry(S, S.vil[b.v])) return; // nobody signs up for a lord they are about to throw out
-      if (TRAIN_AT[t] !== b.t && !levy) return; if (b.t === 'hall' && !S.vil[b.v].cap && !levy) return; if (capBlock(S, pid, t)) return;
+      if (TRAIN_AT[t] !== b.t && !levy && !(b.t === 'hideout' && B.hideout.trains.includes(t))) return; if (b.t === 'hall' && !S.vil[b.v].cap && !levy) return; if (capBlock(S, pid, t)) return;
       if (d.rank > P.rank || (d.tech && !P.tech[d.tech])) return;
       const n = clamp(c.n | 0 || 1, 1, 10), cost = unitCost(S, pid, t);
       for (let i = 0; i < n && b.q.length < 12 && canPay(P, cost) && !capBlock(S, pid, t); i++) { pay(P, cost); b.q.push(t); }
@@ -1353,7 +1385,7 @@ function apply(S, pid, c) {
     }
     case 'attack': {
       const us = units(c.ids), t = C.byId.get(c.t); if (!us.length || !t || t.o === pid || !targetable(S, t)) return;
-      for (const u of us) { if (u.t === 'scout') continue; u.ord = { k: 'atk', tid: t.id }; u.tg = t.id; u.path = null; }
+      for (const u of us) { if (u.t === 'scout' || U[u.t].civ) continue; u.ord = { k: 'atk', tid: t.id }; u.tg = t.id; u.path = null; }
       break;
     }
   }
@@ -1482,7 +1514,7 @@ function eventsStep(S) { // once a second
   if (E.snow) { if (now >= E.snow[0] && !E.snow[2]) { E.snow[2] = 1; logA(S, 'all', 'Winter has set in. Farms give half as much and everyone marches slower.', 'warn'); } if (now >= E.snow[1]) { E.snow = null; logA(S, 'all', 'The snow is melting. Farms and roads are back to normal.', 'good'); } }
   for (const e of E.live.slice()) {
     const guards = evGuards(S, e).length; let by = '', mixed = false;
-    unitsNear(S, e.x, e.y, EV_R, u => { if (u.hp <= 0 || u.o === 'n' || u.t === 'scout' || u.hid || d2(u.x, u.y, e.x, e.y) > EV_R * EV_R) return; if (by && by !== u.o) mixed = true; by = u.o; });
+    unitsNear(S, e.x, e.y, EV_R, u => { if (u.hp <= 0 || u.o === 'n' || u.t === 'scout' || U[u.t].civ || u.hid || d2(u.x, u.y, e.x, e.y) > EV_R * EV_R) return; if (by && by !== u.o) mixed = true; by = u.o; });
     e.clash = mixed ? 1 : 0; // while both sides have men beside it, neither gets any closer to having it
     if (by && !guards && !mixed) { if (e.by !== by) { e.by = by; e.p = 0; } e.p = Math.min(1, e.p + 1 / EV_HOLD); if (e.p >= 1) { endPrize(S, e, by); continue; } }
     else if (!by && e.p > 0) e.p = Math.max(0, e.p - 1 / EV_HOLD);
@@ -1494,7 +1526,7 @@ function caravanStep(S) {
   for (const e of S.ev.live.slice()) {
     if (!e.path || playedT(S) < e.go) continue;
     const guards = evGuards(S, e); let stop = !guards.length;
-    if (!stop) unitsNear(S, e.x, e.y, 200, u => { if (u.o !== 'n' && u.hp > 0 && u.t !== 'scout' && !u.hid && d2(u.x, u.y, e.x, e.y) < 200 * 200) { stop = true; return false; } });
+    if (!stop) unitsNear(S, e.x, e.y, 200, u => { if (u.o !== 'n' && u.hp > 0 && u.t !== 'scout' && !U[u.t].civ && !u.hid && d2(u.x, u.y, e.x, e.y) < 200 * 200) { stop = true; return false; } });
     e.mv = stop ? 0 : 1; if (stop) continue;
     if (e.i >= e.path.length) { endPrize(S, e, ''); continue; }
     const [tx, ty] = e.path[e.i], dd = dist(e.x, e.y, tx, ty), s = 13 * DT * (snowing(S) ? SNOW_MARCH : 1);
@@ -1514,6 +1546,9 @@ function step(S) {
   // --- surprise events
   if (t % TPS === 1) eventsStep(S);
   if (S.ev) caravanStep(S);
+  if (t % TPS === 4) cartsStep(S);
+  campStep(S, M);
+  if (t % 5 === 0) for (const b of S.b) if (b.t === 'hideout') b.hid = b.bt >= 1 && b.hp > 0 && inCover(S, b.x, b.y) && !spotted(S, b) ? 1 : 0;
   // --- economy, once a second, staggered per player
   for (const pid of PIDS) {
     const P = S.P[pid];
@@ -1521,8 +1556,9 @@ function step(S) {
   }
   if (t % TPS === 7) for (const u of S.u) if ((u.t === 'lord' || u.t === 'guard') && u.hp > 0) { const m = uMax(S, u); if (u.hp < m && !nearestEnemyUnit(S, u, u.x, u.y, 320)) u.hp = Math.min(m, u.hp + m * 0.01); }
   // wounded soldiers mend while they rest in their own land: 0.5% a second, twice that near a hall they hold or in a garrison
-  if (t % TPS === 7) { const land = {}; for (const pid of PIDS) land[pid] = landOf(S, pid);
-    for (const u of S.u) { if (u.o === 'n' || u.hp <= 0 || u.t === 'lord' || u.t === 'guard' || U[u.t].siege) continue; const m = uMax(S, u); if (u.hp >= m || u.tg) continue;
+  if (t % TPS === 7) { const land = {}, tents = {}; for (const pid of PIDS) { land[pid] = landOf(S, pid); tents[pid] = campsOf(S, pid).filter(b => b.bt >= 1); }
+    for (const u of S.u) { if (u.o === 'n' || u.hp <= 0 || u.t === 'lord' || u.t === 'guard' || U[u.t].siege || U[u.t].civ) continue; const m = uMax(S, u); if (u.hp >= m || u.tg) continue;
+      if (tents[u.o].some(b => d2(b.x, b.y, u.x, u.y) < 160 * 160) && !nearestEnemyUnit(S, u, u.x, u.y, 200)) { u.hp = Math.min(m, u.hp + m * 0.01); continue; } // resting at a hidden camp
       let home = false; for (const [cx, cy, r, vid, lim] of land[u.o]) { if (d2(cx, cy, u.x, u.y) > r * r) continue; const v = S.vil[vid]; if (lim && d2(v.x, v.y, u.x, u.y) > lim * lim) continue; home = true; break; }
       if (!home || nearestEnemyUnit(S, u, u.x, u.y, 320)) continue;
       const hall = u.gar || S.vil.some(v => v.owner === u.o && !v.pend && d2(v.x, v.y, u.x, u.y) < 200 * 200);
@@ -1531,7 +1567,7 @@ function step(S) {
   if (t % TPS === 3) for (const v of S.vil) {
     if (v.cap || v.pend || v.immune > S.tick) { v.occ = null; continue; }
     let def = 0, by = null, mixed = false;
-    unitsNear(S, v.x, v.y, 260, u => { if (u.hp <= 0 || u.hid) return; const dd = d2(u.x, u.y, v.x, v.y);
+    unitsNear(S, v.x, v.y, 260, u => { if (u.hp <= 0 || u.hid || U[u.t].civ) return; const dd = d2(u.x, u.y, v.x, v.y);
       if (v.owner === 'n' ? (u.o === 'n' && u.gv === v.id) : u.o === v.owner) def++;
       else if (u.o !== 'n' && u.t !== 'scout' && dd < 200 * 200) { if (by && by !== u.o) mixed = true; by = u.o; } });
     if (by && !def && !mixed) { if (!v.occ || v.occ.by !== by) v.occ = { by, p: 0 }; v.occ.p = Math.min(1, v.occ.p + 1 / 25);
@@ -1541,7 +1577,7 @@ function step(S) {
   // --- militia: villagers take up arms when a capital is attacked, and go home when it is quiet
   if (t % TPS === 8) for (const pid of PIDS) {
     const P = S.P[pid], cap = S.vil.find(v => v.cap === pid); if (!cap) continue;
-    let threat = false; unitsNear(S, cap.x, cap.y, 340, u => { if (u.o !== pid && u.o !== 'n' && u.hp > 0 && u.t !== 'scout' && !u.hid) { threat = true; return false; } });
+    let threat = false; unitsNear(S, cap.x, cap.y, 340, u => { if (u.o !== pid && u.o !== 'n' && u.hp > 0 && u.t !== 'scout' && !U[u.t].civ && !u.hid) { threat = true; return false; } });
     const mil = S.u.filter(u => u.o === pid && u.t === 'militia');
     if (threat) { P.calm = 0; if (mil.length < Math.min(8, Math.floor(P.vil / 3)) && Math.floor(t / TPS) % 4 === 0) { P.vil--; const a = rnd(S) * 6.283; const m = addU(S, 'militia', pid, cap.x + Math.cos(a) * 30, cap.y + 40); m.gv = cap.id; m.ax = cap.x + Math.cos(a) * 70; m.ay = cap.y + 30 + Math.sin(a) * 45; m.ord = { k: 'guard' }; if (!mil.length) logA(S, pid, 'Your villagers take up arms to defend the capital!', 'warn'); } }
     else if (mil.length && ++P.calm >= 20) { for (const m of mil) { m.hp = 0; m.home = 1; } P.vil += mil.length; }
@@ -1587,10 +1623,11 @@ function step(S) {
   for (const b of S.b) {
     if (b.hp <= 0 || b.o === 'n' && b.t !== 'hall') continue;
     const d = B[b.t], pace = paceOf(S);
-    if (b.bt < 1) { const sp = (traitOf(S, b.o).raise || 1) * (b.mvS ? 0.5 : 1) * pace; b.bt = Math.min(1, b.bt + DT / d.bt * sp); b.hp = Math.min(b.mx, b.hp + b.mx * 0.9 * DT / d.bt * sp); if (b.bt >= 1) b.mvS = 0; continue; }
+    if (b.bt < 1) { const sp = (traitOf(S, b.o).raise || 1) * (b.mvS ? 0.5 : 1) * pace; b.bt = Math.min(1, b.bt + DT / d.bt * sp); b.hp = Math.min(b.mx, b.hp + b.mx * 0.9 * DT / d.bt * sp); if (b.bt >= 1) { b.mvS = 0; if (b.keep) { b.hp = Math.min(b.hp, b.mx * b.keep); b.keep = 0; } } continue; }
     if (b.rp && S.tick % TPS === 4) { b.hp = Math.min(b.mx, b.hp + b.mx * (nearestEnemyUnit(S, b, b.x, b.y, 320) ? 0.02 : 0.05)); if (b.hp >= b.mx) b.rp = 0; }
     if (b.t === 'hall' && b.o !== 'n' && b.hp < b.mx && b.hp > 0 && S.tick % TPS === 4 && !nearestEnemyUnit(S, b, b.x, b.y, 320)) b.hp = Math.min(b.mx, b.hp + (S.vil[b.v].cap ? 4 : 2));
     if (b.up) { b.up += DT / upgTime(b) * pace; if (b.up >= 1) { b.up = 0; b.lv++; const m = bMax(S, b); b.hp += m - b.mx; b.mx = m; logA(S, b.o, `Your ${d.name.toLowerCase()} is now level ${b.lv}.`, 'good'); } continue; }
+    if (b.t === 'hall' && S.vil[b.v].go) continue; // the main camp is on the road
     if (b.q.length && b.o !== 'n') {
       const ut = b.q[0], ud = U[ut];
       if (housingOf(S, b.o) - S.P[b.o].vil - soldiersOf(S, b.o) >= ud.pop || S.P[b.o].vil > 4) {
@@ -1627,13 +1664,53 @@ function step(S) {
   if (t % TPS === 7) checkWin(S);
   S.tick++; C.byIdTick = S.tick;
 }
+/* ---------- the Outlaw's main camp on the road ----------
+   The whole village moves: v.x and v.y, its hall, and the posts of whoever guards it. v.go: { x, y, p: the way, i, set: seconds left to
+   pitch it }. On the road it shoots nobody, trains nobody and shelters nobody, and blows hurt it in full. v.mv counts the moves. */
+const CAMP_REST = 60, CAMP_PITCH = 8, CAMP_SPEED = 38;
+function campError(S, pid, x, y) { // null if the main camp may set off for this spot
+  const v = S.vil.find(v => v.cap === pid), M = mapOf(S); if (!roams(S, pid)) return 'A capital stays where it is'; if (!v || v.pend) return 'Not now';
+  if (!v.go && S.tick < (v.goT || 0)) return `The camp has only just been pitched. It can move again in ${Math.ceil((v.goT - S.tick) / TPS)} seconds`;
+  if (x < 90 || y < 90 || x > W - 90 || y > H - 90) return 'Too close to the edge of the map';
+  for (let a = -60; a <= 60; a += 30) for (let b = -50; b <= 60; b += 27) if (M.water[cellOf(x + a, y + b)]) return M.hill && M.hill[cellOf(x + a, y + b)] ? 'On a mountain' : 'On water';
+  if (S.vil.some(w => w !== v && d2(w.x, w.y, x, y) < (w.cap ? 560 * 560 : 320 * 320))) return 'Too close to a village';
+  if (S.b.some(b => b.id !== v.hall && Math.abs(b.x - x) < keepBox(v)[0] + B[b.t].w / 2 && Math.abs(b.y - y) < keepBox(v)[1] + B[b.t].h / 2)) return 'Too close to another building';
+  return null;
+}
+function campStep(S, M) { // every tick
+  for (const v of S.vil) {
+    const G = v.go; if (!G) continue; const h = cache(S).byId.get(v.hall);
+    if (G.set !== undefined) { if ((G.set -= DT) > 0) continue; v.go = null; v.goT = S.tick + CAMP_REST * TPS; logA(S, v.cap, 'The main camp is pitched. Your land is here now.', 'good');
+      for (let i = 0; i < M.trees.length; i++) { const t = M.trees[i]; if (Math.abs(t.x - v.x) < 50 && Math.abs(t.y - v.y) < 44) S.trees[i] = -99999; } continue; }
+    const ox = v.x, oy = v.y; if (G.i >= G.p.length || (moveToward(S, G, M, G.p[G.i][0], G.p[G.i][1], CAMP_SPEED * (snowing(S) ? SNOW_MARCH : 1)) && ++G.i >= G.p.length)) G.set = CAMP_PITCH;
+    v.x = h.x = Math.round(G.x * 10) / 10; v.y = h.y = Math.round(G.y * 10) / 10; h.f = G.f;
+    for (const u of S.u) if (u.gv === v.id && u.ax !== undefined) { u.ax += v.x - ox; u.ay += v.y - oy; }
+  }
+}
+/* ---------- supply carts: against an Outlaw, half of each captured village's tribute goes home by road ----------
+   v.sup is what a village has ready to send (v.supO: whose it is). A cart's u.load goes to its owner when it reaches the capital, or to
+   the Outlaw who stops it. Nobody but the Outlaw's own side meddles with carts. */
+const CART_LOAD = 25, CART_GAP = 45 * TPS;
+const supplied = (S, pid) => !!traitOf(S, other(pid)).rob;
+function cartsStep(S) { // once a second
+  for (const v of S.vil) {
+    if (v.cap || v.owner === 'n' || v.pend || v.occ || !v.sup || v.supO !== v.owner || !supplied(S, v.owner) || S.tick < (v.supT || 0)) continue;
+    let n = 0; for (const k in v.sup) n += v.sup[k]; if (n < CART_LOAD) continue;
+    const u = addU(S, 'cart', v.owner, v.x, v.y + 40); u.load = v.sup; u.from = v.name; v.sup = {}; v.supT = S.tick + CART_GAP;
+  }
+  for (const u of S.u) { if (u.t !== 'cart' || u.hp <= 0) continue; const cap = S.vil.find(v => v.cap === u.o);
+    if (d2(u.x, u.y, cap.x, cap.y) < 90 * 90) { refund(S.P[u.o], u.load); u.hp = 0; u.home = 1; }
+    else if (!u.ord) u.ord = { k: 'move', x: cap.x, y: cap.y + 50, p: findPath(S, u.x, u.y, cap.x, cap.y + 50), i: 0 }; }
+}
+function robbed(S, u, by) { const load = addCost(u.load, traitOf(S, by).sack || 1), P = S.P[by]; refund(P, load); P.stats.loot += Object.values(load).reduce((a, c) => a + c, 0);
+  logA(S, by, `Your men robbed a supply cart from ${u.from}: ${costText(load)}.`, 'good'); logA(S, u.o, `Outlaws robbed the supply cart from ${u.from}. Guard your roads!`, 'bad'); }
 function economy(S, pid) {
   const P = S.P[pid], M = mapOf(S), staff = staffOf(S, pid);
   // production (per second)
   for (const b of S.b) {
     if (b.o !== pid || b.bt < 1) continue;
     const d = B[b.t];
-    if (b.t === 'hall') { const v = S.vil[b.v]; if (v.cap) { P.res.gold += (4 + P.vil * 0.12) / 60; P.res.food += 8 / 60; } else if (!v.pend) { const f = tributeOf(S, v); for (const k in VTYPES[v.type].inc) P.res[k] += VTYPES[v.type].inc[k] * f / 60; } continue; }
+    if (b.t === 'hall') { const v = S.vil[b.v]; if (v.cap) { P.res.gold += (4 + P.vil * 0.12) / 60; P.res.food += 8 / 60; } else if (!v.pend) { const f = tributeOf(S, v), road = supplied(S, pid); if (road && (!v.sup || v.supO !== pid)) { v.sup = {}; v.supO = pid; } for (const k in VTYPES[v.type].inc) { const n = VTYPES[v.type].inc[k] * f / 60; P.res[k] += road ? n / 2 : n; if (road) v.sup[k] = (v.sup[k] || 0) + n / 2; } } continue; }
     if (!d.prod || b.up) continue;
     if (b.t === 'lumber') {
       if (b.tree === undefined || b.tree < 0 || S.trees[b.tree] <= 0) { b.tree = -1; let bd = 300 * 300; for (let i = 0; i < M.trees.length; i++) { if (S.trees[i] <= 0) continue; const dd = d2(M.trees[i].x, M.trees[i].y, b.x, b.y); if (dd < bd) { bd = dd; b.tree = i; } } }
@@ -1665,7 +1742,7 @@ function economy(S, pid) {
   // rank up
   if (P.rankUp) {
     P.rankUp += 1 / RANKS[P.rank + 1].time;
-    if (P.rankUp >= 1) { P.rankUp = 0; P.rank++; note(S, 'rank', pid, P.rank); refreshMax(S, pid); logA(S, pid, `Your capital is now a ${RANKS[P.rank].name.toLowerCase()}! New buildings and troops are ready.`, 'good'); logA(S, other(pid), `Scouts say ${P.name}'s capital has grown into a ${RANKS[P.rank].name.toLowerCase()}.`, 'warn'); }
+    if (P.rankUp >= 1) { P.rankUp = 0; P.rank++; note(S, 'rank', pid, P.rank); refreshMax(S, pid); logA(S, pid, `Your ${seatName(S, pid)} is now a ${RANKS[P.rank].name.toLowerCase()}! New buildings and troops are ready.`, 'good'); logA(S, other(pid), `Scouts say ${P.name}'s ${seatName(S, pid)} has grown into a ${RANKS[P.rank].name.toLowerCase()}.`, 'warn'); }
   }
   // research
   for (const b of smithsOf(S, pid)) {
@@ -1740,7 +1817,7 @@ function strike(S, u, e) {
   u.cd = d.cd; u.lg = 0.25; if (e.x !== u.x) u.f = e.x > u.x ? 1 : -1;
   if (u.hid) { u.hid = 0; u.amb = S.tick + SPRUNG; } if (u.sn !== undefined || canHide(S, u)) u.sn = S.tick + SEEN;
   let dm = d.dmg * dmgMult(S, u);
-  if (isB(e)) { dm *= d.siege ? 1 : d.ranged ? 0.25 : d.smash ? 0.9 : 0.45; if (!d.siege && e.t === 'hall' && S.vil[e.v].cap) dm *= 0.42; }
+  if (isB(e)) { dm *= d.siege ? 1 : d.ranged ? 0.25 : d.smash ? 0.9 : 0.45; if (!d.siege && e.t === 'hall' && S.vil[e.v].cap) dm *= S.vil[e.v].go ? 1 : 0.42; else if (!d.siege && e.t !== 'hall') dm *= traitOf(S, u.o).burn || 1; }
   else { if (d.siege) return; if (S.tick < (u.amb || 0)) { dm *= traitOf(S, u.o).hide || 1;
       if (e.o !== 'n' && S.tick >= (S.P[u.o].ambT || 0)) { logA(S, 'all', `Ambush! ${S.P[u.o].name}'s men spring out of the forest at ${S.P[e.o].name}'s soldiers.`, u.o); S.P[u.o].ambT = S.tick + 30 * TPS; } }
     if (d.strong && famOf(e.t) === d.strong) dm *= 1.8; if (U[e.t].weak && famOf(u.t) === U[e.t].weak) dm *= 2.5; }
@@ -1818,7 +1895,7 @@ function scoutReport(S, u) {
     for (const x of S.u) if (x.o === who && !(x.hid && who !== u.o) && d2(x.x, x.y, v.x, v.y) < 450 * 450) { g++; pw += power(S, x); }
     const hall = cache(S).byId.get(v.hall);
     const owner = who === 'n' ? 'free' : who === u.o ? 'yours' : `held by ${S.P[who].name}`;
-    parts.push(`${v.name} (${v.cap ? 'capital, ' + RANKS[S.P[v.cap].rank].name.toLowerCase() : VTYPES[v.type].name.toLowerCase()}, ${owner}): ${g} soldiers${g ? `, strength ${Math.round(pw)}` : ''}, hall ${Math.round(hall.hp / hall.mx * 100)}%${who === 'n' ? `, loot ${costText(Object.fromEntries(Object.entries(v.stock).map(([k, x]) => [k, Math.round(x)])))}` : ''}`);
+    parts.push(`${v.name} (${v.cap ? seatName(S, v.cap) + ', ' + RANKS[S.P[v.cap].rank].name.toLowerCase() : VTYPES[v.type].name.toLowerCase()}, ${owner}): ${g} soldiers${g ? `, strength ${Math.round(pw)}` : ''}, hall ${Math.round(hall.hp / hall.mx * 100)}%${who === 'n' ? `, loot ${costText(Object.fromEntries(Object.entries(v.stock).map(([k, x]) => [k, Math.round(x)])))}` : ''}`);
   }
   let field = 0; const foe = other(u.o); for (const x of S.u) if (x.o === foe && !x.hid && d2(x.x, x.y, u.ord.sx, u.ord.sy) < 500 * 500) field++;
   logA(S, u.o, `Scout's report: ${parts.length ? parts.join('. ') + '.' : 'no villages near that spot.'}${field ? ` ${field} of ${S.P[foe].name}'s soldiers were seen in the area.` : ''}`, 'scout');
@@ -1848,7 +1925,7 @@ function hash(S) {
   const mix = v => { h ^= v | 0; h = Math.imul(h, 16777619); };
   mix(S.tick); mix(S.nextId); mix(S.rng);
   if (S.ev) { mix(S.ev.n); mix(S.ev.next); for (const e of S.ev.live) { mix(Math.round(e.x * 8)); mix(Math.round(e.y * 8)); mix(Math.round(e.p * 64)); } }
-  for (const v of S.vil) { mix(v.un || 0); if (v.wall) { mix(v.wall.lv); mix(Math.round(v.wall.hp)); } if (v.owall) mix(Math.round(v.owall.hp)); }
+  for (const v of S.vil) { mix(v.un || 0); if (v.go) { mix(Math.round(v.x * 8)); mix(Math.round(v.y * 8)); } if (v.wall) { mix(v.wall.lv); mix(Math.round(v.wall.hp)); } if (v.owall) mix(Math.round(v.owall.hp)); }
   for (const u of S.u) { mix(u.id); mix(Math.round(u.x * 8)); mix(Math.round(u.y * 8)); mix(Math.round(u.hp * 8)); if (u.hid) mix(7); }
   for (const b of S.b) { mix(b.id); mix(Math.round(b.hp * 8)); mix(b.q.length); }
   for (const p of PIDS) for (const k of RES) { mix(Math.round(S.P[p].res[k] * 64)); mix(Math.round(priceOf(S.P[p], k) * 4096)); }
@@ -1860,7 +1937,7 @@ function deserialize(s) { const S = JSON.parse(s); cache(S); const C = S._c; C.b
   for (const pid of PIDS) { const P = S.P[pid]; if (P.res_k) { const b = smithsOf(S, pid)[0]; if (b) { b.rk = P.res_k; b.rt = P.res_t; } } delete P.res_k; delete P.res_t; }
   return S; }
 
-return { LORDS, lordKey, traitOf, unitCost, wallCost, wallHp, canHide, inCover, farmMul, EV_NAME, EV_R, EV_HOLD, SNOW_FARM, SNOW_MARCH, snowing, evGuards, fairSpots, walkHome, REC_EVERY, playedT, recOf, battlesOf, smithsOf, smithOn, lvMul, keepBox, inKeep, OWALL, garSpot, garCount, revoltOf, revoltIn, isAngry, VALUE, MARKET, marketLv, priceOf, quote, tributeOf, GAR_MAX, sheltered, siegeAt, guardBlock, GUARD_MAX, ogreBlock, OGRE_MAX, capBlock, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
+return { LORDS, lordKey, traitOf, unitCost, wallCost, roams, seatName, campError, CAMP_REST, CAMP_PITCH, canHide, inCover, campMax, campCount, campsOf, pitchSpot, farmMul, EV_NAME, EV_R, EV_HOLD, SNOW_FARM, SNOW_MARCH, snowing, evGuards, fairSpots, walkHome, REC_EVERY, playedT, recOf, battlesOf, smithsOf, smithOn, lvMul, keepBox, inKeep, OWALL, garSpot, garCount, revoltOf, revoltIn, isAngry, VALUE, MARKET, marketLv, priceOf, quote, tributeOf, GAR_MAX, sheltered, siegeAt, guardBlock, GUARD_MAX, ogreBlock, OGRE_MAX, capBlock, upgTime, landOf, repairCost, WALL, wallR, wallFor, millOf, W, H, CELL, GW, GH, TPS, DT, MIN, RES, PIDS, RANKS, B, BUILD_ORDER, U, TRAIN_AT, TECH, TECH_ORDER, VTYPES, LVL, UPGRADABLE,
   MAPS, mapKind, QUICK, paceOf, domTime, fmtSpan, genMap, newState, step, apply, hash, serialize, deserialize, cache, mapOf, other, fmtT, costText, dist, d2, clamp, cellOf,
   placeError, canPay, upgCost, moveCost, MOVE_FROM, rankBlock, housingOf, soldiersOf, workersOf, staffOf, incomeOf, upkeepOf, inTerr, terrOf, uMax, sightOf, uRange, power, vetOf, targetable, isB, radOf, findPath, rnd, makeRng };
 })();
@@ -1875,7 +1952,8 @@ const STYLES = {
   balanced: { mix: { spear: 3, archer: 2, sword: 2, horse: 2, pike: 2, xbow: 2, knight: 2, ram: 1 }, attackAt: 1.25, rival: 1.35, armyPer: 1, capture: 0.8, tech: ['weap', 'armr', 'pikes', 'xbows', 'fletch', 'mason', 'knight', 'siege', 'banners', 'scouting'], earliest: 6 },
   raider: { mix: { spear: 3, archer: 1, sword: 2, horse: 4, pike: 1, xbow: 1, knight: 3, ram: 1 }, attackAt: 1.35, rival: 1.45, armyPer: 1.25, capture: 0.4, tech: ['weap', 'armr', 'siege', 'knight', 'pikes', 'xbows', 'fletch', 'mason', 'banners', 'scouting'], earliest: 4 },
   builder: { mix: { spear: 2, archer: 3, sword: 2, horse: 1, pike: 2, xbow: 3, knight: 2, ram: 1 }, attackAt: 1.45, rival: 1.6, armyPer: 0.8, capture: 1, tech: ['armr', 'mason', 'weap', 'fletch', 'xbows', 'pikes', 'siege', 'knight', 'banners', 'scouting'], earliest: 10 },
-  outlaw: { mix: { spear: 3, archer: 3, sword: 3, horse: 1, pike: 2, xbow: 3, knight: 1, ram: 1 }, attackAt: 1.35, rival: 1.5, armyPer: 1, capture: 0.7, tech: ['weap', 'fletch', 'armr', 'xbows', 'pikes', 'siege', 'knight', 'banners', 'scouting', 'mason'], earliest: 8 },
+  // the Outlaw picks targets and fights by raidWar, below: attackAt, rival and capture aren't used there
+  outlaw: { mix: { spear: 3, archer: 3, sword: 3, horse: 2, pike: 2, xbow: 3, knight: 2, ram: 0 }, attackAt: 1.35, rival: 1.5, armyPer: 1, capture: 0.7, tech: ['weap', 'fletch', 'armr', 'xbows', 'pikes', 'knight', 'scouting', 'banners', 'mason', 'siege'], earliest: 4 },
   expander: { mix: { spear: 3, archer: 2, sword: 2, horse: 3, pike: 2, xbow: 2, knight: 2, ram: 1 }, attackAt: 1.15, rival: 1.45, armyPer: 1, capture: 1, tech: ['weap', 'pikes', 'armr', 'xbows', 'fletch', 'knight', 'siege', 'mason', 'banners', 'scouting'], earliest: 5 }
 };
 // How hard a computer lord plays. Hard is the plain lord, with no help and no handicap: he is
@@ -1933,6 +2011,122 @@ function lairSpot(S, cap, foeCap) {
   }
   return best;
 }
+/* ---------- how the computer plays the Outlaw ----------
+   An outlaw never offers an even fight. The army goes out in one band, or two once there are men enough. Each lies up in a wood, picks
+   something it clearly outnumbers (a supply cart, a farm, a few men on the march, a village), hits it and is gone again. If a stronger
+   force comes, the band runs for the next wood and waits there, so that whoever follows walks into an ambush. Bands grow with the realm,
+   and only then do they keep the villages they take. */
+const EDGE = 1.5; // attack only with this many times the other side's strength in reach: 60 men go for 40, 50 don't
+const seenFoes = (S, pid) => S.u.filter(u => u.o !== pid && !u.hid && u.hp > 0 && u.t !== 'scout' && !U[u.t].civ && !(u.t === 'lord' && R.sheltered(S, u)));
+const powIn = (S, list, x, y, r) => { let n = 0; for (const u of list) if (R.d2(u.x, u.y, x, y) < r * r) n += R.power(S, u); return n; };
+const midOf = l => { let x = 0, y = 0; for (const u of l) { x += u.x; y += u.y; } return [x / l.length, y / l.length]; };
+// a wood between rmin and rmax paces from (x, y) with room for a band, as far as possible from the men in `foes` and near to (gx, gy)
+function woodNear(S, pid, x, y, rmin, rmax, foes, gx, gy) {
+  const M = R.mapOf(S); let best = null, bs = -1e9; const off = Math.floor(R.rnd(S) * 5);
+  for (let i = off; i < M.trees.length; i += 5) {
+    const t = M.trees[i], d = R.dist(t.x, t.y, x, y); if (S.trees[i] <= 0 || d < rmin || d > rmax || !R.inCover(S, t.x, t.y)) continue;
+    if (S.vil.some(v => v.owner !== pid && R.d2(v.x, v.y, t.x, t.y) < 330 * 330)) continue;
+    let n = 0; for (const [a, b] of [[45, 0], [-45, 0], [0, 45], [0, -45]]) if (R.inCover(S, t.x + a, t.y + b)) n++;
+    let near = 600; for (const u of foes) near = Math.min(near, R.dist(u.x, u.y, t.x, t.y));
+    const s = n * 60 + near * 1.2 - d * 0.35 - R.dist(t.x, t.y, gx, gy) * 0.3; if (s > bs) { bs = s; best = [t.x, t.y]; }
+  }
+  return best;
+}
+// the main camp takes to the road when a force it can't beat closes in
+function campFlee(S, pid, issue, cap, army, mem) {
+  if (cap.go || S.tick < (cap.goT || 0)) return false;
+  const foes = seenFoes(S, pid).filter(u => u.o !== 'n'), tp = powIn(S, foes, cap.x, cap.y, 620); if (tp < 5) return false;
+  if (powIn(S, army, cap.x, cap.y, 700) * 1.1 > tp) return false; // enough men at hand to see them off
+  let best = null, bs = -1e9;
+  for (let k = 0; k < 60; k++) {
+    const x = Math.round(100 + R.rnd(S) * (W - 200)), y = Math.round(100 + R.rnd(S) * (H - 200)), d = R.dist(x, y, cap.x, cap.y); if (d < 450 || d > 1300 || R.campError(S, pid, x, y)) continue;
+    let near = 900, side = 0; for (const u of foes) { near = Math.min(near, R.dist(u.x, u.y, x, y)); if (R.dist(u.x, u.y, cap.x, cap.y) < 620) side += (u.x - cap.x) * (x - cap.x) + (u.y - cap.y) * (y - cap.y) > 0 ? 1 : 0; }
+    const s = near - side * 60 - d * 0.2 + (R.inCover(S, x + 70, y) || R.inCover(S, x - 70, y) ? 150 : 0); if (s > bs) { bs = s; best = [x, y]; }
+  }
+  if (!best) return false;
+  issue({ k: 'decamp', x: best[0], y: best[1] });
+  const ids = army.filter(u => R.dist(u.x, u.y, cap.x, cap.y) < 900).map(u => u.id); if (ids.length) issue({ k: 'move', ids, x: best[0], y: best[1] });
+  mem.bands = null; mem.coolT = S.tick + 25 * TPS; return true;
+}
+// what is worth a raid for a band of strength `mine` lying at (x, y)
+function prey(S, pid, c, foes, mine, x, y) {
+  const { P, foe, foeCap, mins, myPow } = c; let best = null, bs = 0;
+  const offer = (o, tx, ty, value, def) => { if (mine < def * EDGE + 1) return; const s = value / (350 + R.dist(tx, ty, x, y)); if (s > bs) { bs = s; best = o; } };
+  for (const u of S.u) if (u.o === foe && u.t === 'cart' && R.dist(u.x, u.y, x, y) < 900) offer({ k: 'u', id: u.id }, u.x, u.y, 5, powIn(S, foes, u.x, u.y, 260));
+  for (const b of S.b) { if (b.o !== foe || b.t === 'hall' || b.hid || b.bt < 0.3) continue; // whatever stands furthest from help
+    if (b.t === 'tower') continue; const hall = R.dist(b.x, b.y, foeCap.x, foeCap.y); if (hall < 235) continue;
+    offer({ k: 'b', id: b.id }, b.x, b.y, b.t === 'hideout' ? 6 : 3, powIn(S, foes, b.x, b.y, 320) + (hall < 300 ? 3 : 0)); }
+  for (const u of foes) if (u.o === foe && !u.gar && u.id % 3 === 0 && R.dist(u.x, u.y, foeCap.x, foeCap.y) > 520) offer({ k: 'm', id: u.id }, u.x, u.y, 3.5, powIn(S, foes, u.x, u.y, 260)); // men on the march
+  for (const v of S.vil) { if (v.owner === pid || v.pend || v.immune > S.tick) continue;
+    const def = powIn(S, foes, v.x, v.y, 420) + (v.cap ? 10 + 3 * S.P[foe].rank : v.owner === 'n' && VTYPES[v.type].shoots ? 4 : 1); if (v.cap && (P.rank < 2 || myPow < def * EDGE)) continue;
+    offer({ k: 'v', id: v.id }, v.x, v.y, v.cap ? 9 : v.owner === 'n' ? 3 + P.rank * 0.5 : 4 + P.rank, def); }
+  return best;
+}
+function raidWar(S, pid, issue, c) {
+  const { P, L, mem, cap, foeCap, mins, st } = c, foes = seenFoes(S, pid), now = S.tick;
+  const army = c.army.filter(u => u.t !== 'ram' && u.t !== 'ogre'); if (cap.go) { mem.bands = null; const ids = army.filter(u => !u.tg && R.dist(u.x, u.y, cap.x, cap.y) > 260 && !(u.ord && u.ord.k === 'move')).map(u => u.id); if (ids.length) issue({ k: 'move', ids, x: cap.go.p[cap.go.p.length - 1][0], y: cap.go.p[cap.go.p.length - 1][1] }); return; }
+  if (!army.length || now < (mem.coolT || 0)) return;
+  // --- hidden camps: pitch one in a wood toward the rival, and move it when it is found or has stood for a while
+  const camps = R.campsOf(S, pid), wagons = S.u.filter(u => u.o === pid && u.t === 'wagon' && u.hp > 0), part = [0.3, 0.38, 0.45, 0.5][P.rank], gx = cap.x + (foeCap.x - cap.x) * part, gy = cap.y + (foeCap.y - cap.y) * part;
+  for (const b of camps) { if (b.bt < 1) continue; const p = powIn(S, foes, b.x, b.y, 300);
+    if (p > 1 && !b.hid && powIn(S, army, b.x, b.y, 300) < p * EDGE || now - (mem.campT || 0) > 6 * MIN / R.paceOf(S) && p <= 1) { issue({ k: 'pack', id: b.id }); mem.campT = now; mem.site = null; } }
+  for (const w of wagons) {
+    if (w.st > 0) continue; if (!w.ord && mem.site && R.dist(w.x, w.y, mem.site[0], mem.site[1]) < 90) { issue({ k: 'pitch', id: w.id }); mem.campT = now; continue; }
+    if (!mem.site || !w.ord) { mem.site = woodNear(S, pid, w.x, w.y, 300, 1000, foes, gx, gy) || [cap.x, cap.y + 120]; issue({ k: 'move', ids: [w.id], x: mem.site[0], y: mem.site[1] }); }
+  }
+  // --- bands
+  const all = P.rank >= 2 && c.myPow > (powIn(S, foes, foeCap.x, foeCap.y, 480) + 10 + 3 * P.rank) * 1.8, nb = !all && army.length >= 16 ? 2 : 1; // strong enough to finish it: everyone goes
+  if (!mem.bands || mem.bands.length !== nb) mem.bands = Array.from({ length: nb }, (_, i) => mem.bands && mem.bands[i] || { s: 'lair', t: now + 10 * TPS });
+  mem.bands.forEach((b, bi) => {
+    const men = army.filter(u => u.id % nb === bi); if (!men.length) return;
+    // the band is whoever is near its middle man; the rest are on their way
+    let lead = men[0], bp = -1; for (const u of men) { const p = powIn(S, men, u.x, u.y, 260); if (p > bp) { bp = p; lead = u; } }
+    const here = men.filter(u => R.d2(u.x, u.y, lead.x, lead.y) < 380 * 380), away = men.filter(u => !here.includes(u)), [x, y] = midOf(here), mine = here.reduce((a, u) => a + R.power(S, u), 0), ids = here.map(u => u.id);
+    const camp = camps.find(o => o.bt >= 1), home = camp ? [camp.x + (bi ? 40 : -40), camp.y + 60] : null;
+    if (!b.lair || now > (b.lairT || 0)) { b.lair = home || woodNear(S, pid, cap.x, cap.y, 150, 700, foes, gx, gy) || [cap.x + 120, cap.y + 60]; b.lairT = now + 90 * TPS; }
+    const goLair = rest => { b.s = 'lair'; b.t = now + rest * TPS; b.tg = null; b.lairT = 0; b.lair = home || woodNear(S, pid, x, y, 150, 900, foes, gx, gy) || b.lair; issue({ k: 'move', ids, x: b.lair[0], y: b.lair[1] }); };
+    // men cut off from the band don't fight on against the odds: they slip away to the lair too
+    const lost = u => { const p = powIn(S, foes, u.x, u.y, 320); return p > 1 && p * 1.2 > powIn(S, army, u.x, u.y, 260); };
+    if (away.length) { const l = away.filter(u => u.ord && u.ord.k === 'move' ? false : !u.ord && !u.tg ? R.dist(u.x, u.y, b.lair[0], b.lair[1]) > 130 : !(u.amb > now) && lost(u)).map(u => u.id); if (l.length) issue({ k: 'move', ids: l, x: b.lair[0], y: b.lair[1] }); }
+    // --- too strong a force close by: away to the next wood. With the edge of an ambush, stay for the first blows
+    const close = foes.filter(u => (u.o !== 'n' || b.s === 'raid') && R.d2(u.x, u.y, x, y) < (u.o === 'n' ? 260 * 260 : 400 * 400)), danger = close.reduce((a, u) => a + R.power(S, u), 0), hid = here.filter(u => u.hid).length, sprung = here.filter(u => u.amb > now).length;
+    const need = sprung > here.length / 3 ? 0.9 : b.s === 'raid' ? 1.25 : EDGE;
+    if (danger > 1 && hid < here.length * 0.6 && mine < danger * need) {
+      if (b.s !== 'flee' || now > b.t || !b.runT || now - b.runT > 9 * TPS) { const w = woodNear(S, pid, x, y, 220, 750, close, cap.x, cap.y) || [cap.x, cap.y + 90]; b.s = 'flee'; b.runT = now; b.t = now + 30 * TPS; b.tg = null; issue({ k: 'move', ids, x: w[0], y: w[1] }); }
+      return;
+    }
+    if (danger > 1 && b.s !== 'raid' && hid < here.length * 0.6 && close.some(u => u.o !== 'n')) { const m = midOf(close), l = here.filter(u => !u.tg && !(u.ord && u.ord.k === 'amove')).map(u => u.id); if (l.length) issue({ k: 'amove', ids: l, x: m[0], y: m[1] }); return; } // chased by fewer than us
+    if (b.s === 'flee') { if (now > b.t) goLair(8); return; } // lying low where we ran to
+    if (b.s === 'lair') {
+      // a first camp, once there are a few men to pitch it
+      if (!bi && !camps.length && !wagons.length && here.length >= 4 && mins > 3 && R.canPay(P, B.hideout.cost)) {
+        if (!mem.site) { mem.site = woodNear(S, pid, cap.x, cap.y, 300, 1100, foes, gx, gy) || [x, y]; issue({ k: 'move', ids, x: mem.site[0], y: mem.site[1] }); return; }
+        if (R.dist(x, y, mem.site[0], mem.site[1]) < 110) { const f = findSpot(S, pid, 'hideout', mem.site[0], mem.site[1], 0, 80) || findSpot(S, pid, 'hideout', x, y, 0, 130); if (f) { issue({ k: 'build', t: 'hideout', x: f[0], y: f[1] }); mem.campT = now; } mem.site = null; return; }
+        if (here.some(u => u.ord)) return; mem.site = null;
+      }
+      if (now < b.t || mins < st.earliest * L.early || here.length < 4 || here.some(u => u.ord && u.ord.k === 'move')) { if (!here.some(u => u.ord || u.tg) && R.dist(x, y, b.lair[0], b.lair[1]) > 150) issue({ k: 'move', ids, x: b.lair[0], y: b.lair[1] }); return; }
+      if (here.reduce((a, u) => a + u.hp / R.uMax(S, u), 0) < here.length * 0.7 && now < b.t + 40 * TPS) return; // licking wounds
+      if (all && mine < c.myPow * 0.7) { const l = away.filter(u => !(u.ord && u.ord.k === 'move')).map(u => u.id); if (l.length) issue({ k: 'move', ids: l, x: Math.round(x), y: Math.round(y) }); return; } // for the big one, wait until everyone is here
+      const t = all ? { k: 'v', id: foeCap.id } : prey(S, pid, c, foes, mine / L.sure, x, y); if (!t) return;
+      b.s = 'raid'; b.tg = t; b.t = now + 150 * TPS; b.hits = 0;
+    }
+    // --- on a raid
+    const T = b.tg, e = T.k === 'v' ? S.vil[T.id] : T.k === 'b' ? S.b.find(o => o.id === T.id && o.hp > 0) : S.u.find(o => o.id === T.id && o.hp > 0);
+    const over = !e || (T.k === 'v' && (e.owner === pid || e.immune > now || (e.pend && e.pend.by === pid))) || (e.hid && T.k !== 'v');
+    if (over || (now > b.t && !all)) {
+      if (e && T.k === 'v' && e.owner === pid) for (const u of here.slice(0, 3)) issue({ k: 'garrison', v: e.id, ids: [u.id] }); // a village worth keeping gets a few men
+      const t = over && ++b.hits < 3 + P.rank ? prey(S, pid, c, foes, mine / L.sure, x, y) : null, o = t && (t.k === 'v' ? S.vil[t.id] : t.k === 'b' ? S.b.find(o => o.id === t.id) : S.u.find(o => o.id === t.id));
+      if (o && R.dist(o.x, o.y, x, y) < 420) { b.tg = t; b.t = now + 80 * TPS; } else goLair(12); // more to be had close by, or gone before help comes
+      return;
+    }
+    if (T.k !== 'v') { const l = here.filter(u => !u.tg && !(u.ord && u.ord.k === 'atk')).map(u => u.id), d = R.dist(e.x, e.y, x, y);
+      if (T.k === 'm') { const g = here.filter(u => !u.tg && !(u.ord && u.ord.k === 'amove' && R.dist(u.ord.x, u.ord.y, e.x, e.y) < 120)).map(u => u.id); if (g.length) issue({ k: 'amove', ids: g, x: e.x, y: e.y }); }
+      else if (l.length) issue(d > 450 && T.k === 'b' ? { k: 'amove', ids: l, x: e.x, y: e.y + 30 } : { k: 'attack', ids: l, t: e.id }); return; }
+    const hall = S.b.find(o => o.id === e.hall), guarded = S.u.some(u => u.o !== pid && !u.hid && !U[u.t].civ && R.d2(u.x, u.y, e.x, e.y) < 300 * 300 && !(u.t === 'lord' && R.sheltered(S, u))), far = here.filter(u => R.dist(u.x, u.y, e.x, e.y) >= 360 && !(u.ord && u.ord.k === 'amove' && R.dist(u.ord.x, u.ord.y, e.x, e.y) < 260)), at = here.filter(u => R.dist(u.x, u.y, e.x, e.y) < 360 && !u.tg && (!u.ord || u.ord.k === 'amove'));
+    if (far.length) issue({ k: 'amove', ids: far.map(u => u.id), x: e.x, y: e.y + 50 });
+    if (at.length && !guarded && hall && R.targetable(S, hall)) issue({ k: 'attack', ids: at.map(u => u.id), t: hall.id });
+  });
+}
 function think(S, pid, issue) {
   const P = S.P[pid]; if (P.out || S.over) return;
   const st = STYLES[P.ai] || STYLES.balanced, L = levelOf(P);
@@ -1941,14 +2135,14 @@ function think(S, pid, issue) {
   const res = P.res, inc = R.incomeOf(S, pid);
   const room = R.housingOf(S, pid) - P.vil - R.soldiersOf(S, pid);
   const mins = S.tick / MIN * R.paceOf(S); // a quick war gets to the same stage in less time
-  const army = S.u.filter(u => u.o === pid && u.t !== 'scout' && u.t !== 'lord' && !U[u.t].fixed && !u.gar);
+  const army = S.u.filter(u => u.o === pid && u.t !== 'scout' && u.t !== 'lord' && !U[u.t].fixed && !U[u.t].civ && !u.gar);
   const myPow = army.reduce((a, u) => a + R.power(S, u), 0);
   const build = (t, spot) => { if (!spot || !R.canPay(P, B[t].cost)) return false; issue({ k: 'build', t, x: spot[0], y: spot[1] }); return true; };
   const building = S.b.some(b => b.o === pid && b.bt < 1);
   // --- pending village choices
   for (const v of S.vil) if (v.pend && v.pend.by === pid) {
     const far = R.dist(v.x, v.y, cap.x, cap.y) > 1500, foeNear = R.dist(v.x, v.y, foeCap.x, foeCap.y) < 700;
-    issue({ k: 'choose', v: v.id, c: (R.rnd(S) < st.capture && !(far && foeNear)) ? 'capture' : 'pillage' });
+    issue({ k: 'choose', v: v.id, c: (P.ai === 'outlaw' && R.roams(S, pid) ? S.vil.filter(w => w.owner === pid && !w.cap).length < [0, 2, 3, 6][P.rank] && !foeNear : R.rnd(S) < st.capture && !(far && foeNear)) ? 'capture' : 'pillage' });
   }
   // --- economy
   const canRank = !P.rankUp && P.rank < 3 && !R.rankBlock(S, pid);
@@ -1990,7 +2184,7 @@ function think(S, pid, issue) {
     else if (P.rank >= 1 && cnt(S, pid, 'tower') < (P.ai === 'builder' ? 3 : 1)) build('tower', findSpot(S, pid, 'tower', cap.x, cap.y, 110, 200));
     else if (P.rank >= 2 && !cnt(S, pid, 'workshop')) build('workshop', findSpot(S, pid, 'workshop', cap.x, cap.y, 90, 240));
     else if (P.rank >= 2 && cnt(S, pid, 'blacksmith') < 2 && res.iron > 80) build('blacksmith', findSpot(S, pid, 'blacksmith', cap.x, cap.y, 90, 240));
-    else if (P.rank >= 2 && !cnt(S, pid, 'den') && P.ai !== 'builder') build('den', findSpot(S, pid, 'den', cap.x, cap.y, 90, 240));
+    else if (P.rank >= 2 && !cnt(S, pid, 'den') && P.ai !== 'builder' && P.ai !== 'outlaw') build('den', findSpot(S, pid, 'den', cap.x, cap.y, 90, 240));
     else if (cnt(S, pid, 'mill') < 3 && S.b.some(b => b.o === pid && b.t === 'farm' && b.bt >= 1 && R.millOf(S, b) === 1) && cnt(S, pid, 'farm') >= 4 && R.canPay(P, B.mill.cost) && res.wood > 120) { const f = S.b.find(b => b.o === pid && b.t === 'farm' && b.bt >= 1 && R.millOf(S, b) === 1); build('mill', findSpot(S, pid, 'mill', f.x, f.y, 50, 120)); }
     else if (P.rank >= 1 && !cnt(S, pid, 'granary') && mins > 12) build('granary', findSpot(S, pid, 'granary', cap.x, cap.y, 80, 170));
     else if (P.rank >= 1 && !cnt(S, pid, 'market') && P.ai !== 'raider') build('market', findSpot(S, pid, 'market', cap.x, cap.y, 90, 240));
@@ -2028,9 +2222,9 @@ function think(S, pid, issue) {
   if (!R.guardBlock(S, pid) && R.canPay(P, U.guard.cost) && res.food > 300) { const hall = S.b.find(b => b.id === cap.hall); if (hall && hall.q.length < 2) issue({ k: 'train', id: cap.hall, u: 'guard' }); }
   // walls round the capital
   const wf = R.traitOf(S, pid).wall || 1; // cheap walls go up with less in store
-  { const w = cap.wall, wantLv = P.rank >= 2 && res.stone > 300 * wf ? 2 : mins > (P.ai === 'raider' ? 16 : 9) && res.wood >= 160 * wf ? 1 : 0;
+  if (!R.roams(S, pid)) { const w = cap.wall, wantLv = P.rank >= 2 && res.stone > 300 * wf ? 2 : mins > (P.ai === 'raider' ? 16 : 9) && res.wood >= 160 * wf ? 1 : 0;
     if (wantLv && (!w || w.hp <= 0 || (w.lv < wantLv && w.bt >= 1)) && !(w && w.hp <= 0 && powNear0(S, pid, cap) > 0)) issue({ k: 'wall', v: cap.id }); }
-  if (P.rank >= 2 && res.stone > 500 * wf && cap.wall && cap.wall.lv === 2 && (!cap.owall || cap.owall.hp <= 0 && cap.owall.bt >= 1) && powNear0(S, pid, cap) === 0) issue({ k: 'owall', v: cap.id });
+  if (!R.roams(S, pid) && P.rank >= 2 && res.stone > 500 * wf && cap.wall && cap.wall.lv === 2 && (!cap.owall || cap.owall.hp <= 0 && cap.owall.bt >= 1) && powNear0(S, pid, cap) === 0) issue({ k: 'owall', v: cap.id });
   // retrain old troops when rich
   if (P.tech.pikes && res.gold > 60) { const ids = army.filter(u => u.t === 'spear').slice(0, 4).map(u => u.id); if (ids.length) issue({ k: 'retrain', ids, to: 'pike' }); }
   if (P.tech.knight && res.gold > 120) { const ids = army.filter(u => u.t === 'sword').slice(0, 3).map(u => u.id); if (ids.length) issue({ k: 'retrain', ids, to: 'knight' }); }
@@ -2048,13 +2242,15 @@ function think(S, pid, issue) {
     const u = army.filter(u => u.t !== 'ram' && u.t !== 'ogre').sort((a, b) => R.d2(a.x, a.y, v.x, v.y) - R.d2(b.x, b.y, v.x, v.y) || a.id - b.id)[0];
     if (u) { issue({ k: 'garrison', v: v.id, ids: [u.id] }); army.splice(army.indexOf(u), 1); }
   }
+  const roam = P.ai === 'outlaw' && R.roams(S, pid);
+  if (roam && campFlee(S, pid, issue, cap, army, mem)) return;
   // defence first
   let threat = null, tp = 0;
   for (const v of S.vil) if (v.owner === pid) { const p = powNear(v.x, v.y, 480, foe); if (p > tp) { tp = p; threat = v; } }
-  if (threat && tp > 2) {
+  if (threat && tp > 2 && (!roam || threat.cap && !cap.go && myPow > tp * 0.7 || myPow > tp * 1.6)) {
     const ids = army.filter(u => R.dist(u.x, u.y, threat.x, threat.y) > 250 && (!u.ord || u.ord.k !== 'atk')).map(u => u.id);
     if (ids.length && (threat.cap || myPow > tp * 0.8)) issue({ k: 'amove', ids, x: threat.x, y: threat.y + 40 });
-    mem.tgt = -1; return;
+    mem.tgt = -1; mem.bands = null; return;
   }
   // garrisons: once the army is big enough, leave two soldiers in every held village
   if (army.length >= 10 && S.tick % (10 * TPS) < 20) for (const v of S.vil) {
@@ -2065,6 +2261,7 @@ function think(S, pid, issue) {
   }
   // levies: spare food buys spearmen at the villages that still lack a full garrison
   if (res.food > 260 && res.wood > 60) for (const v of S.vil) if (v.owner === pid && !v.cap && !v.pend && R.garCount(S, v) < 3) { const h = S.b.find(b => b.id === v.hall); if (h && h.bt >= 1 && !h.q.length) { issue({ k: 'train', id: h.id, u: 'spear', n: 1 }); break; } }
+  if (roam) { raidWar(S, pid, issue, { P, L, mem, cap, foe, foeCap, army, myPow, mins, st }); return; }
   // surprise events: march on a prize when strong enough to win it, then stand by it until it is taken. Each gets one
   // try of about 100 seconds, and none while an attack is under way, so that prizes never hold up the war itself.
   const at = S.vil[mem.tgt], busy = at && at.owner !== pid && army.some(u => R.d2(u.x, u.y, at.x, at.y) < 380 * 380);
@@ -2721,7 +2918,7 @@ function drawOutpost(x, y, w, h, col) {
 
 /* ================= session ================= */
 let S = null, M = null, ME = 'p1', MODE = null, FOE = 'p2';
-let jumpInfo = false, sel = [], selB = 0, placing = null, flagging = 0, cmdMode = 'amove', marker = null;
+let jumpInfo = false, sel = [], selB = 0, placing = null, flagging = 0, decamping = false, cmdMode = 'amove', marker = null;
 let localQ = [], unread = 0;
 const colOf = o => o === 'n' ? '#8c7a55' : (S && S.P[o] ? S.P[o].color : COLS[o]) || '#999';
 const ownerName = o => o === 'n' ? 'Free folk' : o === ME ? 'You' : S.P[o].name;
@@ -3043,9 +3240,9 @@ function computeFog() {
     for (const u of S.u) if (u.o === ME) { let r = RP.sightOf(S, u); if (u.t !== 'scout') r += groupBonus(u); reveal(u.x, u.y, r); }
   }
   // remember enemy and free buildings we have seen
-  for (const b of S.b) if (b.o === ME ? !(memB.get(b.id) || {}).mine : visAt(b.x, b.y) || (memB.get(b.id) || {}).mine) memB.set(b.id, { mine: b.o === ME,  id: b.id, t: b.t, x: b.x, y: b.y, o: b.o, lv: b.lv, v: b.v, bt: b.bt, hp: b.hp, mx: b.mx });
+  for (const b of S.b) if (b.o === ME ? !(memB.get(b.id) || {}).mine : visAt(b.x, b.y) && !b.hid || (memB.get(b.id) || {}).mine) memB.set(b.id, { mine: b.o === ME,  id: b.id, t: b.t, x: b.x, y: b.y, o: b.o, lv: b.lv, v: b.v, bt: b.bt, hp: b.hp, mx: b.mx });
   // your own buildings are remembered too, so a village that throws you out doesn't vanish from the map with your men gone
-  for (const [id, m] of memB) if ((m.mine || visAt(m.x, m.y)) && !S.b.some(b => b.id === id && b.hp > 0)) { if (m.t === 'hall') { const b = S.b.find(b => b.id === id); if (b) continue; } memB.delete(id); }
+  for (const [id, m] of memB) if ((m.mine || visAt(m.x, m.y)) && !S.b.some(b => b.id === id && b.hp > 0)) { if (m.t === 'hall') { const b = S.b.find(b => b.id === id); if (b && (visAt(b.x, b.y) || RP.d2(b.x, b.y, m.x, m.y) < 100)) continue; } memB.delete(id); } // an empty spot where a camp stood is forgotten
   // paint
   const d = fimg.data;
   for (let k = 0; k < vis.length; k++) { const a = vis[k] ? 0 : exp[k] ? 120 : 236; d[k * 4] = 14; d[k * 4 + 1] = 10; d[k * 4 + 2] = 6; d[k * 4 + 3] = a; }
@@ -3056,11 +3253,11 @@ function computeFog() {
 /* ================= drawing ================= */
 const cnt = (S, pid, t) => S.b.filter(b => b.o === pid && b.t === t && b.bt >= 1).length;
 function bar(cx, y, w, f, col) { g.fillStyle = 'rgba(20,12,4,0.75)'; g.fillRect(cx - w / 2 - 1, y - 1, w + 2, 5); g.fillStyle = col; g.fillRect(cx - w / 2, y, w * clamp(f, 0, 1), 3); }
-function hallStyleOf(b) { const v = S.vil[b.v]; if (!v) return 0; if (v.cap) return S.P[v.cap].rank; return VTYPES[v.type].style; }
+function hallStyleOf(b) { const v = S.vil[b.v]; if (!v) return 0; if (v.cap) { const r = S.P[v.cap].rank; if (!RP.roams(S, v.cap)) return r; const go = b.mine === undefined && v.go; return go && go.set === undefined ? (b.f === -1 ? 'road-' : 'road+') : 'camp' + r; } return VTYPES[v.type].style; }
 function buildingArt(b, style) {
   const d = B[b.t], c = colOf(b.o), x = b.x - d.w / 2, y = b.y - d.h / 2, w = d.w, h = d.h, lv = b.lv || 1;
   switch (b.t) {
-    case 'hall': drawHall(x, y, w, h, style, b.o === 'n' ? (NCOL[S.vil[b.v] && S.vil[b.v].type] || c) : c); break;
+    case 'hall': if (typeof style === 'string') { drawMainCamp(style, c); break; } drawHall(x, y, w, h, style, b.o === 'n' ? (NCOL[S.vil[b.v] && S.vil[b.v].type] || c) : c); break;
     case 'farm': drawFarm(x, y, w, h, { seed: b.id }, lv); pennant(x + 3, y + 2, c); break;
     case 'lumber': drawLumber(x, y, w, h, lv); pennant(x + 3, y + 4, c); break;
     case 'quarry': drawQuarry(x, y, w, h, lv); pennant(x + 3, y + 4, c); break;
@@ -3078,7 +3275,27 @@ function buildingArt(b, style) {
     case 'mill': drawMill(x, y, w, h, c, b.bt >= 1 && style !== 'thumb' ? undefined : 0.4, lv); break;
     case 'granary': drawGranary(x, y, w, h, c, lv); break;
     case 'outpost': drawOutpost(x, y, w, h, c); break;
+    case 'hideout': drawHideout(b.x, b.y, c); break;
   }
+}
+// an Outlaw's camps: tents round a fire. The main camp gains tents with rank; on the road it is a train of wagons
+function campLife(b) { // smoke from the fires, a sprig over a hidden camp, and how far the main camp's pitching has got
+  const main = b.t === 'hall' && S.vil[b.v].cap && RP.roams(S, S.vil[b.v].cap); if (b.t !== 'hideout' && !main) return; const go = main && S.vil[b.v].go;
+  if (b.bt >= 1 && !go && !b.hid && emit) { if (rand() < frameDt * 9) puff(b.x + (main ? -9 : 0) + (rand() - 0.5) * 4, b.y + (main ? 24 : 14), 'fire'); if (rand() < frameDt) puff(b.x + (main ? -9 : 0), b.y + 8, 'smoke'); }
+  if (b.hid && b.o === ME) sprig(b.x, b.y - 30, '#7fae4a'); if (go && go.set !== undefined) bar(b.x, b.y - 48, 60, 1 - go.set / RP.CAMP_PITCH, '#ecca6c');
+}
+function drawHideout(x, y, c) {
+  g.save(); g.translate(x, y); ell(0, 8, 30, 13, 'rgba(70,48,24,0.4)'); tent(-13, 8, 30, 26, '#5f7a42'); tent(14, 6, 28, 23, '#6d6a3c'); firePit(0, 17, 0.8); pennant(23, -8, c); g.restore();
+}
+function firePit(x, y, k) { ell(x, y, 7 * k, 3.4 * k, '#5a5348'); ell(x, y - 0.4, 5.2 * k, 2.4 * k, '#221508'); g.strokeStyle = '#6a4526'; g.lineWidth = 1.8 * k; g.beginPath(); g.moveTo(x - 4 * k, y + 0.6); g.lineTo(x + 3.6 * k, y - 1.4); g.moveTo(x + 4 * k, y + 0.8); g.lineTo(x - 3.4 * k, y - 1.6); g.stroke(); ell(x, y - 1.6, 2.6 * k, 2.4 * k, '#e2592c'); ell(x, y - 1.2, 1.4 * k, 1.4 * k, '#ffd95e'); }
+function drawMainCamp(style, c) {
+  if (style.startsWith('road')) { const f = style === 'road-' ? -1 : 1; for (const [a, b, k] of [[14, -14, '#5f7a42'], [-26, 4, c], [16, 22, '#8a6b46']]) { wagon(a * f, b, f, k); steed((a + 28) * f, b + 1, f, 0, false, ['#4a3526', '#7a5a40', '#a88a68'], 0.8); } return; }
+  const r = +style.slice(4); ell(0, 10, 47, 25, 'rgba(70,48,24,0.42)');
+  if (r > 1) tent(-30, -9, 28, 25, '#6d6a3c'); if (r > 2) tent(33, -10, 28, 25, '#7a5636');
+  tent(2, 4, 54, 46 + r * 3, '#5f7a42'); // the chief's tent
+  tent(-29, 17, 32, 28, '#8a6b46'); if (r > 0) tent(31, 16, 32, 28, '#5a6b3c');
+  g.strokeStyle = '#3a2614'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(20, 8); g.lineTo(20, -52); g.stroke(); banner(21, -52, c, 22, 13);
+  firePit(-9, 27, 1.1); for (const a of [-24, 8]) log3(a, 29, 8);
 }
 function drawBuilding(b, style) {
   const d = B[b.t], hw = d.w / 2 + 26, hh = d.h / 2, col = b.o === 'n' && b.t === 'hall' ? NCOL[S.vil[b.v] && S.vil[b.v].type] : colOf(b.o), lv = b.lv || 1;
@@ -3116,7 +3333,7 @@ const UZ = 1.25;
 // While his capital is attacked a sheltering lord stands on the ramparts: where he is drawn (x, feet) and how much of him the parapet hides
 const RAMPART = [{ x: -8, y: 5, cut: -4 }, { x: -13, y: 8, cut: -1 }, { x: 5, y: 12, cut: 4 }, { x: -9, y: 5, cut: -3 }];
 function rampartOf(u) {
-  if (u.t !== 'lord' || !RP.sheltered(S, u)) return null;
+  if (u.t !== 'lord' || RP.roams(S, u.o) || !RP.sheltered(S, u)) return null;
   const v = S.vil[u.gv]; if (!RP.siegeAt(S, v)) return null;
   const st = S.P[u.o].rank, q = RAMPART[st]; return { x: v.x + q.x, y: v.y + q.y, cut: v.y + q.cut, base: v.y + B.hall.h / 2 + 0.5, st };
 }
@@ -3132,7 +3349,9 @@ function drawOnRampart(u, q) {
 }
 // a man of the rival's lying hidden in a forest is never drawn, marked on the small map or clicked on, until the war is over
 const inSight = u => u.o === ME || lordOut(u) || (visAt(u.x, u.y) && !(u.hid && !S.over && MODE !== 'watch'));
-const lordOut = u => u.t === 'lord' && !RP.inTerr(S, u.o, u.x, u.y);
+const lordOut = u => u.t === 'lord' && !RP.roams(S, u.o) && !RP.inTerr(S, u.o, u.x, u.y); // an outlaw flies no banner
+// where you believe a village is. Only an Outlaw's main camp moves: once your rival's has, you know no more than where you last saw it (null: no idea)
+const knownAt = v => { if (!v.mv || v.owner === ME || S.over || MODE === 'watch' || visAt(v.x, v.y)) return v; return memB.get(v.hall) || null; };
 // a small round badge with the troop's weapon, so archers, swordsmen and the rest can be told apart at a glance
 function glyph(t, x, y, s, col) {
   g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.3 * s; g.lineCap = 'round'; g.beginPath();
@@ -3145,6 +3364,8 @@ function glyph(t, x, y, s, col) {
   else if (t === 'ogre') { g.moveTo(x - 3.5 * s, y + 4 * s); g.lineTo(x + 1 * s, y - 1 * s); g.stroke(); g.beginPath(); g.ellipse(x + 2 * s, y - 2 * s, 2.8 * s, 2.4 * s, -0.8, 0, 7); g.fill(); }
   else if (t === 'ram') { g.rect(x - 4 * s, y - 2 * s, 8 * s, 4 * s); g.fill(); }
   else if (t === 'lord') { g.moveTo(x - 4.5 * s, y + 3 * s); g.lineTo(x - 4.5 * s, y - 3 * s); g.lineTo(x - 2 * s, y - 0.5 * s); g.lineTo(x, y - 4 * s); g.lineTo(x + 2 * s, y - 0.5 * s); g.lineTo(x + 4.5 * s, y - 3 * s); g.lineTo(x + 4.5 * s, y + 3 * s); g.closePath(); g.fill(); }
+  else if (t === 'wagon' || t === 'cart') { g.arc(x, y, 4.2 * s, 0, 7); for (let k = 0; k < 3; k++) { const a = k * 1.047; g.moveTo(x - Math.cos(a) * 4.2 * s, y - Math.sin(a) * 4.2 * s); g.lineTo(x + Math.cos(a) * 4.2 * s, y + Math.sin(a) * 4.2 * s); } g.stroke(); }
+  else if (t === 'chief') { g.moveTo(x - 3.5 * s, y + 4.5 * s); g.quadraticCurveTo(x - 4.5 * s, y - 3 * s, x + 3.6 * s, y - 4.6 * s); g.quadraticCurveTo(x + 3.4 * s, y + 2 * s, x - 2.2 * s, y + 2.4 * s); g.closePath(); g.fill(); } // a feather, for a lord with no crown
   else if (t === 'guard' || t === 'hguard') { g.moveTo(x - 4 * s, y - 4 * s); g.lineTo(x + 4 * s, y - 4 * s); g.lineTo(x + 4 * s, y); g.quadraticCurveTo(x + 3 * s, y + 3.5 * s, x, y + 4.8 * s); g.quadraticCurveTo(x - 3 * s, y + 3.5 * s, x - 4 * s, y); g.closePath(); g.fill(); }
   g.lineCap = 'butt';
 }
@@ -3166,7 +3387,7 @@ function drawBurning(b) {
   }
 }
 // how far each kind of figure reaches from its feet: sideways, up
-const REACH = { ram: [30, 32], ogre: [38, 62], pike: [44, 54], horse: [36, 50], knight: [36, 50], scout: [28, 44], lord: [32, 50] };
+const REACH = { ram: [30, 32], ogre: [38, 62], pike: [44, 54], horse: [36, 50], knight: [36, 50], scout: [28, 44], lord: [32, 50], wagon: [62, 50], cart: [54, 46] };
 let selSet = new Set();
 function drawUnit(u) {
   const d = U[u.t], c = colOf(u.o), sl = selSet.has(u.id), x = u.x, y = u.y + 5, mine = u.o === ME, rr = (d.r + 3) * UZ;
@@ -3174,7 +3395,7 @@ function drawUnit(u) {
   const badge = u.t !== 'scout' && (mine || u.o !== 'n' || cam.z > 0.8), walk = u.wk > 0, lunge = u.lg > 0, f = u.f || 1;
   if (u.hid) g.globalAlpha = 0.6;
   const step = walk ? Math.floor(((u.id * 1.7 + animT * 9) % 6.28) / 6.28 * 8) : 0, [rx, ry] = REACH[u.t] || [32, 46], sc = cam.z * dpr, [wp, ar] = kitOf(u);
-  stamp(['u', u.t, c, mine ? 1 : 0, f, step, walk ? 1 : 0, lunge ? 1 : 0, badge ? 1 : 0, wp, ar].join('|'), x, y, [-rx, -ry, rx, 14], sc, q => paintUnit(u, c, mine, { type: u.t === 'scout' ? 'horse' : u.t, wp, ar, f, walk: walk ? 1 : 0, lunge: lunge ? 1 : 0, ph: (step + 0.5) / 8 * 6.28 }, badge, q));
+  stamp(['u', u.t === 'lord' && RP.roams(S, u.o) ? 'chief' : u.t, c, mine ? 1 : 0, f, step, walk ? 1 : 0, lunge ? 1 : 0, badge ? 1 : 0, wp, ar].join('|'), x, y, [-rx, -ry, rx, 14], sc, q => paintUnit(u, c, mine, { type: u.t === 'scout' ? 'horse' : u.t, wp, ar, f, walk: walk ? 1 : 0, lunge: lunge ? 1 : 0, ph: (step + 0.5) / 8 * 6.28 }, badge, q));
   g.globalAlpha = 1; if (u.hid) sprig(x, y - 38 * UZ, '#7fae4a'); else if (S.tick < (u.amb || 0)) sprig(x, y - 38 * UZ, '#e2592c');
   if (u.gar && mine && cam.z > 0.7) { g.fillStyle = '#f0cb4e'; g.beginPath(); g.arc(x - 9 * UZ, y - 4, 2.2, 0, 7); g.fill(); }
   const mx = RP.uMax(S, u), top = y - (d.mounted ? 38 : u.t === 'ram' ? 27 : u.t === 'ogre' ? 44 : 31) * UZ, v = RP.vetOf(u);
@@ -3209,17 +3430,19 @@ function paintUnit(u, c, mine, fake, badge, q) {
   if (u.t === 'scout') drawScout(fake, x, y, c);
   else if (d.mounted) drawHorse(fake, x, y, c);
   else if (u.t === 'ram') drawRam(fake, x, y, c);
+  else if (U[u.t].civ) { const f = fake.f, k = u.t === 'cart' ? 0.72 : 0.95; g.shadowBlur = 0; g.scale(k, k); steed(f * 20, y + 1, f, fake.ph, fake.walk > 0, ['#4a3526', '#7a5a40', '#a88a68'], 0.8); wagon(-f * 10, y, f, u.t === 'cart' ? c : '#5f7a42'); }
   else if (u.t === 'ogre') drawOgre(fake, x, y, c);
   else { g.shadowBlur = 0; ell(x + 1.5, y, 5.5, 2, 'rgba(15,10,4,0.32)'); g.shadowBlur = blur;
-    if (u.t === 'lord' || u.t === 'guard' || u.t === 'hguard') { fake.type = 'sword'; if (u.t === 'lord') { g.scale(1.3, 1.3); lordCloak(fake.f); } drawSoldier(fake, x, y, c);
-      g.shadowBlur = 0; if (u.t === 'lord') { g.fillStyle = '#f0cb4e'; g.strokeStyle = '#6a4a10'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x - 4, y - 21); g.lineTo(x - 4, y - 25); g.lineTo(x - 2, y - 23); g.lineTo(x, y - 26.5); g.lineTo(x + 2, y - 23); g.lineTo(x + 4, y - 25); g.lineTo(x + 4, y - 21); g.closePath(); g.fill(); g.stroke();  }
+    if (u.t === 'lord' || u.t === 'guard' || u.t === 'hguard') { fake.type = 'sword'; if (u.t === 'lord') { g.scale(1.3, 1.3); lordCloak(fake.f, RP.roams(S, u.o)); } drawSoldier(fake, x, y, c);
+      g.shadowBlur = 0; if (u.t === 'lord' && RP.roams(S, u.o)) { g.fillStyle = '#4d6836'; g.strokeStyle = '#22301a'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(x - 4.6, y - 17.5); g.quadraticCurveTo(x - 5.4, y - 25, x, y - 27); g.quadraticCurveTo(x + 5.4, y - 25, x + 4.6, y - 17.5); g.quadraticCurveTo(x, y - 22.5, x - 4.6, y - 17.5); g.closePath(); g.fill(); g.stroke(); g.strokeStyle = '#d0503a'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 2.4, y - 24.6); g.quadraticCurveTo(x - 7, y - 28, x - 8, y - 32); g.stroke(); }
+      else if (u.t === 'lord') { g.fillStyle = '#f0cb4e'; g.strokeStyle = '#6a4a10'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x - 4, y - 21); g.lineTo(x - 4, y - 25); g.lineTo(x - 2, y - 23); g.lineTo(x, y - 26.5); g.lineTo(x + 2, y - 23); g.lineTo(x + 4, y - 25); g.lineTo(x + 4, y - 21); g.closePath(); g.fill(); g.stroke();  }
       else { g.fillStyle = u.t === 'guard' ? (fake.ar === 3 ? '#fffdf2' : '#f0cb4e') : '#b3323f'; g.fillRect(x - 4, y - 17, 8, 1.6); } }
     else { if (u.t === 'militia') fake.type = 'spear'; drawSoldier(fake, x, y, c); } }
   g.restore();
-  if (badge) typeBadge(x + (d.mounted ? 12 : u.t === 'ogre' ? 15 : 9) * UZ, y - (d.mounted ? 14 : 8) * UZ, u.t, c);
+  if (badge) typeBadge(x + (d.mounted ? 12 : u.t === 'ogre' ? 15 : 9) * UZ, y - (d.mounted ? 14 : 8) * UZ, u.t === 'lord' && RP.roams(S, u.o) ? 'chief' : u.t, c);
 }
 // crimson cloak hanging behind the lord
-function lordCloak(f) { const gr = g.createLinearGradient(-9, 0, 9, 0); gr.addColorStop(0, '#b3323f'); gr.addColorStop(0.5, '#8a2030'); gr.addColorStop(1, '#5a121f'); g.fillStyle = gr; g.beginPath(); g.moveTo(-3.6, -13.4); g.quadraticCurveTo(-7 - f, -8, -7.6 - f * 1.6, -0.6); g.quadraticCurveTo(-3, 0.8, 0, -0.4); g.quadraticCurveTo(3, 0.8, 7.6 - f * 1.6, -0.6); g.quadraticCurveTo(7 - f, -8, 3.6, -13.4); g.closePath(); g.fill(); }
+function lordCloak(f, green) { const gr = g.createLinearGradient(-9, 0, 9, 0); const [a, b, c] = green ? ['#5f7a42', '#435c30', '#28391d'] : ['#b3323f', '#8a2030', '#5a121f']; gr.addColorStop(0, a); gr.addColorStop(0.5, b); gr.addColorStop(1, c); g.fillStyle = gr; g.beginPath(); g.moveTo(-3.6, -13.4); g.quadraticCurveTo(-7 - f, -8, -7.6 - f * 1.6, -0.6); g.quadraticCurveTo(-3, 0.8, 0, -0.4); g.quadraticCurveTo(3, 0.8, 7.6 - f * 1.6, -0.6); g.quadraticCurveTo(7 - f, -8, 3.6, -13.4); g.closePath(); g.fill(); }
 function drawScout(u, x, y, col) {
   const f = u.f || 1;
   ell(x + 2, y + 1, 11, 3.2, 'rgba(15,10,4,0.32)');
@@ -3259,11 +3482,11 @@ function draw(dt) {
   ctx.save();
   for (const pid of ['p1', 'p2']) drawLand(pid);
   ctx.restore();
-  for (const v of S.vil) if (v.owner === ME || expAt(v.x, v.y)) {
+  for (const v of S.vil) { const at = knownAt(v); if (at && !v.go && (v.owner === ME || expAt(at.x, at.y))) {
     const col = v.owner === 'n' ? '#d9c79a' : colOf(v.owner), R0 = v.owall ? RP.wallR(v) + 14 : 96;
-    ctx.save(); ctx.globalAlpha = v.pend ? 0.35 + 0.3 * Math.sin(animT * 6) : 0.75; ctx.translate(v.x, v.y + 6); ctx.scale(1, 0.82); ctx.strokeStyle = 'rgba(16,9,3,0.4)'; ctx.lineWidth = 3.8; ctx.beginPath(); ctx.arc(0, 0, R0, 0, 7); ctx.stroke();
+    ctx.save(); ctx.globalAlpha = v.pend ? 0.35 + 0.3 * Math.sin(animT * 6) : 0.75; ctx.translate(at.x, at.y + 6); ctx.scale(1, 0.82); ctx.strokeStyle = 'rgba(16,9,3,0.4)'; ctx.lineWidth = 3.8; ctx.beginPath(); ctx.arc(0, 0, R0, 0, 7); ctx.stroke();
     ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.stroke(); ctx.globalAlpha *= 0.16; ctx.lineWidth = 11; ctx.beginPath(); ctx.arc(0, 0, R0 - 6, 0, 7); ctx.stroke(); ctx.restore();
-  }
+  } }
   for (const v of S.vil) if ((v.wall || v.owall) && (v.owner === ME || expAt(v.x, v.y))) { if (v.owall) drawWall(v, v.owall, true); if (v.wall) drawKeep(v); }
   updateTrees(); paintTrees(ctx, cam.x - 60, cam.y - 20, cam.x + vw / cam.z + 60, cam.y + vh / cam.z + 120);
   drawSnowGround(dt); drawCover(); drawDecals();
@@ -3272,7 +3495,7 @@ function draw(dt) {
   const list = [];
   for (const v of S.vil) if (v.x > x0 - 200 && v.x < x1 + 200 && v.y > y0 - 200 && v.y < y1 + 200 && expAt(v.x, v.y)) list.push({ y: v.y - 60, deco: v });
   const seen = new Set();
-  for (const b of S.b) { if (b.x < x0 || b.x > x1 || b.y < y0 || b.y > y1) continue; if (b.o === ME || visAt(b.x, b.y)) { list.push({ y: b.y + B[b.t].h / 2, b }); seen.add(b.id); } }
+  for (const b of S.b) { if (b.x < x0 || b.x > x1 || b.y < y0 || b.y > y1) continue; if (b.o === ME || (visAt(b.x, b.y) && (!b.hid || S.over || MODE === 'watch'))) { list.push({ y: b.y + B[b.t].h / 2, b }); seen.add(b.id); } }
   for (const m of memB.values()) if (!seen.has(m.id) && expAt(m.x, m.y) && m.x > x0 && m.x < x1 && m.y > y0 && m.y < y1) list.push({ y: m.y + B[m.t].h / 2, b: m, ghost: true });
   for (const u of S.u) { if (u.x < x0 || u.x > x1 || u.y < y0 || u.y > y1) continue; if (inSight(u)) { const q = rampartOf(u); list.push(q ? { y: q.base, u, q } : { y: u.y, u }); } }
   for (const e of evLive()) if (e.x > x0 && e.x < x1 && e.y > y0 && e.y < y1 && visAt(e.x, e.y)) list.push({ y: e.y, ev: e });
@@ -3285,7 +3508,7 @@ function draw(dt) {
     const b = it.b;
     if (it.ghost) ctx.globalAlpha = 0.6;
     if (b.bt < 1) drawConstruction(b); else drawBuilding(b, b.t === 'hall' ? hallStyleOf(b) : 0);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1; if (!it.ghost) campLife(b);
     if (!it.ghost && b.bt >= 1 && b.hp > 0 && b.hp < b.mx * 0.7) drawBurning(b);
     if (!it.ghost && b.t === 'farm' && b.o === ME && b.bt >= 1 && b.hp > 0) { const m = RP.millOf(S, b); if (m > 1) millGlow(b, m); }
     if (b.t === 'hall' || selB === b.id || b.hp < b.mx - 1) plateFor(b, it.ghost);
@@ -3450,7 +3673,7 @@ function drawWorks(b) {
 // land is drawn as one merged shape: a soft fill plus a dashed edge only where it meets the outside
 const LNDS = 0.5; let landKey = {};
 function drawLand(pid) {
-  const mine = pid === ME, spots = RP.landOf(S, pid).filter(s => mine || expAt(s[0], s[1])); if (!spots.length) return;
+  const mine = pid === ME, spots = RP.landOf(S, pid).filter(s => mine || (expAt(s[0], s[1]) && knownAt(S.vil[s[3]]) === S.vil[s[3]])); if (!spots.length) return;
   const key = spots.map(s => s.join(',')).join(';') + (placing ? 'p' : '');
   let c = landKey[pid]; if (!c || c.key !== key) { c = landKey[pid] = c || { cv: document.createElement('canvas') }; c.key = key; paintLand(c.cv, spots, mine); }
   ctx.globalAlpha = mine ? (placing ? 0.9 : 0.55) : 0.5; ctx.drawImage(c.cv, 0, 0, W, H); ctx.globalAlpha = 1;
@@ -3516,7 +3739,7 @@ function drawGhost() {
   ctx.strokeStyle = err ? '#f0705a' : '#a5d27a'; ctx.lineWidth = 2; ctx.strokeRect(x - d.w / 2, y - d.h / 2, d.w, d.h);
   if (err) { ctx.font = '600 13px "Alegreya Sans", sans-serif'; const tw = ctx.measureText(err).width + 14, tx = x - tw / 2, ty = y + d.h / 2 + 8; ctx.fillStyle = 'rgba(26,17,9,0.88)'; ctx.fillRect(tx, ty, tw, 19); ctx.fillStyle = '#ffb09f'; ctx.textAlign = 'center'; ctx.fillText(err, x, ty + 14); ctx.textAlign = 'start'; }
   if (d.on) for (const o of M.deposits) if (o.t === d.on) { ctx.strokeStyle = 'rgba(255,224,138,0.8)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(o.x, o.y, 46, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
-  if (placing.t === 'outpost') { ctx.strokeStyle = 'rgba(165,210,122,0.75)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 2; for (const u of S.u) if (u.o === ME && u.t !== 'scout') { ctx.beginPath(); ctx.arc(u.x, u.y, 150, 0, 7); ctx.stroke(); } ctx.setLineDash([]); }
+  if (placing.t === 'outpost' || placing.t === 'hideout') { ctx.strokeStyle = 'rgba(165,210,122,0.75)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 2; for (const u of S.u) if (u.o === ME && u.t !== 'scout') { ctx.beginPath(); ctx.arc(u.x, u.y, 150, 0, 7); ctx.stroke(); } ctx.setLineDash([]); }
   if (placing.t === 'mill') { const n = millReach(x, y, true); if (!err) { setHint(`Mill: ${n ? `${n} farm${n > 1 ? 's' : ''} in reach will make 25% more food` : 'no farms in reach yet: farms inside the gold ring get the bonus'}. Click to build.`); return; } }
   if (placing.t === 'farm') { for (const m of S.b) if (m.t === 'mill' && m.o === ME && m.bt >= 1) millReach(m.x, m.y, false); }
   if (placing.t === 'lumber') { ctx.strokeStyle = 'rgba(165,210,122,0.6)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, 220, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
@@ -3527,8 +3750,8 @@ function drawMini() {
   const mw = mini.width, mh = mini.height, sx = mw / W, sy = mh / H;
   if (!miniBg || miniBg.width !== mw || miniBg.height !== mh || miniBg.seed !== S.seed) { miniBg = document.createElement('canvas'); miniBg.width = mw; miniBg.height = mh; miniBg.seed = S.seed; miniBg.getContext('2d').drawImage(terrain, 0, 0, mw, mh); }
   mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.drawImage(miniBg, 0, 0); mctx.drawImage(forestCv, 0, 0, mw, mh);
-  for (const v of S.vil) if (expAt(v.x, v.y) || v.owner === ME) { mctx.fillStyle = colOf(v.owner); mctx.strokeStyle = '#f4e4bc'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(v.x * sx, v.y * sy, v.cap ? 7 : 5, 0, 7); mctx.fill(); mctx.stroke(); }
-  for (const b of S.b) if (b.t !== 'hall' && (b.o === ME || visAt(b.x, b.y))) { mctx.fillStyle = colOf(b.o); mctx.fillRect(b.x * sx - 2, b.y * sy - 2, 4, 4); }
+  for (const v of S.vil) { const at = knownAt(v); if (!at || !(expAt(at.x, at.y) || v.owner === ME)) continue; mctx.fillStyle = colOf(v.owner); mctx.strokeStyle = '#f4e4bc'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(at.x * sx, at.y * sy, v.cap ? 7 : 5, 0, 7); mctx.fill(); mctx.stroke(); }
+  for (const b of S.b) if (b.t !== 'hall' && (b.o === ME || (visAt(b.x, b.y) && !b.hid))) { mctx.fillStyle = colOf(b.o); mctx.fillRect(b.x * sx - 2, b.y * sy - 2, 4, 4); }
   for (const u of S.u) if (inSight(u)) { mctx.fillStyle = u.o === ME ? '#bcd6ff' : colOf(u.o); const z = u.t === 'lord' ? 3.5 : 1.5; mctx.fillRect(u.x * sx - z, u.y * sy - z, z * 2, z * 2); if (u.t === 'lord') { mctx.strokeStyle = '#f0cb4e'; mctx.lineWidth = 1.5; mctx.strokeRect(u.x * sx - z, u.y * sy - z, z * 2, z * 2); } }
   mctx.imageSmoothingEnabled = true; mctx.drawImage(fogCv, 0, 0, mw, mh);
   for (const e of evLive()) evIcon(mctx, e.x * sx, e.y * sy - 16, 10, e.k, e.by && e.p > 0 ? (e.by === ME ? '#8fd16a' : '#f0705a') : '#f0cb4e');
@@ -3541,12 +3764,14 @@ const REPEAT = { farm: 1, house: 1, stonehouse: 1, barracks: 1 };
 const justPlaced = (x, y) => placing.last && performance.now() - placing.last.t < 450 && RP.d2(x, y, placing.last.x, placing.last.y) < 100;
 function stopPlacing() { endFlag(); if (!placing) return; placing = null; setHint(''); panelsDirty = true; }
 // Assembly points: click a training building, then the map. Once it has a flag, 'Move flag' or a right-click moves it, so that clicking away can't.
-function endFlag() { if (!flagging) return; flagging = 0; setHint(''); panelsDirty = true; }
+function endFlag() { if (!flagging && !decamping) return; flagging = 0; decamping = false; setHint(''); panelsDirty = true; }
+const CAMP_HINT = 'Click where the main camp should go: open ground, well away from villages. Right-click or Esc to cancel.';
+function sendCamp(x, y) { const e = RP.campError(S, ME, Math.round(x), Math.round(y)); if (e) { toast(e + '.', 'warn'); return; } endFlag(); issue({ k: 'decamp', x: Math.round(x), y: Math.round(y) }); marker = { x, y, t: 0.8, c: '#ffe08a' }; }
 function plantFlag(b, x, y) {
   flagging = 0; const had = !!b.rally;
   issue({ k: 'rally', id: b.id, x: Math.round(x), y: Math.round(y) }); marker = { x, y, t: 0.8, c: '#ffe08a' }; setHint(''); panelsDirty = true;
   toast(had ? `Flag moved. New ${trainees(b)} will gather there.` : `Flag planted. New ${trainees(b)} will gather there. To take it up, click the ${B[b.t].name.toLowerCase()} and press Remove flag.`, '');
-  const near = S.vil.find(v => v.owner !== ME && RP.d2(v.x, v.y, x, y) < 400 * 400 && expAt(v.x, v.y));
+  const near = S.vil.find(v => v.owner !== ME && knownAt(v) === v && RP.d2(v.x, v.y, x, y) < 400 * 400 && expAt(v.x, v.y));
   if (near) toast(`That is close to ${near.name}. Its guards will attack your men as they arrive one by one.`, 'warn');
 }
 const trainees = b => b.t === 'lodge' ? 'scouts' : b.t === 'workshop' ? 'rams' : b.t === 'den' ? 'ogres' : b.t === 'stables' ? 'riders' : 'men';
@@ -3559,7 +3784,7 @@ function pickAt(x, y) {
   let best = null, bd = 1e9;
   for (const u of S.u) { if (!inSight(u)) continue; const lord = u.t === 'lord', at = rampartOf(u) || u, r = U[u.t].r + (lord ? 18 : 9), dd = RP.d2(at.x, at.y - (lord ? 14 : 8), x, y) * (lord ? 0.5 : 1); if (dd < r * r && dd < bd) { bd = dd; best = u; } }
   if (best) return best;
-  for (const b of S.b) { if (b.o !== ME && !visAt(b.x, b.y) && !memB.has(b.id)) continue; const d = B[b.t]; if (Math.abs(b.x - x) < d.w / 2 + 4 && Math.abs(b.y - y) < d.h / 2 + 6) return b; }
+  for (const b of S.b) { if (b.o !== ME && (b.hid && !S.over || !visAt(b.x, b.y) && (!memB.has(b.id) || S.vil[b.v] && S.vil[b.v].hall === b.id && S.vil[b.v].mv))) continue; const d = B[b.t]; if (Math.abs(b.x - x) < d.w / 2 + 4 && Math.abs(b.y - y) < d.h / 2 + 6) return b; }
   return null;
 }
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -3590,12 +3815,12 @@ function endPtr(e) {
   const mode = ptr.mode; ptr.mode = null;
   if (!S || e.type === 'pointercancel') return;
   const w = toWorld(ptr.cx, ptr.cy);
-  if (mode === 'rpan') { if (!ptr.moved) { if (placing || flagging) stopPlacing(); else if (sel.length) command(w.x, w.y); else if (!S.over && flagB(selB)) plantFlag(flagB(selB), w.x, w.y); } return; }
+  if (mode === 'rpan') { if (!ptr.moved) { if (placing || flagging || decamping) stopPlacing(); else if (sel.length) command(w.x, w.y); else if (!S.over && flagB(selB)) plantFlag(flagB(selB), w.x, w.y); } return; }
   if (mode === 'tpan' && ptr.moved) return;
   if (mode === 'box' && ptr.moved) {
     const a = toWorld(Math.min(ptr.sx, ptr.cx), Math.min(ptr.sy, ptr.cy)), b = toWorld(Math.max(ptr.sx, ptr.cx), Math.max(ptr.sy, ptr.cy));
-    const got = S.u.filter(u => u.o === ME && !U[u.t].fixed && u.x >= a.x && u.x <= b.x && u.y >= a.y && u.y <= b.y).map(u => u.id);
-    if (placing || flagging) { if (!got.length) return; stopPlacing(); } // dragging round soldiers puts the building down
+    let got = S.u.filter(u => u.o === ME && !U[u.t].fixed && u.x >= a.x && u.x <= b.x && u.y >= a.y && u.y <= b.y); if (got.some(u => !U[u.t].civ)) got = got.filter(u => !U[u.t].civ); got = got.map(u => u.id); // a box round soldiers leaves wagons be
+    if (placing || flagging || decamping) { if (!got.length) return; stopPlacing(); } // dragging round soldiers puts the building down
     sel = e.shiftKey ? [...new Set(sel.concat(got))] : got; selB = 0; panelsDirty = true; return;
   }
   click(w.x, w.y, e.shiftKey);
@@ -3605,6 +3830,7 @@ cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', e
 let lastClick = { t: 0, id: 0 };
 function click(x, y, shift) {
   if (S.over) return;
+  if (decamping) { sendCamp(x, y); return; }
   if (flagging) { const b = flagB(flagging); if (b) plantFlag(b, x, y); else endFlag(); return; }
   if (placing && justPlaced(x, y)) return; // second half of a double-click
   if (placing) { const mb = placing.mv ? S.b.find(o => o.id === placing.mv) : null; if (pickInstead(x, y, RP.placeError(S, ME, placing.t, Math.round(x), Math.round(y), mb))) stopPlacing(); }
@@ -3623,7 +3849,7 @@ function click(x, y, shift) {
   // with troops selected, a click on one of your own guards or militia means "go there", so a lord in a crowd can always be called away
   if (e && e.o === ME && !RP.isB(e) && U[e.t].fixed && sel.length) { command(x, y, null); return; }
   if (e && e.o === ME && !RP.isB(e) && (e.t === 'guard' || e.t === 'hguard')) { const L = S.u.find(u => u.o === ME && u.t === 'lord'); if (L) { sel = [L.id]; selB = 0; panelsDirty = true; toast(e.t === 'guard' ? "Your lord is selected: his King's guard go wherever he goes." : 'Your lord is selected: the household guard stay by him until the attack is seen off.', ''); return; } }
-  if (e && e.o === ME && !RP.isB(e) && U[e.t].fixed) { toast(e.t === 'militia' ? 'Militia are villagers defending the capital. They go home when the fighting stops.' : "The King's guard go wherever your lord goes. Select the lord to move them.", ''); return; }
+  if (e && e.o === ME && !RP.isB(e) && U[e.t].fixed) { toast(e.t === 'cart' ? 'Supply carts drive themselves to your capital. Guard their road: the Outlaw robs them.' : e.t === 'militia' ? 'Militia are villagers defending the capital. They go home when the fighting stops.' : "The King's guard go wherever your lord goes. Select the lord to move them.", ''); return; }
   if (e && e.o === ME && !RP.isB(e)) {
     const now = performance.now();
     if (now - lastClick.t < 350 && lastClick.id === e.id) { sel = S.u.filter(u => u.o === ME && u.t === e.t && u.x > cam.x && u.x < cam.x + vw / cam.z && u.y > cam.y && u.y < cam.y + vh / cam.z).map(u => u.id); }
@@ -3635,7 +3861,7 @@ function click(x, y, shift) {
   const fb = flagB(selB); if (fb && !fb.rally) plantFlag(fb, x, y);
   sel = []; selB = 0; panelsDirty = true;
 }
-const LORD_SAFE = 'Break the castle to half to reach the king';
+const lordSafe = () => RP.roams(S, FOE) ? 'Break the camp to half to reach the chief' : 'Break the castle to half to reach the king';
 const allScouts = ids => ids.every(id => { const u = S.u.find(u => u.id === id); return u && u.t === 'scout'; });
 // the rival capital's hall, if e is that hall or the lord sheltering in it, while the lord is still out of reach
 function shelterHall(e) {
@@ -3653,7 +3879,7 @@ function command(x, y, e) {
     if (ids.length) { const room = RP.GAR_MAX - RP.garCount(S, v); issue({ k: 'garrison', v: v.id, ids }); marker = { x: v.x, y: v.y, t: 0.8, c: '#f0cb4e' }; toast(room <= 0 ? `${v.name} already has a full garrison (${RP.GAR_MAX}).` : `${Math.min(room, ids.length)} soldier${Math.min(room, ids.length) > 1 ? 's' : ''} sent to garrison ${v.name}.`, ''); return; } }
   // the lord stands in front of his hall, so a click on him while he shelters there means "attack the hall"
   const keep = allScouts(sel) ? null : shelterHall(e);
-  if (keep) { e = keep; toast(LORD_SAFE + '.', ''); }
+  if (keep) { e = keep; toast(lordSafe() + '.', ''); }
   if (e && e.o !== ME && RP.targetable(S, e)) { issue({ k: 'attack', ids: sel, t: e.id }); marker = { x: e.x, y: e.y, t: 0.8, c: '#f0705a' }; return; }
   const scouts = allScouts(sel);
   // a click on open ground always means "go there": they march without stopping to fight, whatever they were doing
@@ -3663,11 +3889,12 @@ function command(x, y, e) {
 }
 const FLAG_HINT = 'Click where new troops should gather. Right-click or Esc to cancel.';
 function hoverHint(x, y) {
+  if (decamping) { const e = RP.campError(S, ME, Math.round(x), Math.round(y)); setHint(e ? `Main camp: ${e.charAt(0).toLowerCase() + e.slice(1)}.` : CAMP_HINT); return; }
   if (flagging) { setHint(FLAG_HINT); return; }
   const prize = !pickAt(x, y) && prizeAt(x, y); if (prize && !(sel.length && allScouts(sel))) { setHint(prizeHint(prize)); return; }
-  if (sel.length) { const scouts = allScouts(sel); setHint(scouts ? 'Click a spot to send the scouts there. They look around, ride home and report.' : (() => { const e = pickAt(x, y); if (shelterHall(e)) return `${LORD_SAFE}. Click to attack the castle.`; return e && e.o === ME && RP.isB(e) && e.t === 'hall' && !S.vil[e.v].cap ? `Click to garrison ${S.vil[e.v].name} with the ${sel.length} selected.` : `${sel.length} selected. Click an enemy to attack, ground to go there, or one of your village halls to garrison it.${!e && hiders(sel) && RP.inCover(S, x, y) ? ' Foot soldiers can hide here.' : ''}`; })()); return; }
+  if (sel.length) { const scouts = allScouts(sel); setHint(scouts ? 'Click a spot to send the scouts there. They look around, ride home and report.' : (() => { const e = pickAt(x, y); if (shelterHall(e)) return `${lordSafe()}. Click to attack the ${RP.roams(S, FOE) ? 'camp' : 'castle'}.`; return e && e.o === ME && RP.isB(e) && e.t === 'hall' && !S.vil[e.v].cap ? `Click to garrison ${S.vil[e.v].name} with the ${sel.length} selected.` : `${sel.length} selected. Click an enemy to attack, ground to go there, or one of your village halls to garrison it.${!e && hiders(sel) && RP.inCover(S, x, y) ? ' Foot soldiers can hide here.' : ''}`; })()); return; }
   const e = pickAt(x, y);
-  if (e && RP.isB(e) && e.t === 'hall') { const v = S.vil[e.v]; setHint(`${v.name}: ${v.cap ? 'capital of ' + ownerName(v.owner) : VTYPES[v.type].name.toLowerCase() + ', ' + (v.owner === 'n' ? 'free' : 'held by ' + ownerName(v.owner))}.`); return; }
+  if (e && RP.isB(e) && e.t === 'hall') { const v = S.vil[e.v]; setHint(`${v.name}: ${v.cap ? RP.seatName(S, v.cap) + ' of ' + ownerName(v.owner) : VTYPES[v.type].name.toLowerCase() + ', ' + (v.owner === 'n' ? 'free' : 'held by ' + ownerName(v.owner))}.`); return; }
   if (e) { setHint(`${RP.isB(e) ? B[e.t].name : U[e.t].name} (${ownerName(e.o)})`); return; }
   const fb = flagB(selB); if (fb) { setHint(fb.rally ? 'Right-click to move the flag here.' : `Click to plant a flag: new ${trainees(fb)} will gather here.`); return; }
   setHint('');
@@ -3679,7 +3906,7 @@ const keys = new Set();
 window.addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea')) return;
   const k = e.key.toLowerCase(); keys.add(k);
-  if (k === 'escape') { placing = null; flagging = 0; sel = []; selB = 0; panelsDirty = true; setHint(''); }
+  if (k === 'escape') { placing = null; flagging = 0; decamping = false; sel = []; selB = 0; panelsDirty = true; setHint(''); }
   if (k === 'q') selectArmy(); if (k === 'e') selectScouts(); if (k === 'h') goHome();
   if (S && /^[1-9]$/.test(k)) { e.preventDefault();
     if (e.ctrlKey || e.metaKey || e.altKey) { if (sel.length) { groups[k] = sel.slice(); toast(`Group ${k} saved: ${sel.length} soldier${sel.length > 1 ? 's' : ''}. Press ${k} to pick them again.`, ''); } }
@@ -3690,7 +3917,7 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur', () => keys.clear());
 const groups = {}; let lastGroup = { k: '', t: 0 };
-function selectArmy() { if (!S) return; stopPlacing(); sel = S.u.filter(u => u.o === ME && u.t !== 'scout' && u.t !== 'lord' && !U[u.t].fixed && !u.gar).map(u => u.id); selB = 0; panelsDirty = true; }
+function selectArmy() { if (!S) return; stopPlacing(); sel = S.u.filter(u => u.o === ME && u.t !== 'scout' && u.t !== 'lord' && !U[u.t].fixed && !U[u.t].civ && !u.gar).map(u => u.id); selB = 0; panelsDirty = true; }
 function selectScouts() { if (!S) return; stopPlacing(); sel = S.u.filter(u => u.o === ME && u.t === 'scout').map(u => u.id); selB = 0; panelsDirty = true; }
 function goHome() { if (!S) return; const v = S.vil.find(v => v.cap === ME); if (v) centerOn(v.x, v.y); }
 $('placeDone').onclick = stopPlacing;
@@ -3749,7 +3976,8 @@ function makeThumbs() {
   for (const k of BUILD_ORDER) { const d = B[k]; tc.setTransform(1, 0, 0, 1, 0, 0); tc.clearRect(0, 0, c.width, c.height); const s = Math.min(150 / (d.w + 10), 100 / (d.h + (k === 'tower' || k === 'mill' ? 40 : 20)), 2.6); tc.setTransform(s, 0, 0, s, c.width / 2, c.height / 2 + (k === 'tower' ? 18 : 8) * s); buildingArt({ t: k, x: 0, y: 0, o: 'p1', id: 3, v: -1 }, 0); thumbs[k] = c.toDataURL(); }
   g = pg; emit = pe;
 }
-const CATS = [['home', 'Food and homes', ['farm', 'house', 'stonehouse', 'mill', 'granary', 'market']], ['res', 'Wood, stone and ore', ['lumber', 'quarry', 'ironmine', 'goldmine']], ['war', 'Army', ['barracks', 'lodge', 'stables', 'workshop', 'den', 'blacksmith']], ['def', 'Defence and land', ['tower', 'outpost']]];
+const buildable = k => !B[k].only || !!RP.traitOf(S, ME)[B[k].only]; // hidden camps are the Outlaw's alone
+const CATS = [['home', 'Food and homes', ['farm', 'house', 'stonehouse', 'mill', 'granary', 'market']], ['res', 'Wood, stone and ore', ['lumber', 'quarry', 'ironmine', 'goldmine']], ['war', 'Army', ['barracks', 'lodge', 'stables', 'workshop', 'den', 'blacksmith']], ['def', 'Defence and land', ['tower', 'outpost', 'hideout']]];
 let fold = {}; try { fold = JSON.parse(localStorage.getItem('rp_fold') || '{}') || {}; } catch (_) {}
 // the whole build panel folds away to a single bar, so a building's actions sit at the top
 function setBuildFold() { const shut = !!fold.all; $('bldBody').hidden = shut; $('bldFold').setAttribute('aria-expanded', String(!shut)); $('bldFold').querySelector('i').textContent = shut ? '▸' : '▾'; $('buildPanel').classList.toggle('folded', shut); }
@@ -3758,17 +3986,17 @@ setBuildFold();
 function renderTray() {
   const P = S.P[ME];
   let h = '';
-  for (const [c, name, ks] of CATS) { const shut = !!fold[c], can = ks.filter(k => B[k].rank <= P.rank && RP.canPay(P, B[k].cost)).length;
+  for (const [c, name, all] of CATS) { const ks = all.filter(buildable), shut = !!fold[c], can = ks.filter(k => B[k].rank <= P.rank && RP.canPay(P, B[k].cost)).length;
     h += `<button class="cat ${shut ? 'shut' : ''}" data-act="fold" data-c="${c}" type="button" aria-expanded="${!shut}"><span>${name}</span><small>${can} of ${ks.length} affordable</small><i>${shut ? '▸' : '▾'}</i></button>`; if (shut) continue;
   for (const k of ks) {
     const d = B[k], locked = d.rank > P.rank, afford = RP.canPay(P, d.cost);
     h += `<button class="tool ${placing && !placing.mv && placing.t === k ? 'on' : ''} ${locked ? 'locked' : ''}" data-act="place" data-k="${k}" type="button" ${locked || (!afford && !(placing && !placing.mv && placing.t === k)) ? 'disabled' : ''} title="${esc(d.desc || '')}">${locked ? `<span class="lock">${RANKS[d.rank].name}</span>` : ''}<img src="${thumbs[k]}" alt=""><span class="tn">${d.name}</span><span class="tc">${costHTML(d.cost)}</span><span class="td">${esc(d.desc || '')}</span></button>`;
   } }
   setHTML('tray', h);
-  { const n = BUILD_ORDER.filter(k => B[k].rank <= P.rank && RP.canPay(P, B[k].cost)).length, t = fold.all ? `${n} you can afford · click to open` : 'click to fold away'; if ($('bldNote').textContent !== t) $('bldNote').textContent = t; }
+  { const n = BUILD_ORDER.filter(k => buildable(k) && B[k].rank <= P.rank && RP.canPay(P, B[k].cost)).length, t = fold.all ? `${n} you can afford · click to open` : 'click to fold away'; if ($('bldNote').textContent !== t) $('bldNote').textContent = t; }
 }
 function trainButtons(b, P, only) {
-  const opts = only || Object.keys(U).filter(t => RP.TRAIN_AT[t] === b.t);
+  const opts = only || (b.t === 'hideout' && B.hideout.trains) || Object.keys(U).filter(t => RP.TRAIN_AT[t] === b.t);
   return `<div class="btns">${opts.map(t => { const d = U[t], lock = t === 'guard' ? (RP.guardBlock(S, ME) || '') : d.rank > P.rank ? RANKS[d.rank].name : RP.capBlock(S, ME, t) ? RP.capBlock(S, ME, t) : d.tech && !P.tech[d.tech] ? TECH[d.tech].name : ''; const cost = RP.unitCost(S, ME, t); return `<button class="pbtn" data-act="train" data-id="${b.id}" data-u="${t}" type="button" ${lock || !RP.canPay(P, cost) || b.q.length >= 12 ? 'disabled' : ''} title="${d.name}: ${d.hp} health, ${d.dmg} damage${d.strong ? ', strong against ' + U[d.strong].plural.toLowerCase() : ''}${d.weak ? ', weak against ' + U[d.weak].plural.toLowerCase() : ''}${d.ranged ? ', shoots' : ''}">${d.name}<small>${lock ? (lock.startsWith('Only') ? lock : 'needs ' + lock) : costHTML(cost, P)}</small></button>`; }).join('')}</div>`
     + (b.q.length ? `<div class="qrow">${b.q.map((t, i) => `<span>${U[t].name}${i === 0 ? ` ${Math.round(b.qt / U[t].time * 100)}%` : ''}</span>`).join('')} <button class="pbtn" data-act="cancel" data-id="${b.id}" type="button">Cancel last</button></div>` : '<p>Nothing in training.</p>');
 }
@@ -3798,10 +4026,11 @@ function renderInfo() {
       + `<div class="btns grp">${[1, 2, 3, 4, 5].map(n => `<button class="pbtn" data-act="grp" data-n="${n}" type="button" title="${groups[n] && groups[n].length ? `Pick group ${n} (shift-click saves the current selection over it)` : `Save these as group ${n}; press ${n} to pick them`}">${groups[n] && groups[n].length ? `Group ${n} · ${groups[n].filter(id => S.u.some(u => u.id === id)).length}` : `Save as ${n}`}</button>`).join('')}</div>`;
     const hp = us.reduce((a, u) => a + u.hp, 0), mx = us.reduce((a, u) => a + RP.uMax(S, u), 0);
     h += `<div class="hpbar"><i style="width:${Math.round(hp / mx * 100)}%"></i></div>`;
-    if (us.some(u => u.t !== 'scout' && !U[u.t].siege)) h += `<p>Weapons level ${P.tech.weap} of ${TECH.weap.max}, armour level ${P.tech.armr} of ${TECH.armr.max}.</p>`;
+    if (us.some(u => u.t !== 'scout' && !U[u.t].siege && !U[u.t].civ)) h += `<p>Weapons level ${P.tech.weap} of ${TECH.weap.max}, armour level ${P.tech.armr} of ${TECH.armr.max}.</p>`;
     if (hiders(sel)) { const n = us.filter(u => u.hid).length; h += `<p>${n ? `<b>${n} hidden in the forest.</b> They wait until an enemy comes close.` : 'None are hidden. Send foot soldiers into the bright patches of forest to hide them.'}</p>`; }
-    h += `<div class="btns"><button class="pbtn" data-act="retreat" type="button">Retreat home<small>shortcut, no fighting</small></button></div><p class="tip">Click open ground to send them there (they will not stop to fight on the way). Click an enemy or a building to attack it. A new click always replaces the last order. When they arrive they defend themselves.</p>`;
+    h += `<div class="btns"><button class="pbtn" data-act="retreat" type="button">${RP.traitOf(S, ME).camps ? 'Fall back to camp' : 'Retreat home'}<small>shortcut, no fighting</small></button></div><p class="tip">Click open ground to send them there (they will not stop to fight on the way). Click an enemy or a building to attack it. A new click always replaces the last order. When they arrive they defend themselves.</p>`;
     for (const to of ['pike', 'xbow', 'knight']) { const d = U[to], n = by[d.from] || 0; if (n && P.tech[d.tech] && d.rank <= P.rank) h += `<button class="pbtn" data-act="retrain" data-to="${to}" type="button" ${RP.canPay(P, d.up) ? '' : 'disabled'}>Make ${U[d.from].plural.toLowerCase()} into ${d.plural.toLowerCase()}<small>each ${costHTML(d.up, P)}</small></button> `; }
+    if (by.wagon) { const w = us.find(u => u.t === 'wagon'); h += `<div class="btns"><button class="pbtn" data-act="pitch" data-id="${w.id}" type="button">Pitch camp here<small>free, about ${secs(B.hideout.bt)}s</small></button></div>`; }
     if (by.scout) h += `<p>Scouts see ${Math.round(RP.sightOf(S, us.find(u => u.t === 'scout')))} paces. Click a far spot to send them; they report what they find.</p>`;
     else h += `<p>A group sees further than a lone soldier: ${us.length} together see about ${Math.round(150 + Math.min(S.P[ME].tech.banners ? 320 : 170, (S.P[ME].tech.banners ? 26 : 13) * (us.length - 1)))} paces.</p>`;
     setHTML('info', h); return;
@@ -3811,18 +4040,22 @@ function renderInfo() {
   const d = B[b.t];
   if (b.t === 'hall') {
     const v = S.vil[b.v], mine = b.o === ME;
-    let h = `<h3>${esc(v.name)}</h3><div class="kv"><span>${v.cap ? 'Capital' : VTYPES[v.type].name}</span><span>${ownerName(v.owner)}</span><span>Hall ${Math.round(b.hp)}/${b.mx}</span></div>`;
+    let h = `<h3>${esc(v.name)}</h3><div class="kv"><span>${v.cap ? RP.roams(S, v.cap) ? 'Main camp' : 'Capital' : VTYPES[v.type].name}</span><span>${ownerName(v.owner)}</span><span>${v.cap && RP.roams(S, v.cap) ? 'Health' : 'Hall'} ${Math.round(b.hp)}/${b.mx}</span></div>`;
     if (!v.cap) h += `<p>When ${mine ? 'held' : 'you hold it'}: ${costHTML(quicker(Object.fromEntries(Object.entries(VTYPES[v.type].inc).map(([k, x]) => [k, x * (RP.traitOf(S, ME).tribute || 1)]))))} a minute, room for ${VTYPES[v.type].hous} people, and land around it to build on.</p>`;
     if (v.owner === 'n' && expAt(v.x, v.y)) { const g2 = S.u.filter(u => u.gv === v.id && visAt(u.x, u.y)).length; h += `<p>${visAt(v.x, v.y) ? `${g2} guards in sight.` : 'Last seen long ago. Send a scout for fresh news.'} Stores to pillage: ${costHTML(Object.fromEntries(Object.entries(v.stock).filter(([, x]) => x >= 1).map(([k, x]) => [k, Math.floor(x)]))) || 'nothing yet'}</p>`; }
     if (v.immune > S.tick) h += `<p>Recently sacked: it cannot be attacked for another ${RP.fmtT(v.immune - S.tick)}.</p>`;
     if (mine && b.hp < b.mx - 1 && !v.pend) h += repairBtn(b, P);
     if (mine && !v.cap && !v.pend) { const n = RP.garCount(S, v), f = RP.tributeOf(S, v);
       h += `<h4>Garrison ${n}/${RP.GAR_MAX}</h4><p>${n ? `Tribute is paid in full. Soldiers here fight 30% harder near the hall.` : `<b>${RP.isAngry(S, v) ? 'About to revolt' : 'Unrest'}:</b> with no garrison the village pays only half its tribute (${costHTML(Object.fromEntries(Object.entries(VTYPES[v.type].inc).map(([k, x]) => [k, Math.round(x * f * RP.paceOf(S))])))} a minute), and in <b class="num">${clockLeft(RP.revoltIn(S, v) * TPS)}</b> its people will throw you out and keep what you built here. One soldier is enough to stop it.`} Select soldiers and click this hall to station them here. If your rival's troops stand in the village with no defenders left, they take it in 25 seconds without burning it.</p>${RP.isAngry(S, v) ? '<p>Nobody here will join you as a levy now. Send a soldier from elsewhere.</p>' : `<p>Levies: the village raises spearmen who stay to guard it.</p>${trainButtons(b, P, ['spear'])}`}`; }
-    if (mine && v.cap) { const L = S.u.find(u => u.o === ME && u.t === 'lord'), ng = S.u.filter(u => u.o === ME && u.t === 'guard').length;
+    if (mine && v.cap && RP.roams(S, ME)) { const L = S.u.find(u => u.o === ME && u.t === 'lord'), rest = Math.ceil(((v.goT || 0) - S.tick) / TPS);
+      h += v.go ? `<p>${v.go.set !== undefined ? 'The tents are going up. ' : '<b>On the road.</b> '}Until it is pitched it trains nobody, gives you no land and can't protect your chief.</p>` : '';
+      h += `<div class="btns"><button class="pbtn" data-act="decamp" type="button" ${rest > 0 && !v.go ? 'disabled' : ''}>${decamping ? 'Cancel' : v.go ? 'Change where it goes' : 'Pack up and move'}<small>${rest > 0 && !v.go ? `rested in ${rest}s` : 'free, but unguarded on the way'}</small></button></div><p>Your land goes with the camp. Farms and other buildings stay where they are and keep working.</p>`;
+      h += `<h4>Your chief</h4><p>${L ? `Health ${Math.round(L.hp)}/${Math.round(RP.uMax(S, L))}. ${RP.sheltered(S, L) ? 'Safe in the camp while it stands above half.' : 'Out in the open, where they can be attacked.'}` : ''} Three times a swordsman, and flies no banner, so your rival has to find them. If they fall, or this camp burns, you lose.</p>`; }
+    else if (mine && v.cap) { const L = S.u.find(u => u.o === ME && u.t === 'lord'), ng = S.u.filter(u => u.o === ME && u.t === 'guard').length;
       h += `<h4>Your lord</h4><p>${L ? `Health ${Math.round(L.hp)}/${Math.round(RP.uMax(S, L))}. ${RP.sheltered(S, L) ? `Safe in the hall while it stands above half. If an attack drives him out, ${Math.max(0, Math.min(L.gd === undefined ? RP.GUARD_MAX : L.gd, RP.GUARD_MAX - ng))} household guards come out with him.` : RP.inTerr(S, ME, L.x, L.y) ? 'Out in your land, where he can be attacked.' : 'Riding abroad under his banner: your rival can see him through the fog!'}` : ''} He is three times a swordsman. Click him to send him out; Retreat brings him home to shelter. If he falls, you lose. King's guard ${ng}/${RP.GUARD_MAX}: twice a swordsman, they ride wherever he goes, and each takes the place of a household guard.</p>${trainButtons(b, P)}`; }
     if (v.wall) h += `<p>${RP.WALL[v.wall.lv].name} round the hall: ${v.wall.hp <= 0 ? 'broken' : v.wall.bt < 1 ? `going up, ${Math.round(v.wall.bt * 100)}% (${leftText(wallLeft(v, v.wall))} left)` : `${Math.round(v.wall.hp)}/${v.wall.mx}`}. While it stands, attackers must break it before they can hurt the hall or the soldiers inside it. The garrison still sallies out to fight enemies nearby. Rams hit walls twice as hard.</p>`;
     if (v.owall) h += `<p>Town wall: ${v.owall.hp <= 0 ? 'broken' : v.owall.bt < 1 ? `going up, ${Math.round(v.owall.bt * 100)}% (${leftText(wallLeft(v, v.owall))} left)` : `${Math.round(v.owall.hp)}/${v.owall.mx}`}. It shields every building within ${RP.wallR(v)} paces, and must fall before the inner wall can be reached.</p>`;
-    if (mine && !v.pend) {
+    if (mine && !v.pend && !(v.cap && RP.roams(S, ME))) {
       const w = v.wall, lv = !w || w.hp <= 0 ? (w ? w.lv : 1) : w.lv + 1;
       if (lv <= 2 && !(w && w.bt < 1)) { const W2 = RP.WALL[lv], cost = RP.wallCost(S, ME, W2), lock = W2.rank > P.rank; h += `<div class="btns"><button class="pbtn" data-act="wall" data-v="${v.id}" type="button" ${lock || !RP.canPay(P, cost) ? 'disabled' : ''}>${w && w.hp <= 0 ? 'Rebuild the' : w ? 'Upgrade to a' : 'Build a'} ${W2.name.toLowerCase()}<small>${lock ? `needs ${RANKS[W2.rank].name} rank` : `${costHTML(cost, P)} · ${secs(W2.bt)}s · ${RP.wallHp(S, ME, W2)} strength`}</small></button></div>`; if (!w) h += `<p>A palisade hugs the hall itself, with just room inside for the garrison. Nothing can be built in that space.</p>`; }
       { const ow = v.owall, O = RP.OWALL, cost = RP.wallCost(S, ME, O), lock = O.rank > P.rank; if (!ow || (ow.hp <= 0 && ow.bt >= 1)) h += `<div class="btns"><button class="pbtn" data-act="owall" data-v="${v.id}" type="button" ${lock || !RP.canPay(P, cost) ? 'disabled' : ''}>${ow ? 'Rebuild the' : 'Build a'} town wall<small>${lock ? `needs ${RANKS[O.rank].name} rank` : `${costHTML(cost, P)} · ${secs(O.bt)}s · ${RP.wallHp(S, ME, O)} strength`}</small></button></div><p>A second, outer ring ${RP.wallR(v)} paces out that shields the buildings around ${v.cap ? 'your capital' : 'the village'} too.</p>`; }
@@ -3840,7 +4073,7 @@ function renderInfo() {
   if (b.t === 'farm' && RP.millOf(S, b) === 1) h += `<p><b>No mill nearby.</b> Build a mill within 170 paces to make this farm ${Math.round(25)}% more productive and to unlock its upgrades.</p>`;
   if (b.t === 'granary') { let gl = 0; for (const o of S.b) if (o.t === 'granary' && o.o === ME && o.bt >= 1 && o.hp > 0) gl += o.lv; h += `<p>Your granaries cut your army's food upkeep by ${Math.min(30, gl * 10)}%, and save ${Math.min(100, Math.round(gl / 3 * 100))}% of what a pillage of one of your villages would take from your stores.</p>`; }
   if (b.t === 'outpost') h += `<p>Your land reaches 150 paces round it. If it burns, the land goes, but buildings already there stay and keep working.</p>`;
-  if (b.t !== 'outpost' && b.bt >= 1 && !RP.inTerr(S, ME, b.x, b.y)) h += `<p><b>Outside your land.</b> It keeps working as normal, but you cannot build beside it and nothing of yours watches over it.</p>`;
+  if (b.t !== 'outpost' && b.t !== 'hideout' && b.bt >= 1 && !RP.inTerr(S, ME, b.x, b.y)) h += `<p><b>Outside your land.</b> It keeps working as normal, but you cannot build beside it and nothing of yours watches over it.</p>`;
   if (b.t === 'lodge') h += `<p>Scouts from here ride and see ${b.lv > 1 ? Math.round(15 * (b.lv - 1)) + '% further and faster' : 'as normal; upgrade it for faster, sharper-eyed scouts'}.</p>`;
   if (B[b.t].trains && b.bt >= 1) h += `<h4>Train</h4>${trainButtons(b, P)}`;
   if (B[b.t].trains) h += flagPanel(b);
@@ -3851,6 +4084,7 @@ function renderInfo() {
   if (b.t === 'market' && b.bt >= 1) h += tradeHTML(b, P);
   if (b.t === 'blacksmith' && b.bt >= 1) h += upgradeList(b, P);
   if (b.bt >= 1 && b.hp < b.mx - 1) h += repairBtn(b, P);
+  if (b.t === 'hideout') { h += `<p>${b.hid ? '<b>Hidden.</b> Only scouts, watchtowers and men who come close can find it.' : 'In plain sight. A camp hides only in thick forest with no enemy near.'} Soldiers heal here. Camps: ${RP.campCount(S, ME)} of ${RP.campMax(S, ME)}${P.rank < 3 ? ', more at higher ranks' : ''}.</p><div class="btns">${b.bt >= 1 ? `<button class="pbtn" data-act="pack" data-id="${b.id}" type="button">Pack up and move<small>onto a wagon, 4s</small></button>` : ''}<button class="pbtn" data-act="del" data-id="${b.id}" type="button">Pull down<small>get back ${b.bt >= 1 ? '30%' : '80%'}</small></button></div>`; setHTML('info', h); return; }
   h += `<div class="btns"><button class="pbtn" data-act="mv" data-id="${b.id}" type="button" ${b.up || !RP.canPay(P, RP.moveCost(b)) ? 'disabled' : ''}>Move<small>${costHTML(RP.moveCost(b), P)}, rebuilt at half speed</small></button><button class="pbtn" data-act="del" data-id="${b.id}" type="button">Pull down<small>get back ${b.bt >= 1 ? '30%' : '80%'}</small></button></div>`;
   setHTML('info', h);
 }
@@ -3864,7 +4098,7 @@ function renderRealm() {
       h += `<ul class="reqs"><li class="${P.vil + RP.soldiersOf(S, ME) >= R.need.pop ? 'ok' : ''}">${R.need.pop} people (${P.vil + RP.soldiersOf(S, ME)})</li>${R.need.b.map(t => `<li class="${cnt(S, ME, t) ? 'ok' : ''}">A ${B[t].name.toLowerCase()}</li>`).join('')}${R.need.vil ? `<li class="${held >= R.need.vil ? 'ok' : ''}">${R.need.vil} captured village${R.need.vil > 1 ? 's' : ''} (${held})</li>` : ''}</ul>`;
       const block = RP.rankBlock(S, ME);
       h += `<button class="pbtn" data-act="rank" type="button" ${block || !RP.canPay(P, R.cost) ? 'disabled' : ''}>Become a ${R.name.toLowerCase()}<small>${costHTML(R.cost, P)} · ${secs(R.time)}s</small></button>`;
-      h += `<p>Unlocks ${BUILD_ORDER.filter(k => B[k].rank === P.rank + 1).map(k => B[k].name.toLowerCase()).concat(Object.keys(U).filter(k => U[k].rank === P.rank + 1 && !U[k].tech).map(k => U[k].plural.toLowerCase())).join(', ') || 'stronger walls'}, a tougher hall and more land.</p>`;
+      h += `<p>Unlocks ${BUILD_ORDER.filter(k => B[k].rank === P.rank + 1).map(k => B[k].name.toLowerCase()).concat(Object.keys(U).filter(k => U[k].rank === P.rank + 1 && !U[k].tech && RP.TRAIN_AT[k] && !(k === 'guard' && RP.roams(S, ME))).map(k => U[k].plural.toLowerCase())).join(', ') || (RP.roams(S, ME) ? '' : 'stronger walls')}${RP.roams(S, ME) ? (RP.campMax(S, ME) < P.rank + 1 && P.rank >= 1 ? ' one more hidden camp,' : '') + ' a tougher main camp and more land' : ', a tougher hall and more land'}.</p>`;
     }
   }
   const smiths = RP.smithsOf(S, ME), ready = smiths.filter(b => b.bt >= 1);
@@ -3903,16 +4137,20 @@ $('quick').addEventListener('click', e => { const b = e.target.closest('button')
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || !S) return;
   const a = b.dataset.act, id = +b.dataset.id;
-  const wasFlag = flagging; if ((placing || flagging) && a !== 'place' && a !== 'fold') stopPlacing(); // giving any other order puts the building down
+  const wasFlag = flagging, wasCamp = decamping; if ((placing || flagging || decamping) && a !== 'place' && a !== 'fold') stopPlacing(); // giving any other order puts the building down
   if (a === 'place') { endFlag(); if (placing && !placing.mv && placing.t === b.dataset.k) stopPlacing(); else placing = { t: b.dataset.k }; sel = []; }
   else if (a === 'train') issue({ k: 'train', id, u: b.dataset.u });
   else if (a === 'flag') { if (wasFlag !== id) { flagging = id; sel = []; setHint(FLAG_HINT); } panelsDirty = true; }
+  else if (a === 'decamp') { if (!wasCamp) { decamping = true; sel = []; setHint(CAMP_HINT); } panelsDirty = true; }
+  else if (a === 'pack') { issue({ k: 'pack', id }); selB = 0; toast('Camp packed. Click the wagon to drive it off, and pitch camp again anywhere you like.', ''); }
+  else if (a === 'pitch') { const u = S.u.find(u => u.id === id); if (u && u.st > 0) toast('Still loading. Try again in a few seconds.', 'warn'); else if (u && !RP.pitchSpot(S, u)) toast('No room to pitch camp here. Drive on to clear ground, away from villages you don\'t hold.', 'warn'); else issue({ k: 'pitch', id }); }
   else if (a === 'unflag') issue({ k: 'rally', id, off: 1 });
   else if (a === 'cancel') issue({ k: 'cancel', id });
   else if (a === 'upg') issue({ k: 'upg', id });
   else if (a === 'mv') { const mb = S.b.find(o => o.id === id); if (mb) { placing = { t: mb.t, mv: id }; sel = []; panelsDirty = true; } }
   else if (a === 'fix') issue({ k: 'fix', id });
-  else if (a === 'retreat') { const v = S.vil.find(v => v.cap === ME); if (v && sel.length) { issue({ k: 'move', ids: sel, x: v.x + 30, y: v.y + 90 }); toast('Falling back to your capital.', ''); } }
+  else if (a === 'retreat') { const v = S.vil.find(v => v.cap === ME); if (v && sel.length) { let to = v, bd = 1e18; const u = S.u.find(u => u.id === sel[0]); for (const o of [v, ...RP.campsOf(S, ME)]) { const d = u ? RP.d2(o.x, o.y, u.x, u.y) : 0; if (d < bd) { bd = d; to = o; } }
+    issue({ k: 'move', ids: sel, x: Math.round(to.x + 30), y: Math.round(to.y + (to === v ? 90 : 60)) }); toast(to !== v ? 'Falling back to the nearest camp.' : `Falling back to your ${RP.seatName(S, ME)}.`, ''); } }
   else if (a === 'only') { const t = b.dataset.t; sel = sel.filter(i => { const u = S.u.find(u => u.id === i); return u && (e.shiftKey ? u.t !== t : u.t === t); }); panelsDirty = true; }
   else if (a === 'grp') { const n = b.dataset.n, live = (groups[n] || []).filter(i => S.u.some(u => u.id === i)); if (live.length && !e.shiftKey) { sel = live; groups[n] = live; } else { groups[n] = sel.slice(); toast(`Group ${n} saved. Press ${n} or click it to pick them again; shift-click to save over it.`, ''); } panelsDirty = true; }
   else if (a === 'wall') issue({ k: 'wall', v: +b.dataset.v });
@@ -4024,7 +4262,7 @@ const LORDS = {
   balanced: { name: 'Lady Merewyn', title: 'the Steward', about: 'Grows, expands and attacks when she sees a chance.' },
   expander: { name: 'Baron Osric', title: 'the Land-grabber', about: 'Races for villages.' },
   raider: { name: 'Red Wulfric', title: 'the Raider', about: 'Early raids, lots of riders, pillages for loot.' },
-  outlaw: { name: 'Robyn Blackthorn', title: 'the Outlaw', about: 'Lies in wait in the forests. Scout before you march.' }
+  outlaw: { name: 'Robyn Blackthorn', title: 'the Outlaw', about: 'Raids, burns and is gone. Guard your roads, and don\'t chase into the woods.' }
 };
 const LEVEL_ABOUT = {
   easy: 'They gather a quarter less than you, keep smaller armies, react slowly and march late.',
@@ -4063,7 +4301,7 @@ function startLocal(style, lv, loaded, lord) { // the computer always plays its 
 }
 function begin(s) {
   S = s; M = RP.mapOf(S); RP.cache(S).fx = [];
-  sel = []; selB = 0; placing = null; flagging = 0; memB = new Map(); vis = new Uint8Array(FW * FH); exp = new Uint8Array(FW * FH); decoCache.clear(); lastHp = new Map();
+  sel = []; selB = 0; placing = null; flagging = 0; decamping = false; memB = new Map(); vis = new Uint8Array(FW * FH); exp = new Uint8Array(FW * FH); decoCache.clear(); lastHp = new Map();
   seenN = -1; seenC = -1; unread = 0; lastPanels = {}; endShown = false; snowK = RP.snowing(S) ? 1 : 0;
   buildTerrain(); computeFog(); renderLog(); renderChat();
   goHome(); modal(''); panelsDirty = true;
@@ -4194,7 +4432,7 @@ function placeName(x, y) { let best = S.vil[0], bd = 1e12; for (const v of S.vil
 const warLength = () => RP.playedT({ tick: S.over.t, pausedT: S.pausedT });
 function endReason() {
   const win = S.over.winner === ME, Q = S.P[FOE];
-  return { lord: win ? `${Q.name} fell in battle.` : 'Your lord fell in battle.', capital: win ? `You burned ${Q.name}'s capital.` : `${Q.name} burned your capital.`, domination: win ? 'You hold the whole country.' : `${Q.name} holds the whole country.`, resign: win ? `${Q.name} yielded.` : 'You yielded.', time: 'Time ran out; the stronger realm wins.' }[S.over.reason];
+  return { lord: win ? `${Q.name} fell in battle.` : 'Your lord fell in battle.', capital: win ? `You burned ${Q.name}'s ${RP.seatName(S, FOE)}.` : `${Q.name} burned your ${RP.seatName(S, ME)}.`, domination: win ? 'You hold the whole country.' : `${Q.name} holds the whole country.`, resign: win ? `${Q.name} yielded.` : 'You yielded.', time: 'Time ran out; the stronger realm wins.' }[S.over.reason];
 }
 function warMoments() { // [{ t, s, k, x, y }], in order
   const nm = p => p === ME ? 'You' : S.P[p].name, his = p => p === ME ? 'Your' : S.P[p].name + "'s", from = p => p === 'n' ? '' : ` from ${p === ME ? 'you' : S.P[p].name}`, out = [];
@@ -4203,7 +4441,7 @@ function warMoments() { // [{ t, s, k, x, y }], in order
     if (k === 'take') out.push({ t, k, who, s: `${nm(who)} took ${S.vil[a].name}${from(b)}.`, ...at(a) });
     else if (k === 'burn') out.push({ t, k, who, s: `${nm(who)} pillaged ${S.vil[a].name}${b === 'n' ? '' : `, held by ${b === ME ? 'you' : S.P[b].name}`}.`, ...at(a) });
     else if (k === 'revolt') out.push({ t, k, who, s: `${S.vil[a].name} rose up and threw ${who === ME ? 'you' : S.P[who].name} out.`, ...at(a) });
-    else if (k === 'rank') out.push({ t, k, who, s: `${his(who)} capital became a ${RANKS[a].name.toLowerCase()}.` });
+    else if (k === 'rank') out.push({ t, k, who, s: `${his(who)} ${RP.seatName(S, who)} became a ${RANKS[a].name.toLowerCase()}.` });
     else if (k === 'prize') out.push({ t, k, who, s: `${nm(who)} seized the ${{ camp: "bandits' treasure", caravan: 'merchant caravan', grain: 'stranded grain wagons' }[a]}.`, x: b, y: c });
     else if (k === 'winter') out.push({ t, k, who: '', s: 'A harsh winter was on its way.' });
     else if (k === 'dom') out.push({ t, k, who, s: `${nm(who)} held ${a} of the ${S.vil.length} villages.` });
@@ -4540,7 +4778,7 @@ async function ensureRoomApi() {
 (async () => { try { await ensureRoomApi(); } catch (e) { roomOk = false; } })();
 const RELAY = () => !!(roomApi && roomApi.relay);
 // Both pages must run exactly the same rules. Raise this number whenever anything inside RP changes.
-const RULES = 12, sameRules = P => !P || P.v === RULES;
+const RULES = 13, sameRules = P => !P || P.v === RULES;
 const Net = {
   room: null, role: null, code: null, gid: null, me: null, st: 'idle', F: 0, Fp: 0, seq: 0, out: [], pend: [], peer: null, peerLabel: null, peerSeenAt: 0,
   lobby: null, via: '', uid: Math.random().toString(36).slice(2, 10), err: '', openedAt: 0, lobbyPubAt: 0,

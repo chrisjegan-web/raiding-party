@@ -40,6 +40,8 @@ Before each war, rematch and practice game, each player picks one of five lords.
 
 The Outlaw is the one lord who changes how fighting works. Their foot soldiers hide in thick forest: the other side can't see, shoot or chase them until they are spotted or spring out, and then they hit harder for 8 seconds. The rules are under "hiding in the forest" in `RP`; the distances and times are `COVER_R`, `COVER_N`, `SPOT`, `SPOT_FAR`, `SPRUNG` and `SEEN`. The computer lords can't see hidden men either.
 
+The Outlaw also has no fixed home. Their main camp takes the place of a capital: it can't be walled, but it can pack up and move (`decamp`, `campStep`, `campError`), and the rival only knows where it was last seen (`knownAt` in the drawing code). They can pitch hidden camps in the woods (`hideout`, `pack`, `pitch`) and rob the supply carts that carry half of a rival's village tribute (`cartsStep`). All of that belongs to whoever plays the Outlaw. How the computer plays it, raiding with better odds and running from worse, is `raidWar` in `RPAI`; `EDGE` is how much stronger it must be before it attacks.
+
 ### Maps and length
 
 Whoever sets up a war picks the map (border country, islands, mountain passes, one big river, or a surprise) and the length. A full war runs 40 to 60 minutes. A quick war takes about 20: gathering, building, training and research run 2.5 times as fast, marching and fighting don't, and it ends at 25 minutes at the latest. In the code, `MAPS`, `LAND` and `genMap` make the maps, and `QUICK` sets the pace of a quick war.
