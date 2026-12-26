@@ -3824,6 +3824,7 @@ function endPtr(e) {
     sel = e.shiftKey ? [...new Set(sel.concat(got))] : got; selB = 0; panelsDirty = true; return;
   }
   click(w.x, w.y, e.shiftKey);
+  if (!placing && ptr.over) hoverHint(w.x, w.y); // the click may have changed who is selected, so the hint must not go on naming them
 }
 cv.addEventListener('pointerleave', () => { ptr.over = false; });
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
@@ -3857,6 +3858,7 @@ function click(x, y, shift) {
     lastClick = { t: now, id: e.id }; selB = 0; panelsDirty = true; return;
   }
   if (sel.length && (!e || e.o !== ME)) { command(x, y, e); return; }
+  if (sendGarrison(e)) return;
   if (e) { selB = e.id; sel = []; panelsDirty = true; jumpInfo = true; return; }
   const fb = flagB(selB); if (fb && !fb.rally) plantFlag(fb, x, y);
   sel = []; selB = 0; panelsDirty = true;
@@ -3871,12 +3873,25 @@ function shelterHall(e) {
   const h = S.b.find(b => b.id === S.vil[L.gv].hall);
   return h && (e === L || e === h) && RP.targetable(S, h) ? h : null;
 }
+// the selected men who could be stationed at e, if e is the hall of a village you hold: not scouts, the lord, rams, wagons or men already there
+function garrisonIds(e) {
+  if (!e || e.o !== ME || !RP.isB(e) || e.t !== 'hall' || S.vil[e.v].cap || S.vil[e.v].pend) return [];
+  return sel.filter(id => { const u = S.u.find(u => u.id === id); return u && u.t !== 'scout' && u.t !== 'lord' && !U[u.t].siege && !U[u.t].civ && !U[u.t].fixed && !(u.gar && u.gv === e.v); });
+}
+// station them there. The hall's panel opens to show its garrison, unless some men found no room: those stay selected
+function sendGarrison(e) {
+  const ids = garrisonIds(e); if (!ids.length) return false;
+  const v = S.vil[e.v], go = ids.slice(0, Math.max(0, RP.GAR_MAX - RP.garCount(S, v)));
+  if (!go.length) { toast(`${v.name} already has a full garrison (${RP.GAR_MAX}).`, ''); return true; }
+  issue({ k: 'garrison', v: v.id, ids: go }); marker = { x: v.x, y: v.y, t: 0.8, c: '#f0cb4e' };
+  toast(`${go.length} soldier${go.length > 1 ? 's' : ''} sent to garrison ${v.name}.${go.length < ids.length ? ` That fills it, so the other ${ids.length - go.length} stay with you.` : ''}`, '');
+  sel = ids.slice(go.length); selB = sel.length ? 0 : e.id; panelsDirty = true; return true;
+}
 function command(x, y, e) {
   sel = sel.filter(id => S.u.some(u => u.id === id));
   if (!sel.length) return;
   e = e || pickAt(x, y);
-  if (e && e.o === ME && RP.isB(e) && e.t === 'hall' && !S.vil[e.v].cap && !S.vil[e.v].pend) { const v = S.vil[e.v], ids = sel.filter(id => { const u = S.u.find(u => u.id === id); return u && u.t !== 'scout' && u.t !== 'lord' && !U[u.t].siege; });
-    if (ids.length) { const room = RP.GAR_MAX - RP.garCount(S, v); issue({ k: 'garrison', v: v.id, ids }); marker = { x: v.x, y: v.y, t: 0.8, c: '#f0cb4e' }; toast(room <= 0 ? `${v.name} already has a full garrison (${RP.GAR_MAX}).` : `${Math.min(room, ids.length)} soldier${Math.min(room, ids.length) > 1 ? 's' : ''} sent to garrison ${v.name}.`, ''); return; } }
+  if (sendGarrison(e)) return;
   // the lord stands in front of his hall, so a click on him while he shelters there means "attack the hall"
   const keep = allScouts(sel) ? null : shelterHall(e);
   if (keep) { e = keep; toast(lordSafe() + '.', ''); }
@@ -3892,7 +3907,7 @@ function hoverHint(x, y) {
   if (decamping) { const e = RP.campError(S, ME, Math.round(x), Math.round(y)); setHint(e ? `Main camp: ${e.charAt(0).toLowerCase() + e.slice(1)}.` : CAMP_HINT); return; }
   if (flagging) { setHint(FLAG_HINT); return; }
   const prize = !pickAt(x, y) && prizeAt(x, y); if (prize && !(sel.length && allScouts(sel))) { setHint(prizeHint(prize)); return; }
-  if (sel.length) { const scouts = allScouts(sel); setHint(scouts ? 'Click a spot to send the scouts there. They look around, ride home and report.' : (() => { const e = pickAt(x, y); if (shelterHall(e)) return `${lordSafe()}. Click to attack the ${RP.roams(S, FOE) ? 'camp' : 'castle'}.`; return e && e.o === ME && RP.isB(e) && e.t === 'hall' && !S.vil[e.v].cap ? `Click to garrison ${S.vil[e.v].name} with the ${sel.length} selected.` : `${sel.length} selected. Click an enemy to attack, ground to go there, or one of your village halls to garrison it.${!e && hiders(sel) && RP.inCover(S, x, y) ? ' Foot soldiers can hide here.' : ''}`; })()); return; }
+  if (sel.length) { const scouts = allScouts(sel); setHint(scouts ? 'Click a spot to send the scouts there. They look around, ride home and report.' : (() => { const e = pickAt(x, y); if (shelterHall(e)) return `${lordSafe()}. Click to attack the ${RP.roams(S, FOE) ? 'camp' : 'castle'}.`; const n = garrisonIds(e).length; return n ? `Click to garrison ${S.vil[e.v].name} with the ${n} selected.` : `${sel.length} selected. Click an enemy to attack, ground to go there, or one of your village halls to garrison it.${!e && hiders(sel) && RP.inCover(S, x, y) ? ' Foot soldiers can hide here.' : ''}`; })()); return; }
   const e = pickAt(x, y);
   if (e && RP.isB(e) && e.t === 'hall') { const v = S.vil[e.v]; setHint(`${v.name}: ${v.cap ? RP.seatName(S, v.cap) + ' of ' + ownerName(v.owner) : VTYPES[v.type].name.toLowerCase() + ', ' + (v.owner === 'n' ? 'free' : 'held by ' + ownerName(v.owner))}.`); return; }
   if (e) { setHint(`${RP.isB(e) ? B[e.t].name : U[e.t].name} (${ownerName(e.o)})`); return; }
@@ -4057,8 +4072,8 @@ function renderInfo() {
     if (v.owall) h += `<p>Town wall: ${v.owall.hp <= 0 ? 'broken' : v.owall.bt < 1 ? `going up, ${Math.round(v.owall.bt * 100)}% (${leftText(wallLeft(v, v.owall))} left)` : `${Math.round(v.owall.hp)}/${v.owall.mx}`}. It shields every building within ${RP.wallR(v)} paces, and must fall before the inner wall can be reached.</p>`;
     if (mine && !v.pend && !(v.cap && RP.roams(S, ME))) {
       const w = v.wall, lv = !w || w.hp <= 0 ? (w ? w.lv : 1) : w.lv + 1;
-      if (lv <= 2 && !(w && w.bt < 1)) { const W2 = RP.WALL[lv], cost = RP.wallCost(S, ME, W2), lock = W2.rank > P.rank; h += `<div class="btns"><button class="pbtn" data-act="wall" data-v="${v.id}" type="button" ${lock || !RP.canPay(P, cost) ? 'disabled' : ''}>${w && w.hp <= 0 ? 'Rebuild the' : w ? 'Upgrade to a' : 'Build a'} ${W2.name.toLowerCase()}<small>${lock ? `needs ${RANKS[W2.rank].name} rank` : `${costHTML(cost, P)} · ${secs(W2.bt)}s · ${RP.wallHp(S, ME, W2)} strength`}</small></button></div>`; if (!w) h += `<p>A palisade hugs the hall itself, with just room inside for the garrison. Nothing can be built in that space.</p>`; }
-      { const ow = v.owall, O = RP.OWALL, cost = RP.wallCost(S, ME, O), lock = O.rank > P.rank; if (!ow || (ow.hp <= 0 && ow.bt >= 1)) h += `<div class="btns"><button class="pbtn" data-act="owall" data-v="${v.id}" type="button" ${lock || !RP.canPay(P, cost) ? 'disabled' : ''}>${ow ? 'Rebuild the' : 'Build a'} town wall<small>${lock ? `needs ${RANKS[O.rank].name} rank` : `${costHTML(cost, P)} · ${secs(O.bt)}s · ${RP.wallHp(S, ME, O)} strength`}</small></button></div><p>A second, outer ring ${RP.wallR(v)} paces out that shields the buildings around ${v.cap ? 'your capital' : 'the village'} too.</p>`; }
+      if (lv <= 2 && !(w && w.bt < 1)) { const W2 = RP.WALL[lv], cost = RP.wallCost(S, ME, W2), lock = W2.rank > P.rank; h += `<div class="btns"><button class="pbtn" data-act="wall" data-v="${v.id}" type="button" ${lock || !RP.canPay(P, cost) ? 'disabled' : ''}>${w && w.hp <= 0 ? 'Rebuild the' : w ? 'Upgrade to a' : 'Build a'} ${W2.name.toLowerCase()}<small>${lock ? `needs ${RANKS[W2.rank].name} rank` : `${costHTML(cost, P)} · ${secs(W2.bt)}s · ${W2.hp} strength`}</small></button></div>`; if (!w) h += `<p>A palisade hugs the hall itself, with just room inside for the garrison. Nothing can be built in that space.</p>`; }
+      { const ow = v.owall, O = RP.OWALL, cost = RP.wallCost(S, ME, O), lock = O.rank > P.rank; if (!ow || (ow.hp <= 0 && ow.bt >= 1)) h += `<div class="btns"><button class="pbtn" data-act="owall" data-v="${v.id}" type="button" ${lock || !RP.canPay(P, cost) ? 'disabled' : ''}>${ow ? 'Rebuild the' : 'Build a'} town wall<small>${lock ? `needs ${RANKS[O.rank].name} rank` : `${costHTML(cost, P)} · ${secs(O.bt)}s · ${O.hp} strength`}</small></button></div><p>A second, outer ring ${RP.wallR(v)} paces out that shields the buildings around ${v.cap ? 'your capital' : 'the village'} too.</p>`; }
     }
     if (!mine && sel.length === 0) h += `<p>Select soldiers and click this hall to attack it.</p>`;
     setHTML('info', h); return;
